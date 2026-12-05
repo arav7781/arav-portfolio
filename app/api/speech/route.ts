@@ -1,10 +1,9 @@
 import { type NextRequest, NextResponse } from "next/server"
 import Groq from "groq-sdk"
 
-// Initialize Groq client
-const groq = new Groq({
-  apiKey: process.env.GROQ_API_KEY,
-})
+// Created on first use, so a missing GROQ_API_KEY fails a request instead of the build (as in /api/chat)
+let groq: Groq | null = null
+const client = () => (groq ??= new Groq({ apiKey: process.env.GROQ_API_KEY }))
 
 export async function POST(request: NextRequest) {
   try {
@@ -15,7 +14,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Call Groq API for text-to-speech using PlayAI TTS
-    const response = await groq.audio.speech.create({
+    const response = await client().audio.speech.create({
       model: "playai-tts", // Groq's PlayAI TTS model
       voice: "Basil-PlayAI", // You can customize this to be "Arav's voice"
       input: text,

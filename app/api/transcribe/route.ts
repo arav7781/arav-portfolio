@@ -5,10 +5,9 @@ import { join } from "path";
 import { tmpdir } from "os";
 import { v4 as uuidv4 } from "uuid";
 
-// Initialize Groq client
-const groq = new Groq({
-  apiKey: process.env.GROQ_API_KEY,
-});
+// Created on first use, so a missing GROQ_API_KEY fails a request instead of the build (as in /api/chat)
+let groq: Groq | null = null;
+const client = () => (groq ??= new Groq({ apiKey: process.env.GROQ_API_KEY }));
 
 export async function POST(request: NextRequest) {
   try {
@@ -26,7 +25,7 @@ export async function POST(request: NextRequest) {
     const file = new File([buffer], audioFile.name, { type: audioFile.type });
 
     // Call Groq API for transcription using Whisper model
-    const transcription = await groq.audio.transcriptions.create({
+    const transcription = await client().audio.transcriptions.create({
       file, // Pass the File object instead of a file path
       model: "whisper-large-v3-turbo",
       response_format: "verbose_json",
