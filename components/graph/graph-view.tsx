@@ -571,11 +571,16 @@ export default function GraphView() {
                   style={{
                     opacity: op,
                     cursor: "grab",
+                    // no focus box round a clicked node: the node's own highlight already shows it is picked
+                    outline: "none",
                     transition: reduceMotion ? "none" : "opacity var(--dur-base) var(--ease-out)",
                   }}
                   onPointerDown={(e) => onNodePointerDown(e, n.id)}
                   onPointerEnter={() => setHoveredId(n.id)}
                   onPointerLeave={() => setHoveredId((h) => (h === n.id ? null : h))}
+                  // focused from the keyboard, a node lights up as it does under the pointer, in place of a focus box
+                  onFocus={() => setHoveredId(n.id)}
+                  onBlur={() => setHoveredId((h) => (h === n.id ? null : h))}
                   tabIndex={op >= 0.9 && !isDetail(n) ? 0 : -1}
                   role="button"
                   aria-label={`${n.type}: ${n.label}`}
