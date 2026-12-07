@@ -4,7 +4,7 @@ import { Bricolage_Grotesque, Geist_Mono, Instrument_Sans } from "next/font/goog
 import "./globals.css"
 import "./site.css"
 import { ThemeProvider } from "@/components/theme-provider"
-import ChatAssistant from "@/components/chat-assistant"
+import TourChat from "@/components/site/tour-chat"
 import { AppProvider } from "@/components/providers"
 
 // One type system, in sentence case: Bricolage Grotesque for display, Instrument Sans for reading, Geist Mono
@@ -33,7 +33,7 @@ export default function RootLayout({
         <ThemeProvider attribute="class" defaultTheme="light" enableSystem={false} disableTransitionOnChange>
           <AppProvider>
             {children}
-            <ChatAssistant />
+            <TourChat />
           </AppProvider>
         </ThemeProvider>
       </body>

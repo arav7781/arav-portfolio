@@ -482,6 +482,6 @@ export const contact = {
   title: "Let's build something that holds up",
   text: "For backend and AI engineering work, email is the fastest way to reach me.",
   graph: "Or explore everything here as a knowledge graph",
-  chat: "There's also a chat in the corner that knows my work.",
+  chat: "Click my avatar to ask it about my work, or for a tour of this page.",
   education: "B.Tech in AI and ML, Symbiosis Institute of Technology, Pune · 2023 – 2027",
 }
