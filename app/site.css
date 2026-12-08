@@ -107,24 +107,48 @@
 [data-line="streams"] {
   --p-line: #1f5c45;
   --p-line-rgb: 31 92 69;
+  --p-line-top: #437663;
+  --p-line-side: #194a37;
+  --p-line-deep: #143b2c;
+  --p-line-soft: #a5beb5;
+  --p-line-rim: #84a599;
+  --p-line-lift: #3e735f;
   --p-line-text: #1f5c45;
   --p-glow: #5cc49a;
 }
 [data-line="agents"] {
   --p-glow: #f08a63;
   --p-line: #b84c2a;
+  --p-line-top: #c3694c;
+  --p-line-side: #933d22;
+  --p-line-deep: #76311b;
+  --p-line-soft: #e3b7aa;
+  --p-line-rim: #d89d8a;
+  --p-line-lift: #c26548;
   --p-line-rgb: 184 76 42;
   --p-line-text: #a8431f;
 }
 [data-line="research"] {
   --p-glow: #6aaee8;
   --p-line: #2c5d8a;
+  --p-line-top: #4e779d;
+  --p-line-side: #234a6e;
+  --p-line-deep: #1c3c58;
+  --p-line-soft: #abbed0;
+  --p-line-rim: #8ba6bf;
+  --p-line-lift: #4a749a;
   --p-line-rgb: 44 93 138;
   --p-line-text: #2a5a85;
 }
 [data-line="data"] {
   --p-glow: #e8b54d;
   --p-line: #9a6a12;
+  --p-line-top: #aa8238;
+  --p-line-side: #7b550e;
+  --p-line-deep: #63440c;
+  --p-line-soft: #d7c3a0;
+  --p-line-rim: #c7ad7d;
+  --p-line-lift: #a87f33;
   --p-line-rgb: 154 106 18;
   --p-line-text: #855a0c;
 }
@@ -190,50 +214,6 @@
   --c-data: #d4a58c;
   --c-ach: #d99ab8;
 }
-/* the chat: charcoal-green, with a forest band and gold light */
-.spot-launch,
-.spot-try,
-.spot-panel {
-  --spot-ink: #eef3ef;
-  --spot-ink-2: #c4cec7;
-  --spot-ink-3: #8d998f;
-  --spot-line: rgb(235 245 238 / 0.08);
-  --spot-violet: #3f9a76;
-  --spot-cyan: #e3b65c;
-}
-.spot-launch {
-  box-shadow:
-    0 0 0 1px rgb(235 245 238 / 0.08) inset,
-    0 14px 30px -10px rgb(0 0 0 / 0.7),
-    0 0 26px -6px rgb(63 154 118 / 0.55);
-}
-.spot-launch:focus-visible,
-.spot-try:focus-visible,
-.spot-icon:focus-visible,
-.spot-chip:focus-visible,
-.spot-send:focus-visible {
-  outline-color: #7fd1ad;
-}
-.spot-try {
-  background: rgb(19 26 23 / 0.88);
-}
-.spot-try svg {
-  color: #7fd1ad;
-}
-.spot-panel {
-  background: #131a17;
-  box-shadow:
-    0 30px 60px -20px rgb(0 0 0 / 0.8),
-    0 0 0 1px rgb(63 154 118 / 0.16);
-}
-.spot-status.is-busy {
-  background: rgb(63 154 118 / 0.2);
-  color: #c9efdc;
-}
-.spot-user {
-  color: #16201b;
-}
-
 /* ---------- the page ---------- */
 html {
   scroll-padding-top: calc(var(--p-nav) + 16px);
@@ -243,15 +223,30 @@ body {
   color: var(--p-ink);
   -webkit-font-smoothing: antialiased;
 }
-html:not(.dark) {
-  scrollbar-color: #c9c9d6 var(--p-ground);
+/* the scrollbar, in the page's own colours in both themes (always on screen on Windows) */
+:root {
+  --p-scroll: #c9c3b4;
 }
-html:not(.dark) ::-webkit-scrollbar-track {
+.dark {
+  --p-scroll: #34413a;
+}
+html {
+  scrollbar-color: var(--p-scroll) var(--p-ground);
+}
+::-webkit-scrollbar {
+  width: 12px;
+  height: 12px;
+}
+::-webkit-scrollbar-track {
   background: var(--p-ground);
 }
-html:not(.dark) ::-webkit-scrollbar-thumb {
-  background: #c9c9d6;
-  border-color: var(--p-ground);
+::-webkit-scrollbar-thumb {
+  border: 3px solid var(--p-ground);
+  border-radius: 8px;
+  background: var(--p-scroll);
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--p-ink-3);
 }
 .p-site {
   background: var(--p-ground);
@@ -593,6 +588,7 @@ html:not(.dark) ::-webkit-scrollbar-thumb {
   /* how tall the avatar's ground is: the avatar is about as tall as this */
   --p-hero-ground: clamp(96px, 15vh, 150px);
   position: relative;
+  overflow: hidden;
   overflow: clip;
 }
 .p-hero-in {
@@ -602,7 +598,9 @@ html:not(.dark) ::-webkit-scrollbar-thumb {
   grid-template-rows: minmax(0, 1fr) var(--p-hero-ground);
   align-items: center;
   gap: 8px 24px;
-  min-height: calc(100svh - var(--p-nav));
+  min-height: calc(100vh - var(--p-nav));
+  /* a screen tall, but never taller than the page is wide calls for, so a tall screen does not leave it empty */
+  min-height: min(calc(100svh - var(--p-nav)), calc(var(--p-page) * 0.62));
   max-width: calc(var(--p-page) + var(--p-gutter) * 2);
   margin: 0 auto;
   padding: clamp(16px, 3vh, 40px) var(--p-gutter) clamp(16px, 3vh, 32px);
@@ -685,7 +683,11 @@ html:not(.dark) ::-webkit-scrollbar-thumb {
   position: relative;
   grid-column: 2;
   grid-row: 1;
-  height: clamp(380px, calc(100svh - var(--p-nav) - var(--p-hero-ground) - 72px), 720px);
+  /* as tall as the drawing is at its width, and never taller than a short window has room for */
+  aspect-ratio: 1120 / 806;
+  min-height: 360px;
+  max-height: calc(100vh - var(--p-nav) - var(--p-hero-ground) - 72px);
+  max-height: calc(100svh - var(--p-nav) - var(--p-hero-ground) - 72px);
   min-width: 0;
   margin-right: calc(var(--p-gutter) * -0.6);
 }
@@ -843,13 +845,13 @@ html:not(.dark) ::-webkit-scrollbar-thumb {
   cursor: pointer;
 }
 .hs-line .face-top {
-  fill: color-mix(in srgb, var(--p-line) 84%, #ffffff);
+  fill: var(--p-line-top);
 }
 .hs-line .face-left {
   fill: var(--p-line);
 }
 .hs-line .face-right {
-  fill: color-mix(in srgb, var(--p-line) 80%, #000000);
+  fill: var(--p-line-side);
 }
 /* in a diagram the type is small, so the top a name sits on is the flat line colour (4.5:1 with white) */
 .iso-node.is-core .face-top,
@@ -858,16 +860,16 @@ html:not(.dark) ::-webkit-scrollbar-thumb {
 }
 .iso-node.is-core .face-left,
 .iso-node.is-bus .face-left {
-  fill: color-mix(in srgb, var(--p-line) 80%, #000000);
+  fill: var(--p-line-side);
 }
 .iso-node.is-core .face-right,
 .iso-node.is-bus .face-right {
-  fill: color-mix(in srgb, var(--p-line) 64%, #000000);
+  fill: var(--p-line-deep);
 }
 /* a slab's logo, on a cream badge in the line's colour */
 .hs-badge {
   fill: #fffdf8;
-  stroke: color-mix(in srgb, var(--p-line) 40%, #ffffff);
+  stroke: var(--p-line-soft);
   stroke-width: 1;
 }
 .hs .hs-slab-icon.is-logo {
@@ -890,7 +892,7 @@ html:not(.dark) ::-webkit-scrollbar-thumb {
   fill: rgb(255 255 255 / 0.82);
 }
 .hs-slab polygon {
-  stroke: color-mix(in srgb, var(--p-line) 55%, #ffffff);
+  stroke: var(--p-line-rim);
   stroke-width: 1;
   stroke-linejoin: round;
 }
@@ -911,7 +913,7 @@ html:not(.dark) ::-webkit-scrollbar-thumb {
   transform: translateY(calc(-10px - var(--i) * 13px));
 }
 .hs-slab:hover .face-left {
-  fill: color-mix(in srgb, var(--p-line) 86%, #ffffff);
+  fill: var(--p-line-lift);
 }
 .hs-drop {
   animation: hs-drop 0.6s var(--p-ease) backwards;
@@ -1717,6 +1719,10 @@ html:not(.dark) ::-webkit-scrollbar-thumb {
 [data-avatar="still"] .p-avatar-stage {
   opacity: 1;
 }
+/* where the browser has no WebGL (it is switched off on some Windows machines), a picture of it stands in its place */
+[data-avatar="off"] .p-hero-slot {
+  background: url("/avatar-still.png") no-repeat right bottom / contain;
+}
 /* the path it walks, drawn into the page under its canvas: dotted ahead of it, solid where it has been */
 .p-trail {
   position: absolute;
@@ -1813,7 +1819,10 @@ html:not(.dark) ::-webkit-scrollbar-thumb {
     grid-column: auto;
     grid-row: auto;
     order: 3;
+    aspect-ratio: auto;
     height: clamp(320px, 62vw, 520px);
+    min-height: 0;
+    max-height: none;
     margin-right: 0;
   }
   .p-sprint-marks {
@@ -1861,6 +1870,26 @@ html:not(.dark) ::-webkit-scrollbar-thumb {
   }
 }
 
+/* ---------- big screens: the page grows with the window, so it never sits small in the middle of one ---------- */
+@media (min-width: 1800px) {
+  :root {
+    --p-page: 1440px;
+    --p-nav: 70px;
+  }
+  html {
+    font-size: 17.5px;
+  }
+}
+@media (min-width: 2400px) {
+  :root {
+    --p-page: 1700px;
+    --p-nav: 78px;
+  }
+  html {
+    font-size: 20px;
+  }
+}
+
 /* still, for those who asked for it */
 @media (prefers-reduced-motion: reduce) {
   .p-hero-copy > *,
@@ -1882,5 +1911,684 @@ html:not(.dark) ::-webkit-scrollbar-thumb {
 @media (max-width: 760px) {
   .p-row-2 {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ==========================================================================================
+   SAITAMA, the chat (components/site/tour-chat.tsx). There is no chat window: my avatar walking the page is
+   the chat. It answers in a comic speech bubble over its head, outlined in the same ink as the avatar (mint
+   by night, as its outline is), and takes questions in a box at its feet. Where it cannot be seen, the
+   bubble docks in the corner.
+   ========================================================================================== */
+
+/* the button that opens it: the avatar's face in a porthole, on a raised key like the nav's */
+.ac-launch {
+  position: fixed;
+  right: 22px;
+  bottom: 22px;
+  z-index: 70;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 16px 6px 6px;
+  border: 1px solid var(--p-hair);
+  border-radius: 999px;
+  background: var(--p-panel);
+  color: var(--p-ink);
+  box-shadow:
+    inset 0 1px 0 var(--p-bar-light),
+    0 2px 0 0 var(--p-bar-edge),
+    0 16px 34px -14px var(--p-bar-cast);
+  cursor: pointer;
+  transition: transform 0.25s var(--p-ease);
+}
+.ac-launch:hover {
+  transform: translateY(-2px);
+}
+.ac-launch:active {
+  transform: translateY(1px);
+}
+.ac-launch-face {
+  position: relative;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border-radius: 50%;
+  background:
+    url("/avatar-still.png") 48.6% 7.5% / 200% auto no-repeat,
+    radial-gradient(circle at 50% 70%, rgb(var(--p-line-rgb) / 0.22), rgb(var(--p-line-rgb) / 0.08));
+  box-shadow:
+    0 0 0 2px var(--p-panel),
+    0 0 0 3.5px var(--p-accent);
+}
+/* a green light: it is in, and listening */
+.ac-launch-face::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: 1px;
+  width: 11px;
+  height: 11px;
+  border: 2px solid var(--p-panel);
+  border-radius: 50%;
+  background: #3fb27f;
+}
+.ac-launch-text {
+  display: grid;
+  gap: 3px;
+  text-align: left;
+}
+.ac-launch-text b {
+  font: 700 0.9rem/1 var(--font-display), sans-serif;
+  letter-spacing: 0.01em;
+}
+.ac-launch-text small {
+  color: var(--p-ink-3);
+  font: 500 0.66rem/1 var(--font-gauge), monospace;
+}
+
+/* ---- the speech bubble ---- */
+.tc-bubble,
+.tc-ask {
+  --tc-ink: var(--p-ink);
+  --tc-cast: rgb(22 32 27 / 0.9);
+}
+.dark .tc-bubble,
+.dark .tc-ask {
+  --tc-ink: #5cc49a;
+  --tc-cast: rgb(92 196 154 / 0.32);
+}
+.tc-bubble {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 70;
+  display: flex;
+  flex-direction: column;
+  will-change: transform;
+}
+.tc-card {
+  position: relative;
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  border: 2px solid var(--tc-ink);
+  border-radius: 18px;
+  background: var(--p-panel);
+  color: var(--p-ink-2);
+  font: 400 0.9rem/1.55 var(--font-body), ui-sans-serif, system-ui, sans-serif;
+  box-shadow: 4px 5px 0 var(--tc-cast);
+}
+/* the tail, pointing at its head: an ink triangle, and a smaller one in the bubble's colour inside it */
+.tc-card::before,
+.tc-card::after {
+  content: "";
+  position: absolute;
+  width: 0;
+  height: 0;
+  border-style: solid;
+  border-color: transparent;
+}
+.is-dock .tc-card::before,
+.is-dock .tc-card::after {
+  display: none;
+}
+.is-above .tc-card::before {
+  bottom: -16px;
+  left: calc(var(--tail, 50%) - 12px);
+  border-width: 16px 12px 0;
+  border-top-color: var(--tc-ink);
+}
+.is-above .tc-card::after {
+  bottom: -11px;
+  left: calc(var(--tail, 50%) - 9px);
+  border-width: 12px 9px 0;
+  border-top-color: var(--p-panel);
+}
+.is-right .tc-card::before {
+  top: calc(var(--tail, 40px) - 11px);
+  left: -16px;
+  border-width: 11px 16px 11px 0;
+  border-right-color: var(--tc-ink);
+}
+.is-right .tc-card::after {
+  top: calc(var(--tail, 40px) - 8px);
+  left: -11px;
+  border-width: 8px 12px 8px 0;
+  border-right-color: var(--p-panel);
+}
+.is-left .tc-card::before {
+  top: calc(var(--tail, 40px) - 11px);
+  right: -16px;
+  border-width: 11px 0 11px 16px;
+  border-left-color: var(--tc-ink);
+}
+.is-left .tc-card::after {
+  top: calc(var(--tail, 40px) - 8px);
+  right: -11px;
+  border-width: 8px 0 8px 12px;
+  border-left-color: var(--p-panel);
+}
+.tc-bubble.is-confused .tc-card {
+  border-color: var(--p-terracotta);
+}
+
+.tc-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 8px 4px 14px;
+}
+.tc-face {
+  width: 30px;
+  height: 30px;
+  margin-right: 2px;
+}
+.tc-face::after {
+  width: 9px;
+  height: 9px;
+}
+.tc-head > b {
+  color: var(--p-ink);
+  font: 760 0.84rem/1 var(--font-display), sans-serif;
+  letter-spacing: 0.04em;
+}
+.tc-status {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--p-ink-3);
+  font: 500 0.64rem/1 var(--font-gauge), monospace;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tc-status::before {
+  content: "· ";
+}
+.tc-status .ac-dots {
+  margin-left: 6px;
+  vertical-align: middle;
+}
+.tc-icon {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  flex: none;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--p-ink-3);
+  cursor: pointer;
+  transition:
+    color 0.2s,
+    background-color 0.2s;
+}
+.tc-icon:hover {
+  background: rgb(var(--p-ink-rgb) / 0.07);
+  color: var(--p-ink);
+}
+.tc-icon.is-on {
+  background: rgb(var(--p-line-rgb) / 0.14);
+  color: var(--p-accent-text);
+}
+
+/* what it has said, and what you asked */
+.tc-log {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+  padding: 4px 14px 14px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--p-scroll) transparent;
+}
+.tc-says {
+  overflow-wrap: anywhere;
+}
+.tc-says.is-error {
+  color: var(--p-terracotta-text);
+}
+.tc-you {
+  align-self: flex-end;
+  max-width: 88%;
+  margin: 2px 0 0;
+  padding: 6px 11px;
+  border-radius: 13px 13px 3px 13px;
+  background: var(--p-accent);
+  color: #fff;
+  font-size: 0.85rem;
+  line-height: 1.4;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* what to ask first: small pills, each with the logo of what it is about in its line's colour */
+.tc-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.tc-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 11px 4px 4px;
+  border: 1.5px solid var(--p-hair-2);
+  border-radius: 999px;
+  background: var(--p-panel);
+  color: var(--p-ink);
+  font: 500 0.8rem/1.2 var(--font-body), sans-serif;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    transform 0.2s var(--p-ease),
+    border-color 0.2s;
+}
+.tc-chip:hover {
+  border-color: rgb(var(--p-line-rgb) / 0.55);
+  transform: translateY(-1px);
+}
+.tc-chip-badge {
+  width: 22px;
+  height: 22px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--p-line);
+  fill: #fff;
+  color: #fff;
+}
+.tc-chip.is-tour {
+  border-color: var(--tc-ink);
+  background: var(--p-accent);
+  color: #fff;
+  font-weight: 600;
+  box-shadow: 2px 3px 0 var(--tc-cast);
+}
+.tc-chip.is-tour .tc-chip-badge {
+  background: rgb(255 255 255 / 0.18);
+}
+
+/* "Show me …": it walks you there */
+.tc-go {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 8px;
+  padding: 8px 14px;
+  border: 2px solid var(--tc-ink);
+  border-radius: 999px;
+  background: var(--p-accent);
+  color: #fff;
+  font: 600 0.84rem/1 var(--font-body), sans-serif;
+  box-shadow: 2px 3px 0 var(--tc-cast);
+  cursor: pointer;
+  transition: transform 0.15s;
+}
+.tc-go:hover {
+  transform: translate(-1px, -1px);
+  box-shadow: 3px 4px 0 var(--tc-cast);
+}
+.tc-go:active {
+  transform: translate(1px, 2px);
+  box-shadow: 0 0 0 var(--tc-cast);
+}
+
+.tc-ways {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.tc-go.is-quiet {
+  border-color: var(--p-hair-2);
+  background: var(--p-panel);
+  color: var(--p-ink);
+  box-shadow: none;
+}
+.tc-go.is-quiet:hover {
+  border-color: var(--tc-ink);
+  box-shadow: 2px 3px 0 var(--tc-cast);
+}
+
+/* ---- the box at its feet ---- */
+.tc-ask {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 70;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border: 2px solid var(--tc-ink);
+  border-radius: 999px;
+  background: var(--p-panel);
+  box-shadow: 3px 4px 0 var(--tc-cast);
+  will-change: transform;
+}
+.tc-input {
+  flex: 1;
+  min-width: 0;
+  height: 36px;
+  padding: 0 10px;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--p-ink);
+  font: 400 0.9rem var(--font-body), sans-serif;
+}
+.tc-input::placeholder {
+  color: var(--p-ink-3);
+}
+.tc-ask:focus-within {
+  box-shadow:
+    3px 4px 0 var(--tc-cast),
+    0 0 0 4px rgb(var(--p-line-rgb) / 0.16);
+}
+.tc-send,
+.tc-mic {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  flex: none;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  cursor: pointer;
+  transition:
+    transform 0.15s,
+    background-color 0.2s,
+    opacity 0.2s;
+}
+.tc-send {
+  background: var(--p-accent);
+  color: #fff;
+}
+.tc-send:hover:not(:disabled) {
+  background: var(--p-accent-hi);
+}
+.tc-send:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.tc-send.is-stop {
+  background: var(--p-terracotta);
+}
+.tc-mic {
+  background: rgb(var(--p-ink-rgb) / 0.06);
+  color: var(--p-ink-2);
+}
+.tc-mic:hover:not(:disabled) {
+  color: var(--p-ink);
+  background: rgb(var(--p-ink-rgb) / 0.1);
+}
+.tc-mic:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+/* recording: the mic goes terracotta and rings */
+.tc-mic.is-live {
+  background: var(--p-terracotta);
+  color: #fff;
+  animation: ac-ring 1.4s ease-out infinite;
+}
+.tc-mic.is-writing {
+  color: var(--p-accent-text);
+}
+
+.ac-launch:focus-visible,
+.tc-icon:focus-visible,
+.tc-chip:focus-visible,
+.tc-go:focus-visible,
+.tc-send:focus-visible,
+.tc-mic:focus-visible,
+.p-avatar-hint:focus-visible {
+  outline: 2px solid var(--p-accent-text);
+  outline-offset: 3px;
+}
+
+/* ---- the small parts both use ---- */
+.ac-dots {
+  display: inline-flex;
+  gap: 3px;
+}
+.ac-dots b {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--p-accent-text);
+  animation: ac-dot 1.1s ease-in-out infinite;
+}
+.ac-dots b:nth-child(2) {
+  animation-delay: 0.15s;
+}
+.ac-dots b:nth-child(3) {
+  animation-delay: 0.3s;
+}
+.is-recording .ac-dots b {
+  background: var(--p-terracotta);
+}
+@keyframes ac-dot {
+  0%,
+  60%,
+  100% {
+    opacity: 0.3;
+    transform: translateY(0);
+  }
+  30% {
+    opacity: 1;
+    transform: translateY(-3px);
+  }
+}
+@keyframes ac-ring {
+  0% {
+    box-shadow: 0 0 0 0 rgb(184 76 42 / 0.5);
+  }
+  100% {
+    box-shadow: 0 0 0 10px rgb(184 76 42 / 0);
+  }
+}
+.ac-wait {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--p-ink-3);
+  font: 500 0.68rem/1 var(--font-gauge), monospace;
+}
+
+/* replies, as markdown */
+.ac-md > * {
+  margin: 0;
+}
+.ac-md > * + * {
+  margin-top: 0.55em;
+}
+.ac-md strong,
+.ac-md em,
+.ac-md .md-h {
+  color: var(--p-ink);
+}
+.ac-md strong,
+.ac-md .md-h {
+  font-weight: 650;
+}
+.ac-md ul,
+.ac-md ol {
+  padding: 0;
+}
+.ac-md li + li {
+  margin-top: 0.3em;
+}
+.ac-md ul {
+  list-style: none;
+}
+.ac-md ul li {
+  position: relative;
+  padding-left: 16px;
+}
+.ac-md ul li::before {
+  content: "";
+  position: absolute;
+  top: 0.62em;
+  left: 2px;
+  width: 6px;
+  height: 6px;
+  border-radius: 2px;
+  background: var(--p-accent);
+  transform: rotate(45deg);
+}
+.ac-md ol {
+  padding-left: 1.3em;
+}
+.ac-md ol li::marker {
+  color: var(--p-accent-text);
+  font: 600 0.74rem var(--font-gauge), monospace;
+}
+.ac-md code {
+  padding: 0.1em 0.35em;
+  border-radius: 5px;
+  background: rgb(var(--p-line-rgb) / 0.1);
+  color: var(--p-accent-text);
+  font: 400 0.8rem var(--font-gauge), monospace;
+}
+.ac-md pre {
+  padding: 10px 12px;
+  overflow-x: auto;
+  border: 1px solid var(--p-hair);
+  border-radius: 10px;
+  background: var(--p-well);
+}
+.ac-md pre code {
+  padding: 0;
+  background: none;
+  color: var(--p-ink-2);
+}
+.ac-md a {
+  color: var(--p-accent-text);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.ac-caret {
+  display: inline-block;
+  width: 0.45em;
+  height: 1.05em;
+  margin-left: 2px;
+  border-radius: 1px;
+  background: var(--p-accent);
+  vertical-align: -0.18em;
+  animation: ac-blink 0.9s steps(1) infinite;
+}
+@keyframes ac-blink {
+  50% {
+    opacity: 0;
+  }
+}
+.ac-stopped {
+  display: inline-block;
+  margin-top: 6px;
+  color: var(--p-ink-3);
+  font: 500 0.64rem/1 var(--font-gauge), monospace;
+}
+
+/* ---- the avatar on the page: clickable, and its hint ---- */
+/* a pointer over the avatar can click it */
+[data-avatar-over] body {
+  cursor: pointer;
+}
+/* what it says over its head when it stops in the hero; a click on it opens the chat */
+.p-avatar-hint {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 45;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 12px;
+  border: 2px solid var(--p-ink);
+  border-radius: 14px;
+  background: var(--p-panel);
+  color: var(--p-ink);
+  font: 600 0.8rem/1 var(--font-body), sans-serif;
+  white-space: nowrap;
+  box-shadow: 3px 4px 0 rgb(22 32 27 / 0.9);
+  cursor: pointer;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s var(--p-ease);
+  will-change: transform;
+}
+.dark .p-avatar-hint {
+  border-color: #5cc49a;
+  box-shadow: 3px 4px 0 rgb(92 196 154 / 0.32);
+}
+.p-avatar-hint::after {
+  content: "";
+  position: absolute;
+  bottom: -8px;
+  left: 50%;
+  width: 12px;
+  height: 12px;
+  margin-left: -6px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  background: var(--p-panel);
+  transform: rotate(45deg);
+}
+.dark .p-avatar-hint::after {
+  color: #5cc49a;
+}
+.p-avatar-hint i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #3fb27f;
+}
+.p-avatar-hint.is-on {
+  opacity: 1;
+  pointer-events: auto;
+}
+[data-chat="open"] .p-avatar-hint {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* ---- phones: the button is just the face ---- */
+@media (max-width: 560px) {
+  .ac-launch {
+    right: 14px;
+    bottom: 14px;
+    padding: 5px;
+  }
+  .ac-launch-text {
+    display: none;
+  }
+  .ac-launch-face {
+    width: 50px;
+    height: 50px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ac-launch,
+  .tc-chip,
+  .tc-go,
+  .tc-send,
+  .tc-mic {
+    transition: none;
+  }
+  .ac-dots b,
+  .ac-caret,
+  .tc-mic.is-live {
+    animation: none;
+  }
+  .ac-dots b {
+    opacity: 0.7;
   }
 }

@@ -70,6 +70,12 @@ function depths(d: Diagram): Record<string, number> {
   return depth
 }
 
+/** The parts in the order the work flows through them (by depth, then as they are listed). My avatar teaches them in this order. */
+export function flowOrder(d: Diagram): string[] {
+  const depth = depths(d)
+  return d.nodes.map((n, i) => ({ id: n.id, i })).sort((p, q) => depth[p.id] - depth[q.id] || p.i - q.i).map((p) => p.id)
+}
+
 /** A path through points on the floor, its corners rounded. */
 function rounded(path: Pt[], r = 26) {
   let d = `M${path[0][0].toFixed(1)} ${path[0][1].toFixed(1)}`
@@ -127,8 +133,18 @@ export default function IsoDiagram({ diagram, line, name }: { diagram: Diagram; 
   const svgRef = useRef<SVGSVGElement>(null)
   const seen = useInView(ref, { amount: 0.3 })
   const still = useReducedMotion()
-  const [held, setHeld] = useState<string | null>(null)
+  const [pointed, setHeld] = useState<string | null>(null)
   const [tick, setTick] = useState<string | null>(null)
+  // my avatar, teaching this drawing from the chat (components/site/tour-chat.tsx), holds the part it is explaining
+  const [taught, setTaught] = useState<string | null>(null)
+  useEffect(() => {
+    const onTeach = (e: Event) => setTaught((e as CustomEvent<string | null>).detail ?? null)
+    window.addEventListener("diagram:teach", onTeach)
+    return () => window.removeEventListener("diagram:teach", onTeach)
+  }, [])
+  useEffect(() => setTaught(null), [diagram])
+  // a part pointed at by the reader wins over the one the avatar is explaining
+  const held = pointed ?? (taught && diagram.nodes.some((n) => n.id === taught) ? taught : null)
   const uid = useId().replace(/[:]/g, "")
 
   const { nodes, byId, order, depth, wires, view, zone, floor } = useMemo(() => {
@@ -169,7 +185,7 @@ export default function IsoDiagram({ diagram, line, name }: { diagram: Diagram; 
     const sy = corners.map((q) => q[1])
     const m = 34
     const view = `${(Math.min(...sx) - m).toFixed(0)} ${(Math.min(...sy) - m).toFixed(0)} ${(Math.max(...sx) - Math.min(...sx) + m * 2).toFixed(0)} ${(Math.max(...sy) - Math.min(...sy) + m * 2).toFixed(0)}`
-    const order = [...placed].sort((p, q) => depth[p.id] - depth[q.id]).map((p) => p.id)
+    const order = flowOrder(diagram)
     return { nodes: paintOrder(placed), byId, order, depth, wires, view, zone, floor }
   }, [diagram])
 

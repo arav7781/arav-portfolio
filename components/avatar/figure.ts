@@ -22,6 +22,8 @@ const IRIS = 0x2aa8ff
 const LASH = 0x15131d
 
 const HIPS = 1.15 // from the ground to the hip joints
+const clamp01 = (x: number) => (x < 0 ? 0 : x > 1 ? 1 : x)
+const smooth = (x: number) => x * x * (3 - 2 * x)
 
 export type Pose = {
   /** 0 standing, 1 walking */
@@ -39,6 +41,25 @@ export type Pose = {
   blink: number
   /** 0..1, down on one knee: its left foot planted in front, its right knee on the ground */
   kneel?: number
+  // ---- in conversation (the chat acts through the avatar on the page: walker.ts, tour-chat.tsx) ----
+  /** 0..1, the mouth open, as it talks */
+  mouth?: number
+  /** 0..1, its right hand to its chin and the other folded under it: thinking */
+  think?: number
+  /** 0..1, both forearms up in front, moving as it explains */
+  talk?: number
+  /** 0..1, both hands out with the palms up: it does not know */
+  shrug?: number
+  /** 0..1, its left hand cupped behind its ear: listening to a voice */
+  ear?: number
+  /** -1..1, the brows up (curious, listening) or down (puzzled) */
+  brow?: number
+  /** radians, the head tipped to one side, + to its left */
+  tilt?: number
+  /** -1..1, an arm out pointing at something: + with its left arm, to its left; - with its right, to its right */
+  point?: number
+  /** radians, how far above (+) or below (-) the shoulder the thing pointed at is */
+  pointLift?: number
 }
 
 /** Three flat tones, for the cel shading. */
@@ -257,21 +278,36 @@ export function createFigure() {
     lid.add(lash)
     return lid
   })
-  for (const side of [1, -1]) {
+  const brows = ([1, -1] as const).map((side) => {
     const { p, n } = onFace(side * 0.25, 0.17, 0.01)
     const brow = new THREE.Mesh(track(rounded(0.2, 0.045, 0.03, 0.015)), flat(HAIR))
     brow.position.copy(p)
     brow.lookAt(p.clone().add(n))
     brow.rotateZ(side * 0.2)
     face.add(brow)
-  }
+    return { brow, y: p.y, side }
+  })
+  // the mouth: a small smile when it is shut, and an open oval when it talks
+  let smile: THREE.Mesh
+  let open: THREE.Mesh
   {
     const { p, n } = onFace(0, -0.3)
-    const mouth = new THREE.Mesh(track(new THREE.TorusGeometry(0.055, 0.013, 6, 14, Math.PI * 0.9)), flat(0x7a2e3a))
-    mouth.position.copy(p)
-    mouth.lookAt(p.clone().add(n))
-    mouth.rotateZ(Math.PI * 1.05)
-    face.add(mouth)
+    smile = new THREE.Mesh(track(new THREE.TorusGeometry(0.055, 0.013, 6, 14, Math.PI * 0.9)), flat(0x7a2e3a))
+    smile.position.copy(p)
+    smile.lookAt(p.clone().add(n))
+    smile.rotateZ(Math.PI * 1.05)
+    face.add(smile)
+    const q = onFace(0, -0.32, 0.004)
+    open = new THREE.Mesh(track(new THREE.CircleGeometry(0.068, 28)), flat(0x5c1d2b))
+    open.position.copy(q.p)
+    open.lookAt(q.p.clone().add(q.n))
+    open.visible = false
+    face.add(open)
+    // the tongue, low in the open mouth
+    const tongue = new THREE.Mesh(track(new THREE.CircleGeometry(0.04, 20)), flat(0xd9707a))
+    tongue.scale.set(1.2, 0.6, 1)
+    tongue.position.set(0, -0.035, 0.002)
+    open.add(tongue)
   }
 
   // ---- posing ----
@@ -310,6 +346,84 @@ export function createFigure() {
     head.rotation.z = (1 - w) * 0.03 * Math.sin(p.t * 0.7)
     eyes.forEach((lid) => (lid.scale.y = Math.max(0.08, 1 - p.blink)))
 
+    // ---- in conversation: each gesture is a pose the arms are drawn towards, by how far into it it is ----
+    const toward = (e: THREE.Euler, w: number, x: number, y: number, z: number) => {
+      if (w <= 0) return
+      e.x += (x - e.x) * w
+      e.y += (y - e.y) * w
+      e.z += (z - e.z) * w
+    }
+    const [left, right] = arms
+    const talk = p.talk ?? 0
+    if (talk > 0) {
+      // Talking with its hands, the way a teacher does: it moves between three gestures every few seconds,
+      // easing from one to the next. Beats: both forearms up in front, moving with the words. Showing: one
+      // hand out to the side, palm open, as if to say "this here" (the hands take turns). Spreading: both
+      // hands apart, "the whole of it".
+      const SEG = 2.7
+      const cyc = p.t / SEG
+      const seg = Math.floor(cyc)
+      const blend = smooth(clamp01((cyc - seg) / 0.3))
+      const gesture = (g: number, side: 1 | -1, i: number, s: number): [number, number, number, number] => {
+        const kind = ((g % 3) + 3) % 3
+        if (kind === 1 && i === ((g >> 1) & 1))
+          return [-0.55 + 0.06 * Math.sin(s), side * (0.55 + 0.08 * Math.sin(s * 0.8)), side * (0.95 + 0.08 * Math.sin(s * 1.1)), -0.65 - 0.12 * Math.sin(s * 1.4)]
+        if (kind === 2) return [-0.5 + 0.08 * Math.sin(s), side * (0.75 + 0.1 * Math.sin(s * 0.9)), side * (0.55 + 0.1 * Math.sin(s * 0.7)), -0.95 - 0.15 * Math.sin(s * 1.3)]
+        return [-0.6 + 0.16 * Math.sin(s), side * (-0.1 + 0.4 * Math.sin(s * 0.7 + 1)), side * 0.18, -1.35 - 0.3 * Math.sin(s * 1.35 + 0.5)]
+      }
+      arms.forEach(({ shoulder, elbow, side }, i) => {
+        if (i === 1 && p.wave > 0) return
+        // each hand on its own slow beat, so the two never move as one
+        const s = p.t * (i ? 2.3 : 1.8) + i * 1.9
+        const a = gesture(seg - 1, side, i, s)
+        const b = gesture(seg, side, i, s)
+        const m = (k: number) => a[k] + (b[k] - a[k]) * blend
+        // the turn about the upright (y) swings the bent forearm in and out across the body
+        toward(shoulder.rotation, talk, m(0), m(1), m(2))
+        toward(elbow.rotation, talk, m(3), 0, 0)
+      })
+    }
+    const think = p.think ?? 0
+    if (think > 0) {
+      // the right hand up to the chin, the left arm folded across the waist under its elbow
+      toward(right.shoulder.rotation, think, -0.95, 0.0, 0.5)
+      toward(right.elbow.rotation, think, -2.2, -0.2, 0.45)
+      toward(left.shoulder.rotation, think, -0.25, -0.75, -0.12)
+      toward(left.elbow.rotation, think, -1.55, 0, 0)
+    }
+    const shrug = p.shrug ?? 0
+    if (shrug > 0)
+      arms.forEach(({ shoulder, elbow, side }) => {
+        toward(shoulder.rotation, shrug, -0.12, side * 0.85, side * 0.5)
+        toward(elbow.rotation, shrug, -1.4, 0, 0)
+      })
+    const ear = p.ear ?? 0
+    if (ear > 0) {
+      toward(left.shoulder.rotation, ear, -0.12, 0, left.side * 2.25)
+      toward(left.elbow.rotation, ear, 0, 0, left.side * 1.3)
+    }
+    const point = p.point ?? 0
+    if (point !== 0) {
+      // the arm on that side comes up and out, nearly straight, the hand a little above the shoulder
+      const arm = point > 0 ? left : right
+      if (!(arm === right && p.wave > 0)) {
+        const w = Math.abs(point)
+        // raised or lowered to the height of what it points at, a little forward of its body
+        const lift = Math.max(-0.75, Math.min(0.95, p.pointLift ?? 0))
+        toward(arm.shoulder.rotation, w, -0.35, 0, arm.side * (1.5 + lift))
+        toward(arm.elbow.rotation, w, -0.2, 0, arm.side * 0.1)
+      }
+    }
+    // the shoulders come up in a shrug
+    arms.forEach(({ shoulder }) => (shoulder.position.y = 0.86 + 0.07 * shrug))
+    head.rotation.z += (p.tilt ?? 0) + 0.14 * shrug + 0.1 * think - 0.12 * ear
+    const browUp = (p.brow ?? 0) + 0.6 * shrug
+    brows.forEach(({ brow, y }) => (brow.position.y = y + 0.035 * browUp))
+    const mouth = p.mouth ?? 0
+    smile.visible = mouth < 0.1
+    open.visible = !smile.visible
+    open.scale.set(0.72 + 0.28 * mouth, 0.22 + 0.78 * mouth, 1)
+
     // down on one knee, to look at something low: the hips drop, the left thigh comes up level with the
     // shin straight down under it, the right knee goes to the ground, and the left forearm rests on the knee
     const k = p.kneel ?? 0
@@ -323,7 +437,6 @@ export function createFigure() {
       hips.position.y = m(hips.position.y, HIPS - 0.45)
       torso.rotation.x = m(torso.rotation.x, 0.2)
       head.rotation.x = m(head.rotation.x, p.lookPitch - 0.1)
-      const [left, right] = arms
       left.shoulder.rotation.x = m(left.shoulder.rotation.x, -0.8)
       left.elbow.rotation.x = m(left.elbow.rotation.x, -0.9)
       if (p.wave === 0) {

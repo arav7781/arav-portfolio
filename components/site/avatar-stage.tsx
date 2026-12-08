@@ -13,6 +13,7 @@ import type { Walker } from "@/components/avatar/walker"
  */
 export default function AvatarStage() {
   const ref = useRef<HTMLCanvasElement>(null)
+  const hint = useRef<HTMLButtonElement>(null)
 
   useEffect(() => {
     const root = document.documentElement
@@ -26,7 +27,7 @@ export default function AvatarStage() {
     import("@/components/avatar/walker")
       .then(({ createWalker }) => {
         if (cancelled) return
-        walker = createWalker({ canvas, still, dark: dark() })
+        walker = createWalker({ canvas, still, dark: dark(), hint: hint.current })
         root.dataset.avatar = walker ? (still ? "still" : "on") : "off"
       })
       .catch((err) => {
@@ -46,5 +47,20 @@ export default function AvatarStage() {
     }
   }, [])
 
-  return <canvas ref={ref} className="p-avatar-stage" aria-hidden />
+  return (
+    <>
+      <canvas ref={ref} className="p-avatar-stage" aria-hidden />
+      {/* the walker shows this over its head when it stops in the hero; it opens the chat */}
+      <button
+        ref={hint}
+        type="button"
+        className="p-avatar-hint"
+        tabIndex={-1}
+        onClick={() => window.dispatchEvent(new Event("avatar:chat"))}
+      >
+        <i aria-hidden />
+        Hi! Chat with me
+      </button>
+    </>
+  )
 }
