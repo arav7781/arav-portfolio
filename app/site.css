@@ -4,8 +4,8 @@
    One palette for the whole site: deep forest green as the main colour, with terracotta, ocean blue and
    gold, on a clean warm white by day and charcoal-green by night. Sentence case, flat colour, no gradients
    on anything that is read. Four lines of work, each with its own colour: streams are forest, agents
-   terracotta, research ocean, data gold. A line's colour is on everything that belongs to it (its stack
-   in the hero, its project tab, its parts in a diagram) and the rest of the page is warm neutrals.
+   terracotta, research ocean, data gold. A line's colour is on everything that belongs to it (its project
+   tab, its parts in a diagram) and the rest of the page is warm neutrals.
    Light is the default theme; `.dark` on <html> is the other one. Every token is prefixed `--p-` because
    globals.css already owns the unprefixed names for older components.
    ========================================================================================== */
@@ -113,48 +113,32 @@
 [data-line="streams"] {
   --p-line: #1f5c45;
   --p-line-rgb: 31 92 69;
-  --p-line-top: #437663;
   --p-line-side: #194a37;
   --p-line-deep: #143b2c;
-  --p-line-soft: #a5beb5;
-  --p-line-rim: #84a599;
-  --p-line-lift: #3e735f;
   --p-line-text: #1f5c45;
   --p-glow: #5cc49a;
 }
 [data-line="agents"] {
   --p-glow: #f08a63;
   --p-line: #b84c2a;
-  --p-line-top: #c3694c;
   --p-line-side: #933d22;
   --p-line-deep: #76311b;
-  --p-line-soft: #e3b7aa;
-  --p-line-rim: #d89d8a;
-  --p-line-lift: #c26548;
   --p-line-rgb: 184 76 42;
   --p-line-text: #a8431f;
 }
 [data-line="research"] {
   --p-glow: #6aaee8;
   --p-line: #2c5d8a;
-  --p-line-top: #4e779d;
   --p-line-side: #234a6e;
   --p-line-deep: #1c3c58;
-  --p-line-soft: #abbed0;
-  --p-line-rim: #8ba6bf;
-  --p-line-lift: #4a749a;
   --p-line-rgb: 44 93 138;
   --p-line-text: #2a5a85;
 }
 [data-line="data"] {
   --p-glow: #e8b54d;
   --p-line: #9a6a12;
-  --p-line-top: #aa8238;
   --p-line-side: #7b550e;
   --p-line-deep: #63440c;
-  --p-line-soft: #d7c3a0;
-  --p-line-rim: #c7ad7d;
-  --p-line-lift: #a87f33;
   --p-line-rgb: 154 106 18;
   --p-line-text: #855a0c;
 }
@@ -589,128 +573,18 @@ html {
   display: none;
 }
 
-/* ---------- the hero ---------- */
-.p-hero {
-  /* how tall the avatar's ground is: the avatar is about as tall as this */
-  --p-hero-ground: clamp(96px, 15vh, 150px);
-  position: relative;
-  overflow: hidden;
-  overflow: clip;
-}
-.p-hero-in {
-  position: relative;
-  display: grid;
-  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-  grid-template-rows: minmax(0, 1fr) var(--p-hero-ground);
-  align-items: center;
-  gap: 8px 24px;
-  min-height: calc(100vh - var(--p-nav));
-  /* a screen tall, but never taller than the page is wide calls for, so a tall screen does not leave it empty */
-  min-height: min(calc(100svh - var(--p-nav)), calc(var(--p-page) * 0.62));
-  max-width: calc(var(--p-page) + var(--p-gutter) * 2);
-  margin: 0 auto;
-  padding: clamp(16px, 3vh, 40px) var(--p-gutter) clamp(16px, 3vh, 32px);
-}
-.p-hero-copy {
-  position: relative;
-  z-index: 1;
-  grid-column: 1;
-  grid-row: 1 / span 2;
-  align-self: center;
-  padding-bottom: calc(var(--p-hero-ground) * 0.5);
-}
-/* the avatar's ground: a hairline across the window, and its place on it under the drawing */
-.p-hero-ground {
-  position: relative;
-  grid-column: 1 / -1;
-  grid-row: 2;
-  align-self: stretch;
-  min-width: 0;
-  pointer-events: none;
-}
-.p-hero-ground::after {
-  content: "";
-  position: absolute;
-  bottom: 0;
-  left: 50%;
-  width: 100vw;
-  height: 1px;
-  margin-left: -50vw;
-  background: var(--p-hair);
-}
-/* the avatar's place: in the open space at the lower right, beside the drawing, not under it */
-.p-hero-slot {
-  position: relative;
-  width: min(20%, 240px);
-  height: 100%;
-  margin-right: 1%;
-  margin-left: auto;
-}
-.p-hero-title {
-  margin: 0;
-  font-family: var(--font-display), sans-serif;
-  font-size: clamp(2.4rem, 4.2vw, 3.8rem);
-  font-weight: 660;
-  line-height: 1.04;
-  letter-spacing: -0.035em;
-  text-wrap: balance;
-}
+/* ---------- what more than one part has (the hero is in hero.css) ---------- */
 /* the phrases a headline picks out: in one colour, flat, the same in every line of it */
 .p-accent {
   font-style: normal;
   color: var(--p-accent-text);
 }
-.p-hero-title .p-accent {
-  color: var(--p-accent-text);
-}
-.p-hero .p-eyebrow {
-  color: var(--p-terracotta-text);
-}
-.p-hero-lede {
-  margin: 22px 0 0;
-  max-width: 50ch;
-  font-size: 1.1rem;
-  line-height: 1.6;
-  color: var(--p-ink-2);
-}
-.p-hero-ctas {
+.p-ctas {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 10px;
   margin-top: 28px;
-}
-.p-hero-socials {
-  display: inline-flex;
-  gap: 8px;
-  margin-left: 4px;
-}
-.p-hero-stage {
-  position: relative;
-  grid-column: 2;
-  grid-row: 1;
-  /* as tall as the drawing is at its width, and never taller than a short window has room for */
-  aspect-ratio: 1120 / 806;
-  min-height: 360px;
-  max-height: calc(100vh - var(--p-nav) - var(--p-hero-ground) - 72px);
-  max-height: calc(100svh - var(--p-nav) - var(--p-hero-ground) - 72px);
-  min-width: 0;
-  margin-right: calc(var(--p-gutter) * -0.6);
-}
-.p-hero-copy > * {
-  animation: p-rise 0.7s var(--p-ease) backwards;
-}
-.p-hero-copy > :nth-child(2) {
-  animation-delay: 0.06s;
-}
-.p-hero-copy > :nth-child(3) {
-  animation-delay: 0.12s;
-}
-.p-hero-copy > :nth-child(4) {
-  animation-delay: 0.18s;
-}
-.p-hero-copy > :nth-child(5) {
-  animation-delay: 0.24s;
 }
 @keyframes p-rise {
   from {
@@ -720,23 +594,9 @@ html {
 }
 
 /* ---------- the drawings, shared ---------- */
-.hs,
 .iso-diagram {
   position: relative;
 }
-.hs {
-  width: 100%;
-  height: 100%;
-}
-/* out of the flow, so the picture can never make the hero taller than the window */
-.hs svg {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-}
-.hs text,
 .iso-diagram text {
   font-family: var(--font-body), sans-serif;
   user-select: none;
@@ -803,62 +663,6 @@ html {
   transition: fill 0.35s;
 }
 
-/* ---------- the hero's stacks ---------- */
-.hs-links path {
-  fill: none;
-  stroke: rgb(var(--p-ink-rgb) / 0.18);
-  stroke-width: 2;
-}
-.hs-links circle {
-  fill: var(--iso-top);
-  stroke: rgb(var(--p-ink-rgb) / 0.4);
-  stroke-width: 2;
-}
-.hs-links .is-heart {
-  fill: var(--p-accent);
-  stroke: var(--p-accent);
-}
-.hs-base-name {
-  font-size: 25px;
-  font-weight: 650;
-  letter-spacing: -0.01em;
-  fill: var(--p-ink);
-}
-.hs-base-name.is-quiet {
-  font-weight: 500;
-  fill: var(--p-ink-2);
-}
-.hs-out .iso-packet {
-  stroke: var(--p-line);
-}
-.hs.is-live .hs-out .iso-packet {
-  animation-duration: 1.1s;
-}
-.hs.is-live .hs-out:not(.is-on) .iso-packet {
-  opacity: 0;
-}
-.hs-out .iso-label rect {
-  stroke: rgb(var(--p-line-rgb) / 0.6);
-}
-.hs-out.is-on .iso-label rect {
-  fill: var(--p-line);
-  stroke: var(--p-line);
-}
-.hs-out.is-on .iso-label text {
-  fill: #ffffff;
-}
-.hs-line {
-  cursor: pointer;
-}
-.hs-line .face-top {
-  fill: var(--p-line-top);
-}
-.hs-line .face-left {
-  fill: var(--p-line);
-}
-.hs-line .face-right {
-  fill: var(--p-line-side);
-}
 /* in a diagram the type is small, so the top a name sits on is the flat line colour (4.5:1 with white) */
 .iso-node.is-core .face-top,
 .iso-node.is-bus .face-top {
@@ -871,91 +675,6 @@ html {
 .iso-node.is-core .face-right,
 .iso-node.is-bus .face-right {
   fill: var(--p-line-deep);
-}
-/* a slab's logo, on a cream badge in the line's colour */
-.hs-badge {
-  fill: #fffdf8;
-  stroke: var(--p-line-soft);
-  stroke-width: 1;
-}
-.hs .hs-slab-icon.is-logo {
-  fill: var(--p-line);
-}
-.hs .hs-slab-icon.is-glyph {
-  color: var(--p-line);
-}
-/* a stack's shadow on the base */
-.hs-cast {
-  fill: rgb(var(--p-ink-rgb) / 0.2);
-  pointer-events: none;
-}
-.dark .hs-cast {
-  fill: rgb(0 0 0 / 0.55);
-}
-.hs .hs-count {
-  font-size: 20px;
-  font-weight: 600;
-  fill: rgb(255 255 255 / 0.82);
-}
-.hs-slab polygon {
-  stroke: var(--p-line-rim);
-  stroke-width: 1;
-  stroke-linejoin: round;
-}
-.hs-foot {
-  fill: rgb(var(--p-line-rgb) / 0);
-  stroke: rgb(var(--p-line-rgb) / 0.5);
-  stroke-width: 2;
-  transition: fill 0.4s;
-}
-.hs-line.is-on .hs-foot {
-  fill: rgb(var(--p-line-rgb) / 0.35);
-  stroke: var(--p-line);
-}
-.hs-slab {
-  transition: transform 0.55s var(--p-ease);
-}
-.hs-line.is-on .hs-slab {
-  transform: translateY(calc(-10px - var(--i) * 13px));
-}
-.hs-slab:hover .face-left {
-  fill: var(--p-line-lift);
-}
-.hs-drop {
-  animation: hs-drop 0.6s var(--p-ease) backwards;
-  animation-delay: calc(0.15s + var(--n) * 0.09s + var(--i) * 0.12s);
-}
-@keyframes hs-drop {
-  from {
-    opacity: 0;
-    transform: translateY(-70px);
-  }
-}
-.hs-slab-name {
-  font-size: 23px;
-  font-weight: 600;
-  letter-spacing: -0.01em;
-  fill: #ffffff;
-}
-.hs .hs-name {
-  font-family: var(--font-display), sans-serif;
-  font-size: 40px;
-  font-weight: 700;
-  letter-spacing: -0.025em;
-  fill: #ffffff;
-}
-.hs-vents path {
-  stroke: rgb(255 255 255 / 0.28);
-  stroke-width: 3;
-  stroke-linecap: round;
-}
-.hs-vents circle {
-  fill: rgb(255 255 255 / 0.4);
-  transition: fill 0.3s;
-}
-/* the lit stack's lights come on in its own colour */
-.hs-line.is-on .hs-vents circle {
-  fill: var(--p-glow);
 }
 
 /* ---------- selected work ---------- */
@@ -1745,9 +1464,6 @@ html {
   --p-avatar-face: 50% 1% / 158% auto;
 }
 /* where there is no WebGL (it is switched off on some Windows machines) the picture stands in its place */
-[data-avatar="off"] .p-hero-slot {
-  background: var(--p-avatar) no-repeat right bottom / contain;
-}
 /* the path it walks, drawn into the page under its canvas: dotted ahead of it, solid where it has been */
 .p-trail {
   position: absolute;
@@ -1820,36 +1536,6 @@ html {
   }
 }
 @media (max-width: 1000px) {
-  .p-hero-in {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: none;
-    min-height: 0;
-    padding-top: 40px;
-  }
-  .p-hero-copy {
-    grid-row: auto;
-    padding-bottom: 0;
-  }
-  .p-hero-ground {
-    grid-row: auto;
-    order: 2;
-    height: var(--p-hero-ground);
-    margin-top: 16px;
-  }
-  .p-hero-slot {
-    width: 100%;
-    margin-right: 0;
-  }
-  .p-hero-stage {
-    grid-column: auto;
-    grid-row: auto;
-    order: 3;
-    aspect-ratio: auto;
-    height: clamp(320px, 62vw, 520px);
-    min-height: 0;
-    max-height: none;
-    margin-right: 0;
-  }
   .p-sprint-marks {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -1917,12 +1603,9 @@ html {
 
 /* still, for those who asked for it */
 @media (prefers-reduced-motion: reduce) {
-  .p-hero-copy > *,
-  .hs-drop,
   .p-work-panel {
     animation: none !important;
   }
-  .hs-slab,
   .iso-node-lift {
     transition: none;
   }

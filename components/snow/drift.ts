@@ -5,17 +5,35 @@
 
 export type Look = { snow: string; shade: string }
 
+/** What it lies on, and how deep it gets there, in pixels. `step` is how wide a column is. */
+export type Bed = {
+  step: number
+  width: number
+  height: number
+  most: number
+  /** how far the thing goes down below its top at each column, where snow fills a notch in it and lies level across (tops.ts) */
+  hollow?: Float32Array
+  /** a step in the top higher than this is an edge that it ends at */
+  cliff?: number
+  /** a small thing, seen large: it is rounded off towards its ends, and its surface is smoother */
+  round?: boolean
+}
+/** One stretch of it, as lines: x, y, x, y ... along its surface, and along its underside. */
+export type Stretch = { upper: number[]; lower: number[] }
+
 export type Drift = {
-  /** how wide the thing is, in pixels */
-  readonly width: number
   /** the thing has changed size: lie on its new top (the y of the top at each column, NaN where there is nothing) */
-  fit(top: Float32Array, o: { step: number; width: number; height: number; most: number }): void
+  fit(top: Float32Array, o: Bed): void
   /** the y of the snow's surface at x, on the canvas; NaN where there is nothing for it to lie on */
   surface(x: number): number
   /** some more lands at x: false if it is as deep there as it gets, and the flake falls past */
   land(x: number, amount: number): boolean
   /** brush it off around x; how much came away */
   brush(x: number, reach: number): number
+  /** the thing has been shaken: this much of it comes off everywhere, 0 to 1. How much came away */
+  shake(share: number): number
+  /** its outline, for whoever draws something of the same shape (the sides of the snow on the letters of the hero) */
+  outline(): Stretch[]
   /** whether there should be any: it melts away or builds up over a second or so, or at once */
   cover(on: boolean, atOnce?: boolean): void
   /** a moment passes: it slumps, fills in, melts, and is drawn if it has changed */
@@ -26,6 +44,8 @@ export type Drift = {
 
 /** The steepest that it stands: the rise from one column to the next, over the column's width. */
 const STEEP = 1.15
+/** The steepest side of a thing that any of it lies on. */
+const LEDGE = 1.7
 /** How much of the depth it could have it starts with, and fills back in to. */
 const LIES = 0.8
 
@@ -51,12 +71,20 @@ export function createDrift(canvas: HTMLCanvasElement, seed: number): Drift {
   let width = 0
   let height = 0
   let most = 12
+  let hollow: Float32Array | null = null
+  let cliff = Infinity
+  let round = false
+  let turn = 0
   let on = true
   let dirty = false
   let slumping = 0 // turns it may still need to finish slumping
   let fill = 0 // seconds until it next fills in or melts a little
 
   const lies = (i: number) => i >= 0 && i < top.length && top[i] === top[i]
+  /** whether the thing goes on from column i to column j beside it, without a step in it */
+  const joins = (i: number, j: number) => lies(j) && Math.abs(top[j] - top[i]) <= cliff
+  /** the y that it is filled to at a column, before what lies on top of that: a notch fills up first */
+  const floor = (i: number) => (hollow && hollow[i] > 0 ? top[i] + hollow[i] * (1 - Math.min(1, deep[i] / (limit[i] * 0.4 || 1))) : top[i])
   const column = (x: number) => Math.floor(x / step)
 
   /** Snow slides down from a column that stands too far above the next one. True while any is moving. */
@@ -66,7 +94,7 @@ export function createDrift(canvas: HTMLCanvasElement, seed: number): Drift {
     let slid = false
     const pass = (i: number, j: number) => {
       if (!lies(i) || deep[i] <= 0) return
-      if (!lies(j)) {
+      if (!lies(j) || top[j] - top[i] > cliff) {
         // the end of the thing: nothing holds it there, so it rounds off
         const keep = most * 0.4
         if (deep[i] > keep + 0.05) {
@@ -75,7 +103,7 @@ export function createDrift(canvas: HTMLCanvasElement, seed: number): Drift {
         }
         return
       }
-      const over = top[j] - deep[j] - (top[i] - deep[i]) - rise
+      const over = floor(j) - deep[j] - (floor(i) - deep[i]) - rise
       if (over > 0.05) {
         const go = Math.min(deep[i], over * 0.5)
         deep[i] -= go
@@ -92,7 +120,7 @@ export function createDrift(canvas: HTMLCanvasElement, seed: number): Drift {
   }
 
   /** One stretch of it: a soft top, and an underside that hangs over the edge in rounded lobes. */
-  const blanket = (g: CanvasRenderingContext2D, from: number, to: number, look: Look) => {
+  const edges = (from: number, to: number): Stretch => {
     const upper: number[] = []
     const lower: number[] = []
     for (let i = from; i <= to; i++) {
@@ -101,9 +129,41 @@ export function createDrift(canvas: HTMLCanvasElement, seed: number): Drift {
       const d = (deep[a] + deep[i] * 2 + deep[b]) / 4
       const y = (top[a] + top[i] * 2 + top[b]) / 4
       const lobe = Math.pow(wander(x / (most * 1.15), seed + 3), 1.4)
-      upper.push(x, y - d)
-      lower.push(x, y + Math.min(d, most * 0.8) * (0.1 + 0.62 * lobe))
+      const up = hollow ? (floor(a) + floor(i) * 2 + floor(b)) / 4 : y
+      upper.push(x, up - d)
+      lower.push(x, y + (hollow ? hollow[i] : 0) + Math.min(d, most * 0.8) * (0.1 + 0.62 * lobe))
     }
+    if (round) {
+      const y = upper.filter((_, k) => k & 1), n = y.length
+      for (let k = 0; k < n; k++) {
+        const w = Math.min(3, k, n - 1 - k) // less at the ends, which stay where they are
+        let sum = 0, all = 0
+        for (let j = -w; j <= w; j++) {
+          sum += y[k + j] * (w + 1 - Math.abs(j))
+          all += w + 1 - Math.abs(j)
+        }
+        upper[k * 2 + 1] = sum / all
+      }
+    }
+    return { upper, lower }
+  }
+  /** Every stretch of it: from one end, or edge, to the next. */
+  const stretches = () => {
+    const out: Stretch[] = []
+    const has = (i: number) => lies(i) && deep[i] > 0.6
+    for (let i = 0; i < top.length; ) {
+      if (!has(i)) {
+        i++
+        continue
+      }
+      const from = i++
+      while (has(i) && joins(i - 1, i)) i++
+      if (i - from > 2) out.push(edges(from, i - 1))
+    }
+    return out
+  }
+
+  const paint = (g: CanvasRenderingContext2D, { upper, lower }: Stretch, look: Look) => {
     const n = upper.length
     const path = new Path2D()
     const midway = (p: number[], k: number, j: number) => path.quadraticCurveTo(p[k], p[k + 1], (p[k] + p[j]) / 2, (p[k + 1] + p[j + 1]) / 2)
@@ -136,22 +196,10 @@ export function createDrift(canvas: HTMLCanvasElement, seed: number): Drift {
     }
     g.setTransform(dpr, 0, 0, dpr, 0, 0)
     g.clearRect(0, 0, width, height)
-    const has = (i: number) => lies(i) && deep[i] > 0.6
-    for (let i = 0; i < top.length; ) {
-      if (!has(i)) {
-        i++
-        continue
-      }
-      const from = i
-      while (has(i)) i++
-      if (i - from > 2) blanket(g, from, i - 1, look)
-    }
+    for (const s of stretches()) paint(g, s, look)
   }
 
   return {
-    get width() {
-      return width
-    },
     fit(newTop, o) {
       const same = o.width === width && o.step === step && deep.length === newTop.length
       const was = deep
@@ -160,6 +208,9 @@ export function createDrift(canvas: HTMLCanvasElement, seed: number): Drift {
       width = o.width
       height = o.height
       most = o.most
+      hollow = o.hollow ?? null
+      cliff = o.cliff ?? Infinity
+      round = o.round ?? false
       const n = top.length
       deep = new Float32Array(n)
       limit = new Float32Array(n)
@@ -169,18 +220,26 @@ export function createDrift(canvas: HTMLCanvasElement, seed: number): Drift {
         // mounds and hollows along it, broad ones with small ones on them
         const mound = (0.42 + 0.58 * wander(x / (most * 5.5), seed)) * (0.82 + 0.18 * wander(x / (most * 1.7), seed + 7))
         // none on a side that is too steep
-        const l = lies(i - 2) ? top[i - 2] : top[i], r = lies(i + 2) ? top[i + 2] : top[i]
+        const l = joins(i, i - 2) ? top[i - 2] : top[i], r = joins(i, i + 2) ? top[i + 2] : top[i]
         const slope = Math.abs(r - l) / (4 * step)
-        limit[i] = most * mound * Math.min(1, Math.max(0, (1.7 - slope) / 0.8))
-        deep[i] = same ? was[i] : on ? limit[i] * LIES : 0
+        limit[i] = most * mound * Math.min(1, Math.max(0, (LEDGE - slope) / 0.8))
       }
+      if (round) {
+        // how far each column is from the nearest place that has none, up to a little more than it is deep
+        const far = new Float32Array(n)
+        const reach = most * 1.3
+        for (let i = 0, run = 0; i < n; i++) far[i] = run = limit[i] > most * 0.08 && (!i || joins(i, i - 1)) ? run + step : 0
+        for (let i = n - 1, run = 0; i >= 0; i--) far[i] = Math.min(far[i], (run = limit[i] > most * 0.08 && (i === n - 1 || joins(i, i + 1)) ? run + step : 0))
+        for (let i = 0; i < n; i++) limit[i] *= Math.sqrt(1 - (1 - Math.min(1, far[i] / reach)) ** 2)
+      }
+      for (let i = 0; i < n; i++) if (lies(i)) deep[i] = same ? was[i] : on ? limit[i] * LIES : 0
       for (let k = 0; k < 60 && slump(); k++);
       slumping = 6
       dirty = true
     },
     surface(x) {
       const i = column(x)
-      return lies(i) ? top[i] - deep[i] : NaN
+      return lies(i) ? floor(i) - deep[i] : NaN
     },
     land(x, amount) {
       const mid = column(x)
@@ -210,6 +269,21 @@ export function createDrift(canvas: HTMLCanvasElement, seed: number): Drift {
       }
       return off
     },
+    shake(share) {
+      let off = 0
+      for (let i = 0; i < deep.length; i++) {
+        // it breaks away in lumps, so not evenly
+        const go = deep[i] * Math.min(1, share * (0.4 + 1.2 * wander((i * step) / (most * 1.5), seed + 11 + turn)))
+        deep[i] -= go
+        off += go * step
+      }
+      if (off > 0.5) {
+        slumping = Math.max(slumping, 6)
+        dirty = true
+      }
+      return off
+    },
+    outline: stretches,
     cover(want, atOnce) {
       on = want
       fill = 0
@@ -242,6 +316,7 @@ export function createDrift(canvas: HTMLCanvasElement, seed: number): Drift {
       }
       if (!dirty) return
       dirty = false
+      turn++
       draw(look, dpr)
     },
   }

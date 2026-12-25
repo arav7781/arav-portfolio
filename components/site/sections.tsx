@@ -177,7 +177,7 @@ export function Contact() {
           <div className="p-contact-copy">
             <h2 className="p-h2">{contact.title}</h2>
             <p className="p-lede">{contact.text}</p>
-            <div className="p-hero-ctas">
+            <div className="p-ctas">
               <a className="p-btn p-btn-primary" href={links.email}>
                 <Mail size={16} aria-hidden /> aravsaxena884@gmail.com
               </a>

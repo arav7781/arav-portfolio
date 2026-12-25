@@ -6,7 +6,7 @@ import { season } from "@/content/site"
 
 /**
  * The canvas my avatar is drawn on: fixed over the whole page, under the nav, and clicks pass straight
- * through it. It stands in the hero's snow globe (data-avatar="hero"), walks the margin as you scroll, and ends in
+ * through it. It stands beside the Bullet in the hero (data-avatar="hero"), walks the margin as you scroll, and ends in
  * data-avatar="closing". (components/avatar/walker.ts)
  *
  * On the root element it leaves data-avatar="on" | "still" | "off": it walks; it only stands (reduced

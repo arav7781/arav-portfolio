@@ -208,9 +208,9 @@ export function createTrail({ prints = false }: { prints?: boolean } = {}) {
   return {
     /**
      * Lay the road out again, after the page has changed shape. `stride` is how far apart its feet fall at a
-     * distance along the road, and how big it is there. It leaves no prints where `bare` says so.
+     * distance along the road, and how big it is there.
      */
-    layout(road: Road, width: number, height: number, stride: (along: number) => { step: number; size: number }, bare?: (x: number, y: number) => boolean) {
+    layout(road: Road, width: number, height: number, stride: (along: number) => { step: number; size: number }) {
       svg.setAttribute("width", String(width))
       svg.setAttribute("height", String(height))
       svg.setAttribute("viewBox", `0 0 ${width} ${height}`)
@@ -224,11 +224,11 @@ export function createTrail({ prints = false }: { prints?: boolean } = {}) {
         const start = roadPoint(road, 0, out)
         const { x: sx, y: sy } = start
         const first = stride(0)
-        for (let x = width + first.step; x > sx + first.step * 0.6; x -= first.step) if (!bare?.(x, sy)) inbound.push(print(x, sy, -1, 0, first.size, x))
+        for (let x = width + first.step; x > sx + first.step * 0.6; x -= first.step) inbound.push(print(x, sy, -1, 0, first.size, x))
         for (let s = first.step * 0.8; s < road.total - 4; ) {
           const p = roadPoint(road, s, out)
           const { step, size } = stride(s)
-          if (!bare?.(p.x, p.y)) steps.push(print(p.x, p.y, p.dx, p.dy, size, s))
+          steps.push(print(p.x, p.y, p.dx, p.dy, size, s))
           s += step
         }
         return

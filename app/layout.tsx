@@ -4,6 +4,7 @@ import { Bricolage_Grotesque, Geist_Mono, Instrument_Sans } from "next/font/goog
 import "./globals.css"
 import "./site.css"
 import "./crew.css"
+import "./hero.css"
 import "./christmas.css"
 import { ThemeProvider } from "@/components/theme-provider"
 import CrewLayer from "@/components/site/crew/crew-layer"

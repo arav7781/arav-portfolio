@@ -1,0 +1,622 @@
+/* ==========================================================================================
+   The hero: my name standing in the snow under a winter sky, a tractor from Punjab, and my Bullet with me beside it
+   (components/hero)
+
+   The stylesheet lays all of it out, so the page is right before any script has run: a plain sky and ground, the
+   name, the words, the buttons, and the places of the tractor, of the Bullet and of my avatar. The engine
+   (components/hero/scene.ts) measures those and draws the rest: the fort and the palm, the drifts, the sides of the
+   letters and what they throw on the snow, the tractor and the Bullet.
+
+   Lengths are in --hg-u, a pixel of the drawing at 1440 by 900, and those of the Bullet and of me in the units that we
+   are drawn in, --hg-g (components/hero/art.ts). The tractor has the same units, but stands further off: --hg-t.
+   ========================================================================================== */
+
+/* paints: by day, out of season */
+:root {
+  --hg-sky: #1f5c45; --hg-sky-2: #26684f; --hg-sky-3: #30765a; --hg-sky-4: #3d8567; --hg-sky-5: #4f9574; --hg-hill: #2f7257; --hg-hill-2: #28664d;
+  --hg-palm: #0e3325; --hg-palm-2: #0a271c; --hg-lamp: transparent; --hg-mast: #ffd166; --hg-name: #fff6e4; --hg-side: #d9932a;
+  --hg-snow-side: #d6e2ee; --hg-snow: #ffffff; --hg-snow-shade: #b7cde0; --hg-far: #e9dfc6; --hg-crest: #fffdf7; --hg-field: #f3ecdb;
+  --hg-ridge: #e2d7bc; --hg-near: #f8f3e7; --hg-cast: #e0d4b6; --hg-cast-2: #d0c199; --hg-pool: #dccfae; --hg-ink: #1b1430; --hg-enamel: #24213a;
+  --hg-enamel-3: #5a7898; --hg-brass: #f2b33d; --hg-brass-2: #c98722; --hg-brass-3: #ffd983; --hg-metal: #e4edf0; --hg-metal-2: #a9bdc6;
+  --hg-metal-3: #64798a; --hg-rubber: #2a2738; --hg-rubber-2: #5a5870; --hg-seat: #302a3a; --hg-seat-2: #5b5468; --hg-glass: #a5d0e2;
+  --hg-shine: #ffffff; --hg-beam: #fff6d4; --hg-beam-2: #ffeeb2; --hg-rim: #ffc562; --hg-red: #d8342f; --hg-red-2: #9d1f26; --hg-fir: #3f8f4a;
+  --hg-fir-2: #256a3b; --hg-trunk: #8a5632; --hg-tractor: #ec5527; --hg-tractor-2: #b9361c; --hg-tractor-3: #ff9160; --hg-marigold: #f8ae24;
+  --hg-marigold-2: #ee7d18; --hg-parrot: #3f9f47; --hg-parrot-2: #1f6e3b; --hg-peacock: #1c3f94; --hg-cream: #fff0d0; --hg-iron: #4c5872;
+  --hg-iron-2: #38415a; --hg-lug: #474459; --hg-bulb: #e23a35; --hg-bulb-2: #ffc93c; --hg-bulb-3: #46b155; --hg-bulb-4: #4aa9e6;
+}
+/* paints: by night */
+.dark {
+  --hg-sky: #0c1b16; --hg-sky-2: #10231c; --hg-sky-3: #142c23; --hg-sky-4: #19362b; --hg-sky-5: #204135; --hg-hill: #15302a; --hg-hill-2: #11271f;
+  --hg-palm: #0a1712; --hg-palm-2: #08120e; --hg-lamp: #ffcf6b; --hg-mast: #ff5a4a; --hg-name: #ffc562; --hg-side: #a3421f; --hg-snow-side: #8f9bd2;
+  --hg-snow: #dfe6ff; --hg-snow-shade: #93a3dc; --hg-far: #243d33; --hg-crest: #2f5344; --hg-field: #182c24; --hg-ridge: #10201a; --hg-near: #16261f;
+  --hg-cast: #6b5a35; --hg-cast-2: #b9853f; --hg-pool: #0a1410; --hg-ink: #0b0c1c; --hg-enamel: #20203a; --hg-enamel-3: #6f7fb6; --hg-brass: #f7bd4c;
+  --hg-brass-2: #b8701f; --hg-brass-3: #ffe09a; --hg-metal: #dfe5fb; --hg-metal-2: #a3afd9; --hg-metal-3: #6b78ab; --hg-rubber: #1a1b33;
+  --hg-rubber-2: #444d80; --hg-seat: #262848; --hg-seat-2: #4a5288; --hg-glass: #ffd98c; --hg-beam: #fffad6; --hg-beam-2: #ffee9e; --hg-fir: #3d8a52;
+  --hg-fir-2: #23623f; --hg-trunk: #7d4a2c; --hg-tractor: #de4a2a; --hg-tractor-2: #9f2b24; --hg-tractor-3: #ff8a58; --hg-marigold: #f7ab2c;
+  --hg-marigold-2: #e0701c; --hg-parrot: #36914a; --hg-parrot-2: #1c5f3f; --hg-peacock: #2446ad; --hg-cream: #ffeccb; --hg-iron: #434c80;
+  --hg-iron-2: #2c3360; --hg-lug: #3c4068; --hg-bulb: #ff6b57; --hg-bulb-2: #ffdb6e; --hg-bulb-3: #6fe388; --hg-bulb-4: #83d3ff;
+}
+/* paints: at Christmas */
+[data-season="christmas"] {
+  --hg-sky: #8f1c2d; --hg-sky-2: #9a212f; --hg-sky-3: #a82a33; --hg-sky-4: #b93738; --hg-sky-5: #cd4b40; --hg-hill: #a22631; --hg-hill-2: #941f2d;
+  --hg-palm: #5d0d1c; --hg-palm-2: #4b0915; --hg-name: #ffe6b8; --hg-side: #e39a2b; --hg-far: #c9d6ea; --hg-crest: #ffffff; --hg-field: #dbe7f2;
+  --hg-ridge: #bfd3e6; --hg-near: #eef4fa; --hg-cast: #bccfe6; --hg-cast-2: #a7bfdd; --hg-pool: #b9cce2; --hg-snow-shade: #b9cde4;
+  --hg-snow-side: #d3deef; --hg-enamel-3: #5d7590;
+}
+/* paints: at Christmas, by night */
+[data-season="christmas"].dark {
+  --hg-sky: #10143a; --hg-sky-2: #141944; --hg-sky-3: #1a2050; --hg-sky-4: #22295f; --hg-sky-5: #2c3572; --hg-hill: #1c2356; --hg-hill-2: #171d4a;
+  --hg-palm: #0c1030; --hg-palm-2: #090c26; --hg-name: #ffc562; --hg-side: #a3421f; --hg-far: #3a4684; --hg-crest: #4a5798; --hg-field: #1a2852;
+  --hg-ridge: #131d40; --hg-near: #1a2750; --hg-cast: #7a5a72; --hg-cast-2: #c78d58; --hg-pool: #0d1535; --hg-snow-shade: #93a3dc;
+  --hg-snow-side: #8f9bd2; --hg-enamel-3: #6f7fb6;
+}
+
+/* the words on the snow, the buttons, and what those are outlined with */
+:root {
+  --hg-on: var(--p-ink);
+  --hg-on-2: var(--p-ink-2);
+  --hg-key: #ffffff;
+  --hg-key-ink: var(--hg-ink);
+  --hg-line: var(--hg-ink);
+}
+.dark {
+  --hg-on-2: color-mix(in srgb, var(--p-ink) 78%, var(--p-ink-2));
+  --hg-key: var(--p-panel);
+  --hg-key-ink: var(--p-ink);
+  --hg-line: var(--p-outline);
+}
+/* the page is see-through here, and its ground is the body's: which stays behind the sky, also when the root is given a
+   ground of its own (as it is while the crew's window is open) */
+html body:has(.p-home) {
+  isolation: isolate;
+  background: var(--p-ground);
+}
+
+/* ---------- the measures ----------
+   The name is as wide as the page's column, and in a large window wider. The words are on the left under it, the Bullet
+   on the right. (Upright windows have a layout of their own, below.) */
+.p-home {
+  --hg-vh: 100vh;
+  /* the menu, which the page begins with */
+  --hg-top: calc(var(--p-nav) + 10px);
+  --hg-high: calc(var(--hg-vh) - var(--hg-top));
+  --hg-u: min(
+    min(100vw - 2 * var(--p-gutter), max(var(--p-page), min(77.5vw, 1720px))) / 1240,
+    max(var(--hg-high) / 560, 0.6px)
+  );
+  --hg-wide: calc(1240 * var(--hg-u));
+  /* a window taller than it needs: some of the room goes over the name, some under it, and the rest under the words */
+  --hg-free: max(0px, var(--hg-high) - 452 * var(--hg-u) - 30px);
+  --hg-em: calc(208 * var(--hg-u));
+  /* the letters are drawn out upwards, and are 0.66 of their size high before that */
+  --hg-tall: 1.18;
+  --hg-cap: calc(0.66 * var(--hg-em) * var(--hg-tall));
+  --hg-hi: max(21px, 36 * var(--hg-u));
+  /* where the letters stand, from the top of the hero, and where the horizon is on the page */
+  --hg-feet: calc(20px + 0.4 * var(--hg-free) + 1.24 * var(--hg-hi) + var(--hg-cap));
+  --hg-horizon: calc(var(--hg-top) + var(--hg-feet) - 24 * var(--hg-u));
+  --hg-gap: calc(34px + 0.36 * var(--hg-free));
+  --hg-g: min(1.34 * var(--hg-u), (var(--hg-gap) + 228 * var(--hg-u) + 12px) / 262);
+  /* the top of the tractor may reach over the feet of the letters */
+  --hg-t: min(0.6 * var(--hg-u), (var(--hg-gap) + 44 * var(--hg-u)) / 318);
+  /* the sky is behind the snow, and the snow is behind the page, so the page itself is see-through */
+  background: none;
+}
+@supports (height: 1svh) {
+  .p-home {
+    --hg-vh: 100svh;
+  }
+}
+
+/* ---------- the sky and the ground ----------
+   In flat level bands, until the engine has drawn them, and without it. */
+.hg-sky {
+  --from: 84px;
+  --to: var(--hg-horizon);
+  position: absolute;
+  z-index: -1;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: var(--hg-vh);
+  /* (what is drawn in it goes on as far down as the hero does) */
+  overflow-x: clip;
+  background: linear-gradient(
+    var(--hg-sky) calc(0.7 * var(--from) + 0.3 * var(--to)),
+    var(--hg-sky-2) 0 calc(0.46 * var(--from) + 0.54 * var(--to)),
+    var(--hg-sky-3) 0 calc(0.26 * var(--from) + 0.74 * var(--to)),
+    var(--hg-sky-4) 0 calc(0.11 * var(--from) + 0.89 * var(--to)),
+    var(--hg-sky-5) 0 var(--to),
+    var(--hg-field) 0 calc(100% - 30px),
+    var(--p-ground) 0
+  );
+}
+.hg-sheet {
+  position: absolute;
+  display: block;
+  pointer-events: none;
+}
+.hg-caps {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+}
+/* what is drawn comes in softly, once */
+.hg-sky[data-live] > .hg-sheet,
+.hg[data-live] > .hg-sheet,
+.hg[data-live] .hg-bike > .hg-sheet,
+.hg[data-live] .hg-caps {
+  animation: hg-in 0.5s ease-out;
+}
+@keyframes hg-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.hg {
+  position: relative;
+  isolation: isolate;
+  overflow-x: clip;
+  min-height: var(--hg-high);
+  padding-top: calc(var(--hg-feet) + var(--hg-gap));
+  padding-bottom: calc(26px + 28 * var(--hg-u));
+}
+[data-season="christmas"] .hg {
+  padding-bottom: calc(66px + 10 * var(--hg-u));
+}
+
+/* ---------- the name ----------
+   It is text, and it stays text: the engine measures its letters, and draws only what is round them. The two words are
+   on layers of their own, so that something can come between them where they stand one behind the other. */
+.hg-h1 {
+  margin: 0;
+  color: var(--hg-name);
+  font-family: var(--font-display), sans-serif;
+}
+.hg-hi,
+.hg-name {
+  position: absolute;
+  white-space: nowrap;
+}
+.hg-hi {
+  z-index: 1;
+  top: calc(var(--hg-feet) - var(--hg-cap) - 1.36 * var(--hg-hi));
+  left: calc(50% - 0.5 * var(--hg-wide) + 4 * var(--hg-u));
+  font-size: var(--hg-hi);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.015em;
+}
+.hg-name {
+  top: calc(var(--hg-feet) - 0.83 * var(--hg-em));
+  left: calc(50% - 0.5 * var(--hg-wide) - 0.014 * var(--hg-em));
+  font-size: var(--hg-em);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.018em;
+}
+.hg-first,
+.hg-last {
+  position: relative;
+  z-index: 1;
+  display: inline-block;
+  transform: scaleY(var(--hg-tall));
+  /* the line that they stand on */
+  transform-origin: 0 83%;
+}
+.hg-last {
+  z-index: 11;
+}
+
+/* ---------- the words and the buttons ---------- */
+.hg-low {
+  position: relative;
+  width: var(--hg-wide);
+  margin: 0 auto;
+}
+.hg-words {
+  position: relative;
+  z-index: 20;
+  width: calc(650 * var(--hg-u));
+}
+.hg-role {
+  margin: 0;
+  color: var(--hg-on-2);
+  font: 600 clamp(15px, 19 * var(--hg-u), 25px) / 1.3 var(--font-display), sans-serif;
+  letter-spacing: -0.01em;
+}
+.hg-line {
+  margin: calc(3px + 6 * var(--hg-u)) 0 0;
+  color: var(--hg-on);
+  font-family: var(--font-display), sans-serif;
+  font-size: clamp(22px, 36 * var(--hg-u), 50px);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.024em;
+  text-wrap: balance;
+}
+.hg-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  width: fit-content;
+  margin-top: calc(10px + 16 * var(--hg-u));
+}
+.hg-row {
+  display: flex;
+  gap: 12px;
+}
+.hg-aside {
+  position: absolute;
+  top: calc(100% + 26px);
+  left: 0;
+  margin: 0;
+  color: var(--hg-on-2);
+  font: 500 clamp(12px, 13.5 * var(--hg-u), 17px) / 1.4 var(--font-gauge), ui-monospace, monospace;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+.hg-key {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: clamp(44px, 50 * var(--hg-u), 60px);
+  padding: 0 clamp(14px, 21 * var(--hg-u), 26px);
+  border: 2px solid var(--hg-line);
+  border-radius: 13px;
+  background: var(--hg-key);
+  color: var(--hg-key-ink);
+  font: 600 clamp(15px, 16.5 * var(--hg-u), 19px) / 1 var(--font-body), sans-serif;
+  text-decoration: none;
+  white-space: nowrap;
+  box-shadow: 0 3px 0 0 var(--hg-line);
+  transition: transform 0.12s var(--p-ease), box-shadow 0.12s var(--p-ease), background 0.2s;
+}
+.hg-key.is-main {
+  background: var(--hg-brass);
+  color: #1b1430;
+}
+.hg-key.is-icon {
+  width: clamp(44px, 50 * var(--hg-u), 60px);
+  padding: 0;
+}
+@media (hover: hover) {
+  .hg-key:hover {
+    background: color-mix(in srgb, var(--hg-key) 86%, var(--hg-brass));
+  }
+  .hg-key.is-main:hover {
+    background: var(--hg-brass-3);
+  }
+}
+.hg-key:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 0 var(--hg-line);
+}
+/* the ring is drawn on top of the snow, which would hide the top of it */
+.p-site .hg-key:focus-visible {
+  outline: none;
+}
+.hg-key:focus-visible::after {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  inset: -8px;
+  border: 3px solid var(--hg-on);
+  border-radius: 19px;
+}
+
+/* ---------- the Bullet, and me beside it ---------- */
+.hg-group {
+  position: absolute;
+  z-index: 19;
+  right: 0;
+  bottom: calc(-28 * var(--hg-u));
+  width: calc(437 * var(--hg-g));
+  height: calc(262 * var(--hg-g));
+}
+.hg-bike {
+  position: absolute;
+  inset: 0;
+  /* where its stand is */
+  transform-origin: 30% 100%;
+}
+/* where I stand: as wide as I am, and as tall (a hat makes me taller) */
+.hg-seat {
+  position: absolute;
+  bottom: 0;
+  left: calc(316 * var(--hg-g));
+  width: calc(118 * var(--hg-g));
+  height: calc(227.5 * var(--hg-g));
+  pointer-events: none;
+}
+[data-season="christmas"] .hg-seat {
+  height: calc(260 * var(--hg-g));
+}
+/* a picture of me, where I cannot be drawn: 480 by 640, with my boots at 237, 612 */
+.hg-him {
+  position: absolute;
+  bottom: calc(-12 * var(--hg-g));
+  left: calc(273.6 * var(--hg-g));
+  display: none;
+  width: calc(205.4 * var(--hg-g));
+  height: calc(273.9 * var(--hg-g));
+  background: url("/avatar-still.png") 0 0 / 100% 100% no-repeat;
+  pointer-events: none;
+}
+[data-season="christmas"] .hg-him {
+  background-image: url("/avatar-christmas.webp");
+}
+[data-avatar="off"] .hg-him {
+  display: block;
+}
+/* the Bullet can be kicked into life */
+.hg-kick {
+  position: absolute;
+  z-index: 3;
+  bottom: 0;
+  left: calc(16 * var(--hg-g));
+  display: none;
+  width: calc(292 * var(--hg-g));
+  height: calc(142 * var(--hg-g));
+  padding: 0;
+  border: 0;
+  border-radius: calc(20 * var(--hg-g));
+  background: none;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.hg[data-live] .hg-kick {
+  display: block;
+}
+.p-site .hg-kick:focus-visible {
+  outline: 3px solid var(--hg-on);
+  outline-offset: 2px;
+}
+.hg-puff {
+  position: absolute;
+  bottom: calc(31 * var(--hg-g));
+  left: calc(12 * var(--hg-g));
+  width: calc(12 * var(--hg-g));
+  height: calc(12 * var(--hg-g));
+  border-radius: 50%;
+  background: var(--hg-snow-shade);
+  opacity: 0;
+}
+.is-running {
+  animation: hg-run 0.09s linear 38;
+}
+.is-running .hg-puff {
+  animation: hg-puff 0.84s ease-out 4;
+}
+.is-running .hg-puff:nth-of-type(2) {
+  animation-delay: 0.28s;
+}
+.is-running .hg-puff:nth-of-type(3) {
+  animation-delay: 0.56s;
+}
+@keyframes hg-run {
+  25% {
+    transform: translate(0.5px, -0.9px) rotate(-0.12deg);
+  }
+  75% {
+    transform: translate(-0.5px, 0.3px) rotate(0.12deg);
+  }
+}
+@keyframes hg-puff {
+  from {
+    opacity: 0.95;
+    transform: scale(0.5);
+  }
+  to {
+    opacity: 0;
+    transform: translate(calc(-46 * var(--hg-g)), calc(-20 * var(--hg-g))) scale(2.6);
+  }
+}
+
+/* ---------- the tractor ----------
+   In the open snow behind the words and the Bullet. It is 520 of its units wide and 318 high, and its back wheel stands
+   402 of them from the left (components/hero/tractor.ts). */
+.hg-tractor {
+  position: absolute;
+  z-index: 15;
+  bottom: calc(100% - 2px);
+  left: calc(612 * var(--hg-u) - 402 * var(--hg-t));
+  width: calc(520 * var(--hg-t));
+  height: calc(318 * var(--hg-t));
+  /* where its smoke goes: up, and back over the driver */
+  --hg-g: var(--hg-t);
+  transform-origin: 77% 100%;
+}
+.hg-tractor .hg-puff {
+  bottom: calc(312 * var(--hg-t));
+  left: calc(130 * var(--hg-t));
+  width: calc(20 * var(--hg-t));
+  height: calc(20 * var(--hg-t));
+  background: var(--hg-snow);
+}
+.hg-tractor.is-running .hg-puff {
+  animation-name: hg-puff-up;
+}
+/* its shadow, which goes along with it */
+.hg-shade {
+  position: absolute;
+  bottom: calc(-14 * var(--hg-t));
+  left: calc(-38 * var(--hg-t));
+  width: calc(580 * var(--hg-t));
+  height: calc(24 * var(--hg-t));
+  border-radius: 50%;
+  background: var(--hg-pool);
+  opacity: 0;
+}
+.hg[data-live] .hg-shade {
+  opacity: 1;
+}
+/* what comes out of its loudspeaker when it runs */
+.hg-beat {
+  position: absolute;
+  bottom: calc(243 * var(--hg-t));
+  left: calc(454 * var(--hg-t));
+  width: calc(46 * var(--hg-t));
+  height: calc(46 * var(--hg-t));
+  border: max(1.5px, 4 * var(--hg-t)) solid var(--hg-marigold);
+  border-radius: 50%;
+  opacity: 0;
+}
+.is-running .hg-beat {
+  animation: hg-beat 0.68s ease-out 5;
+}
+.hg-tractor .hg-kick {
+  left: 0;
+  width: 100%;
+  height: calc(250 * var(--hg-t));
+}
+/* it drives in from the right when the page opens; the engine says from how far */
+.hg-tractor.is-coming {
+  animation: hg-come 3.4s cubic-bezier(0.2, 0.62, 0.28, 1) both;
+}
+.is-coming .hg-wheel {
+  animation: hg-roll 3.4s cubic-bezier(0.2, 0.62, 0.28, 1) both;
+}
+@keyframes hg-come {
+  from {
+    transform: translateX(var(--hg-far));
+  }
+}
+@keyframes hg-roll {
+  from {
+    transform: rotate(var(--hg-turn));
+  }
+}
+@keyframes hg-puff-up {
+  from {
+    opacity: 0.95;
+    transform: scale(0.5);
+  }
+  to {
+    opacity: 0;
+    transform: translate(calc(40 * var(--hg-t)), calc(-52 * var(--hg-t))) scale(2.8);
+  }
+}
+@keyframes hg-beat {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: scale(2.5);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hg-sky[data-live] > .hg-sheet,
+  .hg[data-live] > .hg-sheet,
+  .hg[data-live] .hg-bike > .hg-sheet,
+  .hg[data-live] .hg-caps {
+    animation: none;
+  }
+  .hg[data-live] .hg-kick {
+    display: none;
+  }
+}
+
+/* ---------- upright windows: a phone, or a tablet held upright ----------
+   My last name stands in front of my first with the tractor beside that, the Bullet in front of both, and the words are
+   under it. */
+@media (max-aspect-ratio: 1/1) {
+  .p-home {
+    --hg-wide: min(100vw - 2 * var(--p-gutter), 860px);
+    --hg-em: min(var(--hg-wide) / 3.56, var(--hg-high) * 0.155);
+    --hg-u: calc(var(--hg-em) / 208);
+    --hg-hi: clamp(20px, 0.27 * var(--hg-em), 44px);
+    --hg-g: min(var(--hg-wide) / 437, var(--hg-high) * 0.36 / 262);
+    --hg-free: max(0px, var(--hg-high) - 2.05 * var(--hg-em) - 1.3 * var(--hg-hi) - 262 * var(--hg-g) - 250px);
+    /* the first of the two lines */
+    --hg-feet: calc(12px + 0.4 * var(--hg-free) + 1.3 * var(--hg-hi) + var(--hg-cap));
+    --hg-feet-2: calc(var(--hg-feet) + 0.14 * var(--hg-em) + var(--hg-cap));
+  }
+  .hg,
+  [data-season="christmas"] .hg {
+    padding-top: calc(var(--hg-feet-2) - 0.16 * var(--hg-em) + 0.2 * var(--hg-free));
+    padding-bottom: 34px;
+  }
+  .hg-name {
+    position: static;
+  }
+  .hg-first,
+  .hg-last {
+    position: absolute;
+    top: calc(var(--hg-feet) - 0.83 * var(--hg-em));
+    left: calc(50% - 0.5 * var(--hg-wide) - 0.014 * var(--hg-em));
+  }
+  .hg-last {
+    top: calc(var(--hg-feet-2) - 0.83 * var(--hg-em));
+  }
+  /* it stands before the ground, not the sky, and cream on sand could not be read */
+  :root:not([data-season="christmas"], .dark) .hg-last {
+    color: var(--hg-sky);
+  }
+  .hg-low {
+    display: flex;
+    flex-direction: column;
+  }
+  .hg-group {
+    position: relative;
+    right: auto;
+    bottom: auto;
+    order: -1;
+    align-self: center;
+  }
+  .hg-tractor {
+    /* on the horizon beside my first name, which is 2.2 of its size wide */
+    --hg-t: min((var(--hg-wide) - 2.26 * var(--hg-em) + 0.5 * var(--p-gutter)) / 520, 0.9 * var(--hg-em) / 318);
+    z-index: 5;
+    right: calc(-0.5 * var(--p-gutter));
+    bottom: calc(100% + 0.03 * var(--hg-em) + var(--hg-cap) + 0.2 * var(--hg-free));
+    left: auto;
+  }
+  .hg-words {
+    width: auto;
+    margin-top: 16px;
+  }
+  .hg-role {
+    font-size: clamp(15px, 0.15 * var(--hg-em), 22px);
+  }
+  .hg-line {
+    max-width: 21em;
+    margin-top: 5px;
+    font-size: clamp(20.5px, 0.21 * var(--hg-em), 36px);
+  }
+  .hg-acts {
+    margin-top: 16px;
+  }
+  .hg-aside {
+    position: static;
+    margin-top: 18px;
+  }
+  .hg-key {
+    height: 50px;
+    padding: 0 18px;
+    font-size: 16px;
+  }
+  .hg-key.is-icon {
+    width: 50px;
+    padding: 0;
+  }
+}
+@media (max-aspect-ratio: 1/1) and (max-width: 700px) {
+  .hg-acts {
+    width: 100%;
+  }
+  .hg-row {
+    flex: 1 1 100%;
+    gap: 10px;
+  }
+  .hg-row > * {
+    flex: 1 1 auto;
+  }
+  .hg-key {
+    padding: 0 10px;
+  }
+}

@@ -86,11 +86,10 @@
 }
 
 /* a pointer over my avatar can click it */
-[data-avatar-over] body,
-[data-avatar-over] [data-avatar-through] {
+[data-avatar-over] body {
   cursor: pointer;
 }
-/* what it says when it stops in the hero: beside its face, or over its head */
+/* what it says when it stops in the hero, on the side of its face where there is room */
 .p-avatar-hint {
   position: fixed;
   top: 0;
@@ -115,20 +114,19 @@
 .p-avatar-hint::after {
   content: "";
   position: absolute;
-  bottom: -8px;
-  left: 50%;
+  top: 50%;
+  right: -8px;
   width: 12px;
   height: 12px;
-  margin-left: -6px;
+  margin-top: -6px;
   border-right: 2px solid var(--p-outline);
   border-bottom: 2px solid var(--p-outline);
   background: var(--p-panel);
-  transform: rotate(45deg);
+  transform: rotate(-45deg);
 }
 .p-avatar-hint[data-side="right"]::after {
-  bottom: 50%;
-  left: 0;
-  margin: 0 0 -6px -8px;
+  right: auto;
+  left: -8px;
   transform: rotate(135deg);
 }
 .p-avatar-hint i {

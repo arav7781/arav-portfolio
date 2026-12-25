@@ -1,5 +1,5 @@
 import { wander, type Look } from "./drift"
-import { lying, type Piece } from "./weather"
+import { flurry, loose, lying, type Piece } from "./weather"
 
 // The snow. It falls on one see-through canvas, fixed over the window but behind everything that is read, so it
 // passes behind the cards and the words and never over them. Where it meets the top of something that snow is
@@ -7,7 +7,8 @@ import { lying, type Piece } from "./weather"
 // that gets deeper the further down the page the reader is: by the end of it they are standing in it.
 //
 // It is meant to be calm: few flakes, slow, no gusts, and the pointer only stirs what is near it. A flake here
-// and there is a small star, of the kind that turns while Claude thinks (· ✢ ✳ ✶ ✻ ✽).
+// and there is a small star, of the kind that turns while Claude thinks (· ✢ ✳ ✶ ✻ ✽). Only over the hero, which is
+// a winter scene, does it snow thicker, and at three depths (weather.ts, flurry).
 
 export type Snowfall = {
   /** let it snow, or stop: it thins out and what is lying melts */
@@ -31,8 +32,12 @@ type Flake = {
   pace: number
   turn: number
   spin: number
-  /** which picture it is: 0 a ball of snow, else a star */
+  /** which picture it is: 0 a ball of snow, else a star, or one so close by that it is out of focus */
   kind: number
+  /** one of those that only fall over the hero: far off, halfway or close by */
+  extra: 0 | 1 | 2 | 3
+  /** where that comes down on the hero's ground: at the horizon (0), or nearer (1 is its foot) */
+  lands: number
 }
 type Powder = { x: number; y: number; vx: number; vy: number; life: number; size: number }
 
@@ -43,10 +48,11 @@ const STARS: [arms: number, width: number][] = [
   [6, 0.11],
   [4, 0.16],
 ]
+const SOFT = STARS.length + 1
 const clamp = (x: number, a: number, b: number) => (x < a ? a : x > b ? b : x)
 
 /** The pictures of the flakes, in the colours of the theme: white, with a soft shadow that shows them against a pale page. */
-function pictures(white: string, shadow: string) {
+export function pictures(white: string, shadow: string) {
   const make = (draw: (g: CanvasRenderingContext2D, r: number) => void) => {
     const c = document.createElement("canvas")
     c.width = c.height = PICTURE
@@ -78,7 +84,15 @@ function pictures(white: string, shadow: string) {
       g.fill(petals)
     }),
   )
-  return [ball, ...stars]
+  const soft = make((g, r) => {
+    const fade = g.createRadialGradient(0, 0, r * 0.3, 0, 0, r * 0.9)
+    fade.addColorStop(0, white)
+    fade.addColorStop(1, `${white}00`) // (not "transparent", which is black, and would leave a dark ring)
+    g.shadowColor = "transparent"
+    g.fillStyle = fade
+    g.fillRect(-r, -r, r * 2, r * 2)
+  })
+  return [ball, ...stars, soft]
 }
 
 export function createSnowfall(o: { canvas: HTMLCanvasElement; snowing: boolean; still: boolean }): Snowfall | null {
@@ -97,6 +111,7 @@ export function createSnowfall(o: { canvas: HTMLCanvasElement; snowing: boolean;
   let scrollY = window.scrollY
   let level = on ? 1 : 0 // how much snow there is: when it is stopped the flakes fade and the bank sinks away
   let read = 0 // how far down the page the reader is, eased
+  let thick = 0 // how much of the hero's own snow is falling, eased
   const pointer = { x: 0, y: 0, vx: 0, vy: 0, at: -1e9 }
 
   const look = () => {
@@ -109,9 +124,9 @@ export function createSnowfall(o: { canvas: HTMLCanvasElement; snowing: boolean;
   }
 
   /** A new flake: anywhere on the window, just over the top of it, or on its way down from well above. */
-  const fresh = (from: "anywhere" | "top" | "above"): Flake => {
-    const near = Math.pow(Math.random(), 1.7)
-    const star = near > 0.12 && Math.random() < 0.24
+  const fresh = (from: "anywhere" | "top" | "above", extra: Flake["extra"] = 0): Flake => {
+    const near = extra ? [0, 0.02, 0.5, 1.05][extra] + Math.random() * [0, 0.09, 0.14, 0.45][extra] : Math.pow(Math.random(), 1.7)
+    const star = extra ? extra === 2 && Math.random() < 0.3 : near > 0.12 && Math.random() < 0.24
     return {
       x: Math.random() * (width + 80) - 40,
       y: from === "anywhere" ? Math.random() * height : -20 - Math.random() * (from === "top" ? 40 : height),
@@ -124,10 +139,26 @@ export function createSnowfall(o: { canvas: HTMLCanvasElement; snowing: boolean;
       pace: 0.35 + Math.random() * 0.6,
       turn: Math.random() * 7,
       spin: (Math.random() - 0.5) * 0.9,
-      kind: star ? 1 + Math.floor(Math.random() * STARS.length) : 0,
+      kind: extra === 3 ? SOFT : star ? 1 + Math.floor(Math.random() * STARS.length) : 0,
+      extra,
+      lands: extra === 1 ? Math.random() * 0.2 : extra === 2 ? 0.25 + Math.random() : 9,
     }
   }
   const wanted = () => Math.round(clamp((width * height) / 12500, 26, 150) * (o.still ? 0.6 : 1))
+  /** Where on the window one of the hero's flakes comes down. */
+  const landing = (f: Flake) => flurry.horizon + f.lands * (flurry.until - flurry.horizon) - scrollY
+  /** The flakes that fall over the hero as well, for as long as that is on the window. */
+  const thicken = (dt: number) => {
+    const goal = flurry.until > 0 ? clamp(1.35 - (window.scrollY * 1.6) / flurry.until, 0, 1) : 0
+    thick += (goal - thick) * (o.still ? 1 : 1 - Math.exp(-dt * 3))
+    const n = wanted()
+    if (thick < 0.01) {
+      if (flakes.length > n) flakes.length = n
+      return
+    }
+    const more = on ? n + Math.round(clamp((width * height) / 6500, 44, 340) * (sharp > 1 ? 1 : 0.5)) : 0
+    while (flakes.length >= n && flakes.length < more) flakes.push(fresh("anywhere", ([1, 2, 1, 1, 2, 1, 3, 1, 2, 1] as const)[flakes.length % 10]))
+  }
 
   const layout = () => {
     const w = Math.max(1, document.documentElement.clientWidth || window.innerWidth)
@@ -144,6 +175,8 @@ export function createSnowfall(o: { canvas: HTMLCanvasElement; snowing: boolean;
     dpr = s
     o.canvas.width = Math.round(w * s)
     o.canvas.height = Math.round(h * s)
+    // (the hero's own are put back as it goes on)
+    flakes = flakes.filter((f) => !f.extra)
     const n = wanted()
     while (on && flakes.length < n) flakes.push(fresh("anywhere"))
     if (flakes.length > n) flakes.length = n
@@ -171,7 +204,10 @@ export function createSnowfall(o: { canvas: HTMLCanvasElement; snowing: boolean;
     g.clearRect(0, 0, width, height)
     for (const f of flakes) {
       if (f.y < -20) continue
-      g.globalAlpha = (0.5 + f.near * 0.5) * level
+      // (one that is about to come down on the hero's ground is lost in the snow there)
+      const down = f.extra ? clamp((landing(f) - f.y) / 14, 0, 1) : 1
+      if (!down) continue
+      g.globalAlpha = Math.min(1, 0.5 + f.near * 0.5) * level * (f.extra ? thick * down : 1)
       if (f.kind) {
         const c = Math.cos(f.turn) * dpr, s = Math.sin(f.turn) * dpr
         g.setTransform(c, s, -s, c, f.x * dpr, f.y * dpr)
@@ -224,6 +260,12 @@ export function createSnowfall(o: { canvas: HTMLCanvasElement; snowing: boolean;
     read += ((end > 0 ? clamp(scrollY / end, 0, 1) : 0) - read) * (1 - Math.exp(-dt * 5))
     level += ((on ? 1 : 0) - level) * (1 - Math.exp(-dt * 2.4))
 
+    thicken(dt)
+    while (loose.length) {
+      const l = loose.pop()!
+      if (powder.length < 260) powder.push({ ...l, life: 0.7 + Math.random() * 0.7 })
+    }
+
     const seen = inView()
     const stirring = performance.now() - pointer.at < 120
     if (stirring) brush(seen)
@@ -259,7 +301,7 @@ export function createSnowfall(o: { canvas: HTMLCanvasElement; snowing: boolean;
       f.y = y - scrolled * (0.1 + f.near * 0.42)
       if (f.x < -50) f.x += width + 100
       else if (f.x > width + 50) f.x -= width + 100
-      if (landed || f.y > height + 20) Object.assign(f, fresh("top"))
+      if (landed || f.y > height + 20 || (f.extra && f.y > landing(f) + 60)) Object.assign(f, fresh("top", f.extra))
       else if (scrolled > 0 && f.y < -70 && y >= -70) f.y = height + 15 // scrolled down past it: more comes up from below
     }
     for (let i = powder.length - 1; i >= 0; i--) {
@@ -271,7 +313,7 @@ export function createSnowfall(o: { canvas: HTMLCanvasElement; snowing: boolean;
       p.x += p.vx * dt
       p.y += p.vy * dt
     }
-    for (const { piece } of seen) piece.drift.settle(dt, snow, dpr)
+    for (const { piece } of seen) piece.drift.settle(dt, piece.look ?? snow, dpr)
   }
 
   // ---- the loop ----
@@ -319,7 +361,8 @@ export function createSnowfall(o: { canvas: HTMLCanvasElement; snowing: boolean;
       const end = document.documentElement.scrollHeight - height
       read = end > 0 ? clamp(window.scrollY / end, 0, 1) : 0
       level = on ? 1 : 0
-      inView().forEach(({ piece }) => piece.drift.settle(0.02, snow, dpr))
+      inView().forEach(({ piece }) => piece.drift.settle(0.02, piece.look ?? snow, dpr))
+      thicken(0)
       draw()
     })
   }
@@ -360,7 +403,7 @@ export function createSnowfall(o: { canvas: HTMLCanvasElement; snowing: boolean;
       const seen = new Set(inView().map((s) => s.piece))
       lying.forEach((p) => {
         p.drift.cover(on, o.still || !seen.has(p))
-        if (!seen.has(p)) p.drift.settle(0, snow, dpr)
+        if (!seen.has(p)) p.drift.settle(0, p.look ?? snow, dpr)
       })
       while (on && flakes.length < wanted()) flakes.push(fresh(o.still ? "anywhere" : "above"))
       start()

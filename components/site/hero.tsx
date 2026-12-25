@@ -1,52 +1,56 @@
-import { ArrowRight, Github, Linkedin, Mail } from "lucide-react"
-import { hero, links } from "@/content/site"
-import HeroStacks from "./hero-stacks"
+import { Github, Linkedin, Mail } from "lucide-react"
+import SnowScene from "@/components/hero/snow-scene"
+import SnowCap from "@/components/snow/snow-cap"
+import { hero, links, season } from "@/content/site"
 
+/** The sky over the hero, and the ground under it. It is outside <main>, behind the snow that falls over the whole page. */
+export function HeroSky() {
+  return <div className="hg-sky" aria-hidden />
+}
+
+/** My name in the snow, a few words, a tractor, and my Bullet with me beside it. The stylesheet lays it out (app/hero.css). */
 export default function Hero() {
   return (
-    <section id="home" className="p-hero">
-      <div className="p-hero-in">
-        <div className="p-hero-copy">
-          <p className="p-eyebrow">{hero.eyebrow}</p>
-          <h1 className="p-hero-title">
-            {hero.title.map((part, i) =>
-              "accent" in part && part.accent ? (
-                <span key={i} className="p-accent">
-                  {part.text}
-                </span>
-              ) : (
-                <span key={i}>{part.text}</span>
-              ),
-            )}
-          </h1>
-          <div className="p-hero-ctas">
-            <a className="p-btn p-btn-primary" href="#work">
-              See my work <ArrowRight size={16} aria-hidden />
-            </a>
-            <a className="p-btn" href={links.resume} target="_blank" rel="noreferrer">
-              Download résumé
-            </a>
-            <span className="p-hero-socials">
-              <a className="p-icon-btn" href={links.github} target="_blank" rel="noreferrer" aria-label="GitHub">
-                <Github size={18} />
+    <section id="home" className="hg">
+      <h1 className="hg-h1" aria-label={`${hero.hi} ${hero.first} ${hero.last}`}>
+        <span className="hg-hi">{hero.hi} </span>
+        <span className="hg-name">
+          <span className="hg-first">{hero.first}</span> <span className="hg-last">{hero.last}</span>
+        </span>
+      </h1>
+      <div className="hg-low">
+        <div className="hg-words">
+          <p className="hg-role">{hero.eyebrow}</p>
+          <p className="hg-line">{hero.line}</p>
+          <div className="hg-acts">
+            <div className="hg-row">
+              <a className="hg-key is-main" href="#work">
+                See my work
+                <SnowCap deep={9} seed={51} />
               </a>
-              <a className="p-icon-btn" href={links.linkedin} target="_blank" rel="noreferrer" aria-label="LinkedIn">
-                <Linkedin size={18} />
+              <a className="hg-key" href={links.resume} target="_blank" rel="noreferrer">
+                Download résumé
+                <SnowCap deep={9} seed={52} />
               </a>
-              <a className="p-icon-btn" href={links.email} aria-label="Email">
-                <Mail size={18} />
+            </div>
+            <div className="hg-row">
+              <a className="hg-key is-icon" href={links.github} target="_blank" rel="noreferrer" aria-label="GitHub">
+                <Github size={20} />
+                <SnowCap deep={8} seed={53} />
               </a>
-            </span>
+              <a className="hg-key is-icon" href={links.linkedin} target="_blank" rel="noreferrer" aria-label="LinkedIn">
+                <Linkedin size={20} />
+                <SnowCap deep={8} seed={54} />
+              </a>
+              <a className="hg-key is-icon" href={links.email} aria-label="Email">
+                <Mail size={20} />
+                <SnowCap deep={8} seed={55} />
+              </a>
+            </div>
           </div>
+          {season === "christmas" ? <p className="hg-aside">{hero.aside}</p> : null}
         </div>
-        <div className="p-hero-stage">
-          <HeroStacks />
-        </div>
-
-        {/* the ground my avatar walks in on, and its place on it (components/site/avatar-stage.tsx) */}
-        <div className="p-hero-ground" aria-hidden>
-          <div className="p-hero-slot" data-avatar="hero" />
-        </div>
+        <SnowScene labels={hero.kick} />
       </div>
     </section>
   )
