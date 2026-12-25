@@ -53,8 +53,10 @@ export const tour = {
   /** a syllable just typed (0..1, how far the mouth opens) and when, in performance.now() */
   syll: 0,
   syllAt: -1,
-  /** a voice is reading the answer aloud */
+  /** a voice is reading aloud */
   speaking: false,
+  /** how loud that voice is at this moment, 0 to 1, or null if that cannot be told */
+  loud: (): number | null => null,
   /** when it last asked to be waved at (the window opening) */
   waveAt: -1,
   /** when it last asked for a nod (a key typed) */

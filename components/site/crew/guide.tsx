@@ -6,9 +6,10 @@ import { usePathname, useRouter } from "next/navigation"
 import ChatMarkdown from "@/components/chat-markdown"
 import { cornerOf, drawingTop, sideOf, underNav, type Side } from "@/components/avatar/bubble"
 import { avatarAt, tour } from "@/components/avatar/bus"
-import { lessonFor, PAST_DRAWINGS, stopById, TOUR, type Beat, type Stop } from "./stops"
+import { lessonFor, PAST_DRAWINGS, stopById, TOUR, TOUR_ENDS, type Beat, type Stop } from "./stops"
 import { createTyper, type Typer } from "./typed"
 import type { Voice } from "./use-voice"
+import VoiceButton from "./voice-button"
 
 // SAITAMA showing the reader something on the page: it walks there as the page scrolls along with it, points at it,
 // and explains it in a speech bubble over its head. An architecture it takes a part at a time, as a teacher
@@ -18,6 +19,14 @@ import type { Voice } from "./use-voice"
 export type Start = { stop: string } | { tour: true }
 
 const clamp = (x: number, a: number, b: number) => (x < a ? a : x > b ? b : x)
+/** The breath that it takes between two parts when it reads them out, in milliseconds. */
+const BREATH = 450
+
+/**
+ * A lesson, and how far it is with the part it is at: that has been typed out; the voice is still busy with it; the
+ * voice has read it out.
+ */
+type Lesson = { beats: Beat[]; i: number; timer: number; paused: boolean; typed: boolean; reading: boolean; heard: boolean }
 
 /** The thing on the page that a stop is about. */
 const DRAWING = "#work .iso-diagram svg"
@@ -33,24 +42,49 @@ export function Guide({ start, reduce, voice, back, close }: { start: Start; red
   const [place, setPlace] = useState<Side>("dock")
   const bubble = useRef<HTMLElement>(null)
   const typer = useRef<Typer | null>(null)
-  const lesson = useRef<{ beats: Beat[]; i: number; timer: number; paused: boolean } | null>(null)
+  const said = useRef("")
+  const lesson = useRef<Lesson | null>(null)
   const tab = useRef<string | null>(null)
   const waiting = useRef(0)
 
-  /** Say something, typed out as an answer is. */
-  const say = (line: string, then?: () => void) => {
+  /** Say something, typed out as an answer is, and read out if the voice is on. */
+  const say = (line: string) => {
     typer.current?.stop()
     voice.hush()
+    said.current = line
     setText("")
     setTyping(true)
+    const l = lesson.current
+    if (l) l.typed = false
     const t = createTyper({ still: reduce, silent: () => !voice.aloud.current, show: setText })
     typer.current = t
-    voice.read(line)
     t.feed(line)
     t.end(() => {
       setTyping(false)
-      then?.()
+      if (l) l.typed = true
+      onward()
     })
+    readOut()
+  }
+  /** What it is saying, read out from the start, if the voice is on. */
+  const readOut = () => {
+    const l = lesson.current
+    if (l) {
+      clearTimeout(l.timer)
+      l.reading = voice.aloud.current
+      l.heard = false
+    }
+    voice.read(said.current, (heard) => {
+      if (l) {
+        l.reading = false
+        l.heard = heard
+      }
+      onward()
+    })
+    if (l?.paused) voice.pause()
+    const next = l?.beats[l.i + 1]
+    if (next) voice.ready(next.text)
+    onward()
   }
 
   // ---- a lesson: it lights each part of the drawing in turn, points at it, and explains it ----
@@ -61,16 +95,17 @@ export function Guide({ start, reduce, voice, back, close }: { start: Start; red
   const endLesson = useCallback(() => {
     if (lesson.current) clearTimeout(lesson.current.timer)
     lesson.current = null
+    voice.hush()
     light(null)
     setPart(null)
-  }, [])
+  }, [voice.hush])
   const beat = (i: number) => {
     const l = lesson.current
     if (!l) return
-    clearTimeout(l.timer)
     l.i = i
     if (i >= l.beats.length) {
       // the end of it: it stops pointing, and waits for the reader
+      lesson.current = null
       light(null)
       setPart(null)
       return
@@ -78,26 +113,30 @@ export function Guide({ start, reduce, voice, back, close }: { start: Start; red
     const b = l.beats[i]
     light(b.part)
     setPart({ i, of: l.beats.length - 1, paused: l.paused })
-    say(b.text, () => {
-      // time to read it (or for the voice to finish it), then the next part
-      const words = b.text.split(/\s+/).length
-      const next = () => lesson.current === l && !l.paused && beat(i + 1)
-      const wait = () => {
-        if (lesson.current !== l || l.paused) return
-        if (tour.speaking) l.timer = window.setTimeout(wait, 250)
-        else l.timer = window.setTimeout(next, voice.aloud.current ? 500 : clamp(words * 260, 1800, 6500))
-      }
-      wait()
-    })
+    say(b.text)
+  }
+  /** On to the next part, a breath after the voice has finished with this one, or when there has been time to read it. */
+  const onward = () => {
+    const l = lesson.current
+    if (!l || l.paused || !l.typed || l.reading) return
+    const words = l.beats[l.i].text.split(/\s+/).length
+    const next = () => {
+      // (it does not go on in a tab that nobody is looking at)
+      if (document.hidden) l.timer = window.setTimeout(next, 500)
+      else beat(l.i + 1)
+    }
+    clearTimeout(l.timer)
+    l.timer = window.setTimeout(next, l.heard ? BREATH : clamp(words * 260, 1800, 6500))
   }
   const togglePause = () => {
     const l = lesson.current
     if (!l) return
     l.paused = !l.paused
     clearTimeout(l.timer)
-    if (l.paused) voice.hush()
     setPart((p) => (p ? { ...p, paused: l.paused } : p))
-    if (!l.paused && !typing) beat(l.i + 1)
+    if (l.paused) voice.pause()
+    else if (l.typed && !l.reading) beat(l.i + 1)
+    else voice.resume()
   }
 
   /** Take the reader to a place on the page: open its tab, scroll it in, walk there, and explain it. */
@@ -124,7 +163,7 @@ export function Guide({ start, reduce, voice, back, close }: { start: Start; red
           const top = r.top - (stop.tab ? drawingTop(r.height, window.innerHeight) : window.innerHeight * 0.48)
           window.scrollTo({ top: Math.max(0, window.scrollY + top), behavior: reduce ? "auto" : "smooth" })
           if (stop.tab) {
-            lesson.current = { beats: lessonFor(stop), i: 0, timer: 0, paused: false }
+            lesson.current = { beats: lessonFor(stop), i: 0, timer: 0, paused: false, typed: false, reading: false, heard: false }
             beat(0)
           } else say(stop.say)
         }),
@@ -139,7 +178,7 @@ export function Guide({ start, reduce, voice, back, close }: { start: Start; red
     setTourAt(stop ? i : -1)
     if (stop) return show(stop)
     endLesson()
-    say("That's the tour. Ask my crew anything else, or close me and I'll go back to my walk.")
+    say(TOUR_ENDS)
   }
 
   const acts = useRef({ show, goTo })
@@ -157,6 +196,13 @@ export function Guide({ start, reduce, voice, back, close }: { start: Start; red
       tour.guide = null
     }
   }, [start, endLesson])
+
+  // the reader leaves the page that it is showing them round
+  const been = useRef(false)
+  useEffect(() => {
+    if (path === "/") been.current = true
+    else if (been.current) close()
+  }, [path, close])
 
   // it talks as it is typed, or read out
   const talking = typing || voice.talking
@@ -230,6 +276,7 @@ export function Guide({ start, reduce, voice, back, close }: { start: Start; red
           {place === "dock" ? <span className="cg-face" aria-hidden /> : null}
           <b>SAITAMA</b>
           <span className="cg-status">{status}</span>
+          <VoiceButton voice={voice} size={15} read={readOut} />
           {part ? (
             <button type="button" className="cw-tool" onClick={togglePause} aria-label={part.paused ? "Carry on explaining" : "Pause the explanation"} title={part.paused ? "Carry on" : "Pause"}>
               {part.paused ? <Play size={14} aria-hidden /> : <Pause size={14} aria-hidden />}

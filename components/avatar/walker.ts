@@ -598,8 +598,12 @@ export function createWalker(o: WalkerOptions): Walker | null {
     const now = performance.now()
     const fall = (now - tour.syllAt) / 1000
     const fromSyllable = tour.open && fall >= 0 && fall < 0.14 ? tour.syll * (1 - fall / 0.14) : 0
-    const fromVoice = tour.open && tour.speaking ? clamp(0.35 + 0.35 * Math.sin(wall * 17) + 0.25 * Math.sin(wall * 9.3 + 1), 0, 1) : 0
-    mouth = o.still ? 0 : damp(mouth, Math.max(fromSyllable, fromVoice), 28, dt)
+    // a voice opens it as loud as it is; the browser's own cannot be measured, so for that one it just moves
+    const loud = tour.open && tour.speaking ? tour.loud() : 0
+    const fromVoice = loud ?? clamp(0.35 + 0.35 * Math.sin(wall * 17) + 0.25 * Math.sin(wall * 9.3 + 1), 0, 1)
+    const opened = Math.max(fromSyllable, fromVoice)
+    // (quick to open, and a little slower to close)
+    mouth = o.still ? 0 : damp(mouth, opened, !loud ? 28 : opened > mouth ? 40 : 22, dt)
     const landed = (wall - landedAt) / 0.3 // it gives at the knees as it lands
     const ns = (now - tour.nodAt) / 1000
     const nod = tour.open && ns > 0 && ns < 0.42 ? Math.sin((ns / 0.42) * Math.PI) * 0.16 : 0
@@ -659,7 +663,7 @@ export function createWalker(o: WalkerOptions): Walker | null {
     avatarAt.half = WIDTH * size * 0.5
     // in development it leaves what it is doing on window.__avatar, for the checks in the browser
     if (process.env.NODE_ENV !== "production")
-      (window as unknown as { __avatar?: object }).__avatar = { x: sx, y: sg, px: pos.x, py: pos.y, lag: Math.hypot(tx - pos.x, ty - pos.y), yaw, walk, kneel, visiting: visiting?.kind ?? "", attached }
+      (window as unknown as { __avatar?: object }).__avatar = { x: sx, y: sg, px: pos.x, py: pos.y, lag: Math.hypot(tx - pos.x, ty - pos.y), yaw, walk, kneel, mouth, visiting: visiting?.kind ?? "", attached }
     return { x: sx, headY, size }
   }
 

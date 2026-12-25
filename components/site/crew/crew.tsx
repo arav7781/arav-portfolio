@@ -112,18 +112,18 @@ export default function Crew({ mode, setMode }: { mode: Mode; setMode: (mode: Mo
 
   /** Stop where it is: what has been typed stays. */
   const stop = useCallback(() => {
+    voice.hush()
     const l = live.current
     if (!l) return
     live.current = null
     l.ctrl.abort()
     l.typer.stop()
     setTurns((all) => all.map((t) => (t.id === l.id ? { ...t, typing: false, run: { ...(t.run.state === "running" ? cut(t.run, "stopped") : t.run), answer: t.shown } } : t)))
-  }, [])
+  }, [voice.hush])
   const quiet = useCallback(() => {
     stop()
-    voice.hush()
     voice.deaf()
-  }, [stop, voice.hush, voice.deaf])
+  }, [stop, voice.deaf])
   const close = useCallback(() => {
     quiet()
     setMode("closed")
@@ -136,8 +136,10 @@ export default function Crew({ mode, setMode }: { mode: Mode; setMode: (mode: Mo
 
   // the window can also be closed from outside (⌘K)
   useEffect(() => {
-    if (mode === "closed") quiet()
-  }, [mode, quiet])
+    if (mode !== "closed") return
+    quiet()
+    voice.rest()
+  }, [mode, quiet, voice.rest])
   useEffect(() => quiet, [quiet])
 
   // ---- my avatar acts out what is happening ----

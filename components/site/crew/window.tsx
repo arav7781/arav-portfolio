@@ -1,16 +1,17 @@
 "use client"
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type FormEvent, type KeyboardEvent } from "react"
-import { ArrowUp, Mic, Play, RotateCcw, Square, Volume2, VolumeX, X } from "lucide-react"
+import { ArrowUp, Mic, Play, RotateCcw, Square, X } from "lucide-react"
 import SnowCap from "@/components/snow/snow-cap"
 import { tour } from "@/components/avatar/bus"
 import { agentById, CREW, type AgentId } from "@/lib/crew/contract"
 import { Floor, ONE_FOR } from "./floor"
 import { stageOf, took, type Run } from "./run"
-import type { Stop } from "./stops"
+import { ALOUD, type Stop } from "./stops"
 import { Trace } from "./trace"
 import { and, Badge, TurnView, type Turn } from "./turn"
 import type { Voice } from "./use-voice"
+import VoiceButton from "./voice-button"
 
 // The window that the crew works in: the floor and the trace on one side, the conversation on the other. It
 // opens in the middle of the page, over it. On a phone it is a sheet with the conversation in it, and my
@@ -170,18 +171,7 @@ export function CrewWindow({ turns, busy, input, setInput, setTyping, note, voic
           <header className="cw-bar">
             {/* (a sheet has no floor to say what they are doing over) */}
             <h2>{!roomy && run ? now : "Ask my agents"}</h2>
-            {voice.can.speak ? (
-              <button
-                type="button"
-                className={`cw-tool ${voice.on ? "is-on" : ""}`}
-                onClick={voice.toggle}
-                aria-pressed={voice.on}
-                aria-label="Read the answers aloud"
-                title={voice.on ? "Stop reading aloud" : "Read the answers aloud"}
-              >
-                {voice.on ? <Volume2 size={17} aria-hidden /> : <VolumeX size={17} aria-hidden />}
-              </button>
-            ) : null}
+            <VoiceButton voice={voice} size={17} read={() => voice.read(ALOUD)} />
             {turns.length ? (
               <button type="button" className="cw-tool" onClick={restart} aria-label="Start again" title="Start again">
                 <RotateCcw size={16} aria-hidden />
