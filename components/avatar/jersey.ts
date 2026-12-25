@@ -78,9 +78,14 @@ function side(which: Side) {
     // the armholes come round from the sides, and the neck dips at the front
     for (const x of [-34, W + 34]) opening(() => g.ellipse(x, 10, 92, 320, 0, 0, Math.PI * 2))
     opening(() => g.ellipse(W / 2, -10, 128, which === "front" ? 104 : 58, 0, 0, Math.PI * 2))
-    if (which === "front") letter(g, "BULLS", { x: W / 2, y: 142, w: 56, h: 74, pen: 25, gap: 13, edge: 8, fill: WHITE, rim: BLACK, arch: 16 })
-    else letter(g, "SAXENA", { x: W / 2, y: 132, w: 44, h: 60, pen: 19, gap: 11, edge: 6, fill: WHITE, rim: BLACK, arch: 10 })
-    letter(g, "23", { x: W / 2, y: 290, w: 116, h: 212, pen: 54, gap: 32, edge: 14, fill: WHITE, rim: BLACK })
+    if (which === "front") {
+      // low enough to show under the muffler, and a little to the side of the end of that
+      letter(g, "BULLS", { x: W / 2 - 14, y: 200, w: 50, h: 62, pen: 23, gap: 12, edge: 8, fill: WHITE, rim: BLACK, arch: 12 })
+      letter(g, "23", { x: W / 2 - 14, y: 330, w: 108, h: 186, pen: 50, gap: 30, edge: 13, fill: WHITE, rim: BLACK })
+    } else {
+      letter(g, "SAXENA", { x: W / 2, y: 132, w: 44, h: 60, pen: 19, gap: 11, edge: 6, fill: WHITE, rim: BLACK, arch: 10 })
+      letter(g, "23", { x: W / 2, y: 290, w: 116, h: 212, pen: 54, gap: 32, edge: 14, fill: WHITE, rim: BLACK })
+    }
   }
   // the hem's trim
   for (const [colour, y, h] of [[WHITE, 630, 14], [BLACK, 644, 12], [WHITE, 656, 14]] as const) {

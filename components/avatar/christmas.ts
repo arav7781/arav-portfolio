@@ -1,9 +1,9 @@
 import * as THREE from "three"
 import type { Body, Kit, Pose } from "./figure"
 
-// What my avatar puts on for Christmas, over its jersey: a Santa hat whose tip flops about as it moves, a
-// striped scarf, mittens, and boots with fur round the top. figure.ts dresses it in this while the site is
-// dressed for the season (`season` in content/site.ts).
+// What my avatar puts on for Christmas, over its jersey: a Santa hat whose tip flops about as it moves, a long
+// beige muffler looped loosely round its neck with one end hanging down in front, mittens, and boots with fur
+// round the top. figure.ts dresses it in this while the site is dressed for the season (`season` in content/site.ts).
 
 const BERRY = 0xcf1f3c
 const PINE = 0x1f7d58
@@ -11,55 +11,88 @@ const FUR = 0xfaf7f1
 const BOOT = 0x5a3b2c
 const BOOT_SOLE = 0x2e1e18
 const BLUSH = 0xf08f7e
+const STOLE = "#dccab9"
+const STOLE_LIT = "#e9dccf"
+const STOLE_FOLD = "#b39a87"
 
 /** how high the top of the hat stands, in the figure's own units */
 export const HAT_TOP = 4.1
 
-const css = (n: number) => `#${n.toString(16).padStart(6, "0")}`
 const clamp01 = (x: number) => (x < 0 ? 0 : x > 1 ? 1 : x)
 const smooth = (x: number) => x * x * (3 - 2 * x)
 
-/** Broad pine stripes with a cream one between, running along the cloth. */
-function stripes(along: "u" | "v") {
-  const c = document.createElement("canvas")
-  c.width = c.height = 64
-  const g = c.getContext("2d")!
-  g.fillStyle = css(PINE)
-  g.fillRect(0, 0, 64, 64)
-  g.fillStyle = css(FUR)
-  if (along === "u") g.fillRect(20, 0, 22, 64)
-  else g.fillRect(0, 20, 64, 22)
-  return c
-}
-
 /**
- * A tapering tube of soft cloth that can be bent over: rings of points along a curve, laid out again each time
- * it is bent, with its ink outline a second one a little fatter and inside out.
+ * Soft cloth: a skin over rings of points along a line, laid out again each time that it moves, and its ink outline, a
+ * second one a little fatter and inside out. `section` is the shape of a ring at s along the line (0 to 1): how far
+ * across and how far out of the cloth its edge is at the angle a.
  */
-function softCone(kit: Kit, parent: THREE.Object3D, o: { length: number; radius: (s: number) => number; colour: number }) {
-  const RINGS = 28
-  const SIDES = 32
+function softCloth(kit: Kit, parent: THREE.Object3D, o: { rings: number; sides: number; material: THREE.Material; ink: number; section: (s: number, a: number) => [across: number, out: number] }) {
+  const { rings, sides, section } = o
+  const count = (rings + 1) * (sides + 1)
   const surface = (material: THREE.Material, grow: number) => {
     const geo = kit.track(new THREE.BufferGeometry())
-    const count = (RINGS + 1) * (SIDES + 1)
     const at = new THREE.BufferAttribute(new Float32Array(count * 3), 3)
-    const out = new THREE.BufferAttribute(new Float32Array(count * 3), 3)
+    const normal = new THREE.BufferAttribute(new Float32Array(count * 3), 3)
+    const uv = new Float32Array(count * 2)
     const faces: number[] = []
-    for (let i = 0; i < RINGS; i++)
-      for (let j = 0; j < SIDES; j++) {
-        const a = i * (SIDES + 1) + j
-        const b = a + SIDES + 1
-        faces.push(a, b, a + 1, b, b + 1, a + 1)
+    for (let i = 0; i <= rings; i++)
+      for (let j = 0; j <= sides; j++) {
+        const a = i * (sides + 1) + j, b = a + sides + 1
+        uv.set([j / sides, i / rings], a * 2)
+        if (i < rings && j < sides) faces.push(a, b, a + 1, b, b + 1, a + 1)
       }
     geo.setAttribute("position", at)
-    geo.setAttribute("normal", out)
+    geo.setAttribute("normal", normal)
+    geo.setAttribute("uv", new THREE.BufferAttribute(uv, 2))
     geo.setIndex(faces)
     const mesh = new THREE.Mesh(geo, material)
     mesh.frustumCulled = false
     parent.add(mesh)
-    return { at, out, grow }
+    return { at, normal, grow }
   }
-  const skins = [surface(kit.toon(o.colour), 0), surface(kit.ink, 0.036)]
+  const skins = [surface(o.material, 0), surface(kit.ink, o.ink)]
+  // each ring, and the way out of the cloth at every point of it
+  const rim = new Float32Array(count * 4)
+  for (let i = 0; i <= rings; i++)
+    for (let j = 0; j <= sides; j++) {
+      const s = i / rings, a = (j / sides) * Math.PI * 2
+      const [u, v] = section(s, a), p = section(s, a - 0.02), q = section(s, a + 0.02)
+      const nu = q[1] - p[1], nv = p[0] - q[0], n = Math.hypot(nu, nv) || 1
+      rim.set([u, v, nu / n, nv / n], (i * (sides + 1) + j) * 4)
+    }
+  const at = new THREE.Vector3(), across = new THREE.Vector3(), out = new THREE.Vector3(), way = new THREE.Vector3()
+  return {
+    /** Lay it along a line: `line` says for each ring, from the first to the last, where that is and which way its cloth lies there. */
+    lay(line: (s: number, at: THREE.Vector3, across: THREE.Vector3, out: THREE.Vector3) => void) {
+      for (let i = 0; i <= rings; i++) {
+        line(i / rings, at, across, out)
+        way.crossVectors(out, across).multiplyScalar(i < rings - 1 ? 0 : 1) // (the outline goes on past its end, along the hem)
+        for (let j = 0; j <= sides; j++) {
+          const k = i * (sides + 1) + j
+          const u = rim[k * 4], v = rim[k * 4 + 1], nu = rim[k * 4 + 2], nv = rim[k * 4 + 3]
+          const nx = across.x * nu + out.x * nv, ny = across.y * nu + out.y * nv, nz = across.z * nu + out.z * nv
+          for (const skin of skins) {
+            const x = (nx + way.x) * skin.grow, y = (ny + way.y) * skin.grow, z = (nz + way.z) * skin.grow
+            skin.at.setXYZ(k, at.x + across.x * u + out.x * v + x, at.y + across.y * u + out.y * v + y, at.z + across.z * u + out.z * v + z)
+            skin.normal.setXYZ(k, nx, ny, nz)
+          }
+        }
+      }
+      for (const skin of skins) skin.at.needsUpdate = skin.normal.needsUpdate = true
+    },
+  }
+}
+
+/** A tapering tube of soft cloth that can be bent over: the hat. */
+function softCone(kit: Kit, parent: THREE.Object3D, o: { length: number; radius: (s: number) => number; colour: number }) {
+  const RINGS = 28
+  const cloth = softCloth(kit, parent, {
+    rings: RINGS,
+    sides: 32,
+    material: kit.toon(o.colour),
+    ink: 0.036,
+    section: (s, a) => [o.radius(s) * Math.cos(a), o.radius(s) * Math.sin(a)],
+  })
   const tip = new THREE.Vector3()
   return {
     /** where its end is, after the last bend */
@@ -67,42 +100,101 @@ function softCone(kit: Kit, parent: THREE.Object3D, o: { length: number; radius:
     /** bend it over by an angle, towards a point of the compass round it (radians) */
     bend(angle: number, towards: number) {
       const ca = Math.cos(towards), sa = Math.sin(towards)
-      let x = 0, y = 0, z = 0
-      for (let i = 0; i <= RINGS; i++) {
-        const s = i / RINGS
+      tip.set(0, 0, 0)
+      cloth.lay((s, at, across, out) => {
         const lean = angle * smooth(clamp01((s - 0.12) / 0.8))
         const sin = Math.sin(lean), cos = Math.cos(lean)
-        if (i) {
-          const step = o.length / RINGS
-          x += sin * ca * step
-          y += cos * step
-          z += sin * sa * step
-        }
-        const r = o.radius(s)
-        for (let j = 0; j <= SIDES; j++) {
-          const a = (j / SIDES) * Math.PI * 2
-          // the way out of the cloth here: round the ring that stands square to the curve
-          const u = Math.cos(a), v = Math.sin(a)
-          const nx = u * cos * ca - v * sa
-          const ny = -u * sin
-          const nz = u * cos * sa + v * ca
-          const k = i * (SIDES + 1) + j
-          for (const skin of skins) {
-            const grown = r + skin.grow
-            skin.at.setXYZ(k, x + nx * grown, y + ny * grown, z + nz * grown)
-            skin.out.setXYZ(k, nx, ny, nz)
-          }
-        }
-      }
-      tip.set(x, y, z)
-      for (const skin of skins) skin.at.needsUpdate = skin.out.needsUpdate = true
+        if (s > 0) tip.add(at.set(sin * ca, cos, sin * sa).multiplyScalar(o.length / RINGS))
+        at.copy(tip)
+        across.set(cos * ca, -sin, cos * sa)
+        out.set(-sa, 0, ca)
+      })
     },
   }
 }
 
-/** Dress the figure. What comes back is called with every pose, and moves what hangs loose: the hat's tip and the scarf's ends. */
+/** The cloth of the muffler: plain, with the lines of its folds along it. `lines` says how far round it each of them is, 0 to 1, and how heavy. */
+function folds(lines: [at: number, weight: number][]) {
+  const c = document.createElement("canvas")
+  c.width = 256
+  c.height = 8
+  const g = c.getContext("2d")!
+  g.fillStyle = STOLE
+  g.fillRect(0, 0, 256, 8)
+  for (const [at, weight] of lines) {
+    g.fillStyle = STOLE_LIT
+    g.fillRect(at * 256 + weight, 0, weight * 2.4, 8)
+    g.fillStyle = STOLE_FOLD
+    g.fillRect(at * 256 - weight / 2, 0, weight, 8)
+  }
+  return c
+}
+
+/** The muffler: looped loosely round the neck, lowest in front, and one long end that hangs down from there on its left, clear of the number. */
+function muffler(kit: Kit, torso: THREE.Object3D) {
+  const SIDES = 24
+  const up = new THREE.Vector3(0, 1, 0), way = new THREE.Vector3()
+  /** One turn of it, from the back of the neck round to the back again. */
+  const loop = (o: { wide: number; deep: number; back: number; front: number; aside: number; half: number; thick: number; lines: [number, number][] }) => {
+    const cloth = softCloth(kit, torso, {
+      rings: 56,
+      sides: SIDES,
+      material: kit.cloth(folds(o.lines)),
+      ink: 0.024,
+      section: (_, a) => [o.half * Math.cos(a), o.thick * Math.sin(a)],
+    })
+    const on = (s: number, p: THREE.Vector3) => {
+      const a = s * Math.PI * 2, f = smooth((1 - Math.cos(a)) / 2)
+      return p.set(o.wide * Math.sin(a) + o.aside * f, o.back + (o.front - o.back) * f, -o.deep * Math.cos(a))
+    }
+    cloth.lay((s, at, across, out) => {
+      way.copy(on(s + 0.004, across)).sub(on(s - 0.004, at)).normalize()
+      on(s, at)
+      // it lies on the shoulders and the chest, so it faces out and a little up
+      out.set(at.x, 0, at.z).normalize().addScaledVector(up, 0.4)
+      out.addScaledVector(way, -out.dot(way)).normalize()
+      across.crossVectors(way, out)
+    })
+  }
+  loop({ wide: 0.35, deep: 0.33, back: 1.05, front: 0.99, aside: 0, half: 0.095, thick: 0.075, lines: [[0.3, 5]] })
+  loop({ wide: 0.41, deep: 0.4, back: 0.99, front: 0.89, aside: 0.03, half: 0.1, thick: 0.08, lines: [[0.24, 6]] })
+  loop({ wide: 0.455, deep: 0.45, back: 0.95, front: 0.805, aside: 0.07, half: 0.105, thick: 0.08, lines: [[0.2, 6], [0.32, 5]] })
+
+  // the end that hangs: a broad band with soft edges, a little wider at the hem. It comes out from under the lowest turn
+  const LONG = 1.2, RINGS = 34
+  const end = softCloth(kit, torso, {
+    rings: RINGS,
+    sides: SIDES,
+    material: kit.cloth(folds([[0.13, 6], [0.29, 8], [0.39, 4]])),
+    ink: 0.028,
+    section: (s, a) => {
+      if (s === 1) return [0, 0] // the last ring closes the hem
+      const round = (v: number) => Math.sign(v) * Math.abs(v) ** 0.6
+      return [(0.12 + 0.025 * s) * round(Math.cos(a)), 0.036 * round(Math.sin(a))]
+    },
+  })
+  const p = new THREE.Vector3()
+  /** Hang it: how far its lower half is lifted forward by the leg behind it, and how far it swings out and to the side (radians). */
+  return (lift: number, swing: number, aside: number) => {
+    p.set(0.4, 0.85, 0.21)
+    end.lay((s, at, across, out) => {
+      const low = smooth(clamp01((s - 0.45) / 0.35))
+      const pitch = 0.75 * (1 - smooth(clamp01(s / 0.22))) + swing * s + (lift + swing) * low
+      const roll = 0.03 + aside * s * (1 + s)
+      // down, and out of that by the two angles
+      way.set(Math.sin(roll), -Math.cos(roll) * Math.cos(pitch), Math.sin(pitch)).normalize()
+      if (s > 0 && s < 1) p.addScaledVector(way, LONG / (RINGS - 1))
+      at.copy(p)
+      out.set(0, Math.sin(pitch), Math.cos(pitch))
+      out.addScaledVector(way, -out.dot(way)).normalize()
+      across.crossVectors(way, out)
+    })
+  }
+}
+
+/** Dress the figure. What comes back is called with every pose, and moves what hangs loose: the hat's tip and the end of the muffler. */
 export function dressForChristmas(kit: Kit, body: Body) {
-  const { part, joint, toon, cloth, rounded, capsule, track } = kit
+  const { part, joint, toon, rounded, track } = kit
   const { torso, head, arms, ankles } = body
   const pine = toon(PINE)
   const fur = toon(FUR)
@@ -130,24 +222,7 @@ export function dressForChristmas(kit: Kit, body: Body) {
     part(ankle, top, fur, [0, 0.24, -0.02], 0.03)
   })
 
-  // ---- the scarf ----
-  const round = new THREE.TorusGeometry(0.34, 0.12, 14, 36)
-  round.rotateX(Math.PI / 2)
-  round.scale(1.16, 0.9, 1.02)
-  const wrap = part(torso, round, cloth(stripes("u"), [11, 1]), [0, 0.985, 0])
-  wrap.rotation.x = 0.06
-  const wool = cloth(stripes("v"), [1, 2])
-  /** an end of it: two lengths of cloth, the second hung from the first, and a fringe */
-  const end = (at: [number, number, number], long: number) => {
-    const upper = joint(torso, at)
-    part(upper, rounded(0.2, long, 0.08, 0.038), wool, [0, -long / 2, 0], 0.026)
-    const lower = joint(upper, [0, -long + 0.03, 0])
-    part(lower, rounded(0.205, long, 0.08, 0.038), wool, [0, -long / 2, 0], 0.026)
-    for (const x of [-0.07, -0.023, 0.023, 0.07]) part(lower, capsule(0.016, 0.06), fur, [x, -long - 0.03, 0], 0.014)
-    return { upper, lower }
-  }
-  // both are thrown back over its left shoulder, clear of the number, and stream out behind it
-  const ends = [end([0.4, 0.98, -0.2], 0.26), end([0.32, 0.96, -0.3], 0.22)]
+  const hang = muffler(kit, torso)
 
   // ---- the hat ----
   const hat = joint(head, [0, 0.86, -0.03])
@@ -176,7 +251,7 @@ export function dressForChristmas(kit: Kit, body: Body) {
   }
 
   // ---- what hangs loose ----
-  // The hat's tip and the scarf's ends are on springs: they are left behind when the head turns, swing past,
+  // The hat's tip and the end of the muffler are on springs: they are left behind when the head turns, swing past,
   // and settle, and they bounce with each step.
   const lag = { at: 0, v: 0 } // how far the tip trails behind the turn of the head
   const hop = { at: 0, v: 0 } // up and down
@@ -201,10 +276,8 @@ export function dressForChristmas(kit: Kit, body: Body) {
     // over to its left, and a little forward
     cone.bend(2.3 + hop.at * 0.24 + breeze, 0.28 + lag.at * 1.1)
     pom.position.copy(cone.tip)
-    ends.forEach(({ upper, lower }, i) => {
-      const flap = hop.at * 0.2 + breeze * 1.8 * (1 + 0.4 * i)
-      upper.rotation.set(0.3 + 0.5 * p.walk, 0.35, 1.05 - 0.3 * i + flap - lag.at * 0.5)
-      lower.rotation.set(0.1 + 0.2 * p.walk, 0, -0.35 + flap * 1.7 - lag.at * 0.7)
-    })
+    // its left leg lifts the end of the muffler as that comes forward, and on one knee it lies over the thigh
+    const leg = 0.5 * p.walk * Math.max(0, Math.sin(p.phase * Math.PI * 2))
+    hang(leg + 1.15 * (p.kneel ?? 0), 0.05 * p.walk + hop.at * 0.05 + breeze * 0.25, breeze * 0.35 - lag.at * 0.16)
   }
 }
