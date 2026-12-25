@@ -83,7 +83,8 @@ function parseBlocks(src: string): Block[] {
   return out
 }
 
-const INLINE = /(`[^`\n]+`)|(\*\*[^\n]+?\*\*)|(\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\))|(\*[^*\s][^*\n]*?\*)/g
+// a link goes to another site, or to a place on this one (/resume.pdf, /#work); never to //elsewhere
+const INLINE = /(`[^`\n]+`)|(\*\*[^\n]+?\*\*)|(\[([^\]\n]+)\]\((https?:\/\/[^\s)]+|\/(?![\/\\])[^\s)]*)\))|(\*[^*\s][^*\n]*?\*)/g
 
 function inline(text: string, key = "i"): ReactNode[] {
   const out: ReactNode[] = []
@@ -97,7 +98,7 @@ function inline(text: string, key = "i"): ReactNode[] {
     else if (m[2]) out.push(<strong key={k}>{inline(m[2].slice(2, -2), k)}</strong>)
     else if (m[3])
       out.push(
-        <a key={k} href={m[5]} target="_blank" rel="noopener noreferrer">
+        <a key={k} href={m[5]} {...(/^\/(?!.*\.pdf$)/.test(m[5]) ? {} : { target: "_blank", rel: "noopener noreferrer" })}>
           {m[4]}
         </a>,
       )
