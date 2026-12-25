@@ -33,7 +33,6 @@ export const hero = {
     { text: "governed AI agents", accent: true },
     { text: "." },
   ],
-  lede: "Final-year B.Tech CSE (AI/ML) at Symbiosis Institute of Technology, Pune. As an SDE intern at Bajaj Finserv Health I shipped microservices, Kafka pipelines, workflow orchestration and a governed agent that posts a bug's root cause in 5 to 8 seconds.",
   picture:
     "My work drawn as four stacks standing on one base: streams, agents, data and research. Each slab is a project. Events, documents, records and images come in on the left; pipelines, copilots, insights and papers come out on the right.",
   base: { name: "Arav Saxena", quiet: "SIT Pune · AI and ML" },
@@ -398,6 +397,7 @@ export const experience = {
       role: "SDE intern",
       period: "Jul 2026 – Nov 2026",
       line: "streams" as LineKey,
+      lead: "Shipped microservices, Kafka pipelines, workflow orchestration and a governed agent that posts a bug's root cause in 5 to 8 seconds.",
       parts: [
         {
           name: "ObserveRx, bots and observability",
@@ -436,6 +436,13 @@ export const experience = {
           stack: ["Python", "SQL", "LLMs"],
         },
       ],
+    },
+    {
+      org: "Symbiosis Institute of Technology, Pune",
+      role: "Final-year B.Tech CSE (AI/ML)",
+      period: "2023 – 2027",
+      line: "research" as LineKey,
+      parts: [],
     },
   ],
 }

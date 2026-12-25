@@ -1417,8 +1417,18 @@ html {
 .p-job-card {
   padding: 18px 20px 20px;
 }
+/* what the job came to, in one line, before its parts */
+.p-job-lead {
+  max-width: 82ch;
+  font-size: 1.04rem;
+  color: var(--p-ink);
+  text-wrap: balance;
+}
 .p-job-parts {
   margin-top: 10px;
+}
+.p-job-lead + .p-job-parts {
+  margin-top: 16px;
 }
 .p-job-parts.is-two {
   display: grid;

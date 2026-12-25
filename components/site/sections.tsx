@@ -57,19 +57,22 @@ export function Experience() {
                 <h3 className="p-card-title">
                   {e.role} · <span className="p-line-text">{e.org}</span>
                 </h3>
-                <div className={e.parts.length > 1 ? "p-job-parts is-two" : "p-job-parts"}>
-                  {e.parts.map((part) => (
-                    <div key={part.name || e.org} className="p-job-part">
-                      {part.name ? <p className="p-kicker">{part.name}</p> : null}
-                      <p className="p-body-sm">{part.text}</p>
-                      <ul className="p-tags p-tags-sm" aria-label="Built with">
-                        {part.stack.map((t) => (
-                          <li key={t}>{t}</li>
-                        ))}
-                      </ul>
-                    </div>
-                  ))}
-                </div>
+                {e.lead ? <p className="p-body-sm p-job-lead">{e.lead}</p> : null}
+                {e.parts.length ? (
+                  <div className={e.parts.length > 1 ? "p-job-parts is-two" : "p-job-parts"}>
+                    {e.parts.map((part) => (
+                      <div key={part.name || e.org} className="p-job-part">
+                        {part.name ? <p className="p-kicker">{part.name}</p> : null}
+                        <p className="p-body-sm">{part.text}</p>
+                        <ul className="p-tags p-tags-sm" aria-label="Built with">
+                          {part.stack.map((t) => (
+                            <li key={t}>{t}</li>
+                          ))}
+                        </ul>
+                      </div>
+                    ))}
+                  </div>
+                ) : null}
               </div>
             </li>
           ))}

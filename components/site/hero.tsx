@@ -19,7 +19,6 @@ export default function Hero() {
               ),
             )}
           </h1>
-          <p className="p-hero-lede">{hero.lede}</p>
           <div className="p-hero-ctas">
             <a className="p-btn p-btn-primary" href="#work">
               See my work <ArrowRight size={16} aria-hidden />

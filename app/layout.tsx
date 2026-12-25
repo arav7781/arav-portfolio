@@ -17,7 +17,7 @@ const gauge = Geist_Mono({ subsets: ["latin"], variable: "--font-gauge", display
 export const metadata: Metadata = {
   title: "Arav Saxena · Backend and AI engineer",
   description:
-    "Arav Saxena builds Java microservices, Kafka pipelines and governed AI agents. Former SDE intern at Bajaj Finserv Health, final-year B.Tech CSE (AI/ML) at SIT Pune, first author in Elsevier's MethodsX.",
+    "Arav Saxena is a backend and AI engineer in Pune, India. He builds Java microservices, Kafka pipelines and governed AI agents.",
   icons: { icon: "/github-avatar.jpg", apple: "/github-avatar.jpg" },
 }
 
