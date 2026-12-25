@@ -1,0 +1,1297 @@
+/* ==========================================================================================
+   SAITAMA and its crew (components/site/crew): the button that calls them, the window they work in, and the
+   speech bubble my avatar shows the reader round with.
+
+   The window opens in the middle of the page. On one side is the floor: the crew drawn as the architectures
+   on the page are, with my avatar standing among them, and a trace of the run under it. On the other is the
+   conversation. On a phone it is a sheet with the conversation in it.
+   ========================================================================================== */
+
+/* two more colours beside the four lines: the career's, and an ink for SAITAMA and the checker */
+[data-line="career"] {
+  --p-line: #7a3e5c;
+  --p-line-deep: #532a3f;
+  --p-line-rgb: 122 62 92;
+  --p-line-text: #7a3e5c;
+  --p-glow: #e59cc0;
+}
+[data-line="none"] {
+  --p-line: #2c4054;
+  --p-line-deep: #1a2836;
+  --p-line-rgb: 44 64 84;
+  --p-line-text: var(--p-ink-2);
+  --p-glow: #9cc3e8;
+}
+.dark [data-line="career"] {
+  --p-line-text: #d99ab8;
+}
+.dark [data-line="none"] {
+  --p-line: #3b5470;
+  --p-line-deep: #24364a;
+}
+
+/* ---------- what opens it ---------- */
+.p-ask {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 7px 0 12px;
+  border: 1px solid var(--p-hair-2);
+  border-radius: 10px;
+  background: var(--p-panel);
+  color: var(--p-ink);
+  font: 600 0.88rem/1 var(--font-body), sans-serif;
+  white-space: nowrap;
+  box-shadow: 0 2px 0 0 var(--p-bar-edge);
+  cursor: pointer;
+  transition: transform 0.12s var(--p-ease), box-shadow 0.12s var(--p-ease), border-color 0.2s;
+}
+.p-ask:hover {
+  border-color: rgb(var(--p-ink-rgb) / 0.3);
+}
+.p-ask:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 0 var(--p-bar-edge);
+}
+.p-ask svg {
+  color: var(--p-accent-text);
+}
+.p-ask kbd {
+  min-width: 30px;
+  padding: 5px 6px;
+  border-radius: 6px;
+  background: rgb(var(--p-ink-rgb) / 0.06);
+  color: var(--p-ink-3);
+  font: 500 0.7rem/1 var(--font-gauge), monospace;
+  text-align: center;
+}
+@media (max-width: 1240px) {
+  .p-ask {
+    padding-right: 13px;
+  }
+  .p-ask kbd {
+    display: none;
+  }
+}
+@media (max-width: 560px) {
+  .p-ask {
+    width: 40px;
+    justify-content: center;
+    padding: 0;
+  }
+  .p-ask span {
+    display: none;
+  }
+}
+
+/* a pointer over my avatar can click it */
+[data-avatar-over] body {
+  cursor: pointer;
+}
+/* what it says over its head when it stops in the hero */
+.p-avatar-hint {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 45;
+  display: inline-flex;
+  align-items: center;
+  padding: 9px 13px;
+  border: 2px solid var(--p-outline);
+  border-radius: 14px;
+  background: var(--p-panel);
+  color: var(--p-ink);
+  font: 600 0.82rem/1 var(--font-body), sans-serif;
+  white-space: nowrap;
+  box-shadow: 3px 4px 0 var(--p-outline-cast);
+  cursor: pointer;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s var(--p-ease);
+  will-change: transform;
+}
+.p-avatar-hint::after {
+  content: "";
+  position: absolute;
+  bottom: -8px;
+  left: 50%;
+  width: 12px;
+  height: 12px;
+  margin-left: -6px;
+  border-right: 2px solid var(--p-outline);
+  border-bottom: 2px solid var(--p-outline);
+  background: var(--p-panel);
+  transform: rotate(45deg);
+}
+.p-avatar-hint.is-on {
+  opacity: 1;
+  pointer-events: auto;
+}
+[data-crew] .p-avatar-hint {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* ---------- the window ---------- */
+/* the page behind it holds still, and does not jump where the scrollbar takes up room */
+html.cw-lock {
+  overflow: hidden;
+  scrollbar-gutter: stable;
+  background: color-mix(in srgb, var(--p-ground) 58%, #10202e);
+}
+/* my avatar comes in front of the page, into the window */
+[data-crew="window"] .p-avatar-stage {
+  z-index: 75;
+}
+.cw {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 70;
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  /* it hangs under the menu */
+  padding: 90px 24px 26px;
+  color: var(--p-ink-2);
+  font: 400 0.95rem/1.6 var(--font-body), ui-sans-serif, system-ui, sans-serif;
+}
+.cw button,
+.cg button {
+  cursor: pointer;
+}
+.cw :focus-visible,
+.cg :focus-visible {
+  outline: 2px solid var(--p-accent-text);
+  outline-offset: 2px;
+}
+.cw-shade {
+  position: absolute;
+  inset: 0;
+  background: rgb(16 32 46 / 0.42);
+  animation: cw-fade 0.25s ease both;
+}
+.dark .cw-shade {
+  background: rgb(2 7 14 / 0.64);
+}
+.cw-box {
+  position: relative;
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1.1fr) minmax(0, 1fr);
+  width: min(1240px, 100%);
+  height: min(800px, 100%);
+  border: 1px solid var(--p-hair-2);
+  border-radius: 20px;
+  background: var(--p-panel);
+  box-shadow: 0 40px 90px -30px rgb(6 18 32 / 0.6);
+  outline: none;
+  animation: cw-open 0.42s var(--p-ease) both;
+}
+@keyframes cw-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes cw-open {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.975);
+  }
+}
+
+/* ---- the floor ---- */
+.cw-scene {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  border-right: 1px solid var(--p-hair);
+  border-radius: 19px 0 0 19px;
+  background: var(--p-ground);
+}
+.cw-now {
+  position: absolute;
+  top: 20px;
+  left: 24px;
+  z-index: 1;
+  width: 38%;
+  pointer-events: none;
+}
+.cw-now p {
+  margin: 0;
+}
+.cw-now-line {
+  color: var(--p-ink);
+  font: 640 1.12rem/1.25 var(--font-display), sans-serif;
+  letter-spacing: -0.012em;
+}
+.cw-now-more {
+  margin-top: 6px !important;
+  color: var(--p-ink-3);
+  font-size: 0.84rem;
+  line-height: 1.45;
+}
+.cw-now-more span {
+  display: block;
+  margin-top: 4px;
+  color: var(--p-ink-2);
+}
+.cf {
+  flex: 0 1 auto;
+  height: 58%;
+  min-height: 0;
+  padding: 14px 10px 0;
+}
+.cf svg {
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+}
+.cf [data-line] {
+  --iso-glow: var(--p-line);
+}
+.dark .cf [data-line] {
+  --iso-glow: var(--p-glow);
+}
+.cf .iso-wire {
+  stroke-width: 3;
+}
+.cf .cf-pill-text {
+  font-size: 23px;
+}
+.cf .cf-plate-text {
+  font-size: 19px;
+  fill: rgb(255 255 255 / 0.8);
+}
+/* an agent with nothing to do is a plain chip with its mark in its own colour */
+.cf-agent[role="button"] {
+  cursor: pointer;
+}
+.cf .cf-agent .tech-icon.is-logo {
+  fill: var(--p-line-text);
+}
+.cf .cf-agent .tech-icon.is-glyph {
+  color: var(--p-line-text);
+}
+.cf .slab-side {
+  transition: fill 0.3s;
+}
+.cf-agent:is(:hover, :focus-visible) .iso-node-lift {
+  transform: translateY(-6px);
+}
+.cw .cf-agent:focus-visible {
+  outline: none;
+}
+.cf-agent:is(:hover, :focus-visible, .is-asked) .iso-chip:not(.is-under) .slab-top {
+  stroke: var(--iso-glow);
+  stroke-width: 3.5;
+}
+/* at work, or done, it is filled with it */
+.cf .iso-node:is(.is-busy, .is-done, .cf-lead) {
+  --iso-chip-top: var(--p-line);
+  --iso-chip-side: var(--p-line-deep);
+  --iso-chip-under: var(--p-line-deep);
+  --iso-type: #ffffff;
+}
+.cf .cf-agent:is(.is-busy, .is-done) .tech-icon.is-logo {
+  fill: #ffffff;
+}
+.cf .cf-agent:is(.is-busy, .is-done) .tech-icon.is-glyph {
+  color: #ffffff;
+}
+.cf .iso-node:is(.is-busy, .is-done) .iso-pill-text {
+  fill: var(--p-line-text);
+  font-weight: 600;
+}
+.cf .iso-node:is(.is-busy, .is-done) .iso-pill {
+  stroke: rgb(var(--p-line-rgb) / 0.55);
+}
+.cf .iso-node.is-busy .iso-chip-glow rect {
+  opacity: 0.55;
+}
+.dark .cf .iso-node.is-busy .iso-chip-glow rect {
+  opacity: 0.85;
+}
+/* a light runs round the edge of it while it works */
+.cf-round {
+  fill: none;
+  stroke: var(--p-glow);
+  stroke-width: 6;
+  stroke-linecap: round;
+  stroke-dasharray: 16 84;
+  opacity: 0;
+}
+.is-busy .cf-round {
+  opacity: 1;
+  animation: cf-round 1.3s linear infinite;
+}
+@keyframes cf-round {
+  to {
+    stroke-dashoffset: -100;
+  }
+}
+/* the light along the wires: out as an agent is asked, and back with what it found */
+.cf-light {
+  pointer-events: none;
+}
+.cf-light path {
+  fill: none;
+  stroke: var(--iso-glow);
+  stroke-linecap: round;
+  stroke-dasharray: 24 200;
+  stroke-dashoffset: 24;
+  opacity: 0;
+  animation: cf-out 0.8s cubic-bezier(0.45, 0.05, 0.35, 1);
+}
+.cf-light.is-back path {
+  animation-name: cf-back;
+}
+.cf-light .iso-streak-core {
+  stroke-width: 7;
+}
+.cf-light .iso-streak-glow {
+  stroke-width: 22;
+}
+@keyframes cf-out {
+  0% {
+    stroke-dashoffset: 24;
+    opacity: 0;
+  }
+  12%,
+  88% {
+    opacity: 1;
+  }
+  100% {
+    stroke-dashoffset: -100;
+    opacity: 0;
+  }
+}
+@keyframes cf-back {
+  0% {
+    stroke-dashoffset: -100;
+    opacity: 0;
+  }
+  12%,
+  88% {
+    opacity: 1;
+  }
+  100% {
+    stroke-dashoffset: 24;
+    opacity: 0;
+  }
+}
+/* my avatar's picture, where it is not drawn */
+[data-avatar="on"] .cf-picture,
+[data-avatar="still"] .cf-picture {
+  display: none;
+}
+
+/* ---- the trace ---- */
+.ct {
+  --ct-what: 42%; /* of the row, for what it was */
+  position: relative;
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-height: 0;
+  border-top: 1px solid var(--p-hair);
+  font: 400 0.75rem/1.2 var(--font-gauge), ui-monospace, monospace;
+}
+.ct-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 24px 6px;
+}
+.ct-head h3 {
+  margin: 0;
+  color: var(--p-ink);
+  font: 640 0.92rem/1 var(--font-display), sans-serif;
+}
+.ct-head p {
+  display: flex;
+  gap: 14px;
+  margin: 0;
+  color: var(--p-ink-3);
+  font-variant-numeric: tabular-nums;
+}
+.ct-head b {
+  color: var(--p-ink);
+  font-weight: 600;
+}
+.ct-body {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+/* the clock: a line for every so many seconds, behind the bars */
+.ct-axis {
+  position: absolute;
+  top: 0;
+  right: calc(24px + 52px + 14px);
+  bottom: 0;
+  left: calc(24px + (100% - 48px) * 0.42 + 14px);
+}
+.ct-axis i {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: linear-gradient(transparent 20px, var(--p-hair) 20px);
+  font-style: normal;
+}
+.ct-axis span {
+  position: absolute;
+  top: 4px;
+  left: 0;
+  color: var(--p-ink-3);
+  font-size: 0.66rem;
+  white-space: nowrap;
+}
+.ct-rows {
+  position: absolute;
+  inset: 22px 0 0;
+  margin: 0;
+  padding: 2px 24px 14px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  list-style: none;
+  scrollbar-width: thin;
+  scrollbar-color: var(--p-scroll) transparent;
+}
+.ct-rows li {
+  display: grid;
+  grid-template-columns: var(--ct-what) minmax(0, 1fr) 52px;
+  gap: 14px;
+  align-items: center;
+  height: 25px;
+  animation: cw-fade 0.3s ease both;
+}
+.ct-what {
+  display: flex;
+  gap: 8px;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--p-ink-3);
+  white-space: nowrap;
+}
+.ct-what b {
+  color: var(--p-line-text);
+  font-weight: 600;
+}
+.ct-what span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.is-tool .ct-what {
+  padding-left: 14px;
+}
+.ct-lane {
+  position: relative;
+  height: 9px;
+}
+.ct-lane i {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-radius: 3px;
+  background: var(--p-line);
+}
+.dark .ct-lane i {
+  background: var(--p-line-text);
+}
+.is-tool .ct-lane {
+  height: 5px;
+}
+.is-tool .ct-lane i {
+  opacity: 0.55;
+}
+.ct-took {
+  color: var(--p-ink-3);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+.is-open .ct-took {
+  color: var(--p-ink);
+}
+/* before there has been one: what a run looks like, in outline */
+.is-empty .ct-rows {
+  top: 6px;
+}
+.is-empty .ct-rows li {
+  grid-template-columns: var(--ct-what) minmax(0, 1fr);
+  opacity: 0.85;
+}
+.is-empty .ct-lane i {
+  border: 1.5px dashed var(--p-line-text);
+  background: none;
+  opacity: 0.5;
+}
+
+/* ---- the conversation ---- */
+.cw-talk {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+.cw-bar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  padding: 14px 14px 8px 28px;
+}
+.cw-bar h2 {
+  flex: 1;
+  margin: 0;
+  color: var(--p-ink);
+  font: 640 1rem/1.2 var(--font-display), sans-serif;
+  letter-spacing: -0.01em;
+}
+.cw-tool {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  flex: none;
+  padding: 0;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--p-ink-3);
+  transition: color 0.2s, background-color 0.2s;
+}
+.cw-tool:hover {
+  background: rgb(var(--p-ink-rgb) / 0.07);
+  color: var(--p-ink);
+}
+.cw-tool.is-on {
+  background: rgb(var(--p-line-rgb) / 0.14);
+  color: var(--p-accent-text);
+}
+.cw-log {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  padding: 10px 28px 24px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--p-scroll) transparent;
+  /* what runs on under the question fades out there */
+  mask-image: linear-gradient(#000 calc(100% - 24px), transparent);
+}
+.cw-log:focus-visible {
+  outline-offset: -4px;
+}
+
+/* before anything has been asked */
+.cw-hello p {
+  max-width: 50ch;
+  margin: 12px 0 0;
+}
+.cw-hello .cw-hello-line {
+  max-width: 18ch;
+  margin-top: 6px;
+  color: var(--p-ink);
+  font: 650 clamp(1.5rem, 2.3vw, 1.95rem) / 1.12 var(--font-display), sans-serif;
+  letter-spacing: -0.026em;
+  text-wrap: balance;
+}
+.cw-hello ul {
+  display: grid;
+  gap: 7px;
+  margin: 20px 0 6px;
+  padding: 0;
+  list-style: none;
+}
+.cw-first {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 8px 14px 8px 9px;
+  border: 1px solid var(--p-hair);
+  border-radius: 12px;
+  background: transparent;
+  color: var(--p-ink);
+  font: 500 0.93rem/1.35 var(--font-body), sans-serif;
+  text-align: left;
+  transition: border-color 0.2s, background-color 0.2s;
+}
+.cw-first:hover {
+  border-color: rgb(var(--p-line-rgb) / 0.5);
+  background: rgb(var(--p-line-rgb) / 0.05);
+}
+.dark .cw-first:hover {
+  border-color: var(--p-line-text);
+  background: rgb(var(--p-line-rgb) / 0.2);
+}
+/* the tour: my avatar leaves the window and walks the reader round */
+.cw-first.is-tour {
+  border-color: transparent;
+  background: var(--p-accent);
+  color: #ffffff;
+}
+.cw-first.is-tour:hover {
+  background: var(--p-accent-hi);
+}
+.cw-play {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  flex: none;
+  padding-left: 1px;
+  border-radius: 7px;
+  background: rgb(255 255 255 / 0.18);
+}
+.cw-badge {
+  flex: none;
+  color: #ffffff;
+}
+.cw-badge rect {
+  fill: var(--p-line);
+}
+.cw-badge .is-logo {
+  fill: #ffffff;
+}
+
+/* one question, and what came of it. The last one has the height of the window to itself, so that it can be at the top */
+.cw-turn:last-child {
+  min-height: calc(100% + 30px);
+}
+.cw-turn:only-child {
+  min-height: 0;
+}
+.cw-turn + .cw-turn {
+  margin-top: 26px;
+  padding-top: 24px;
+  border-top: 1px solid var(--p-hair);
+}
+.cw-turn > h3 {
+  margin: 0;
+  color: var(--p-ink);
+  font: 640 1.22rem/1.28 var(--font-display), sans-serif;
+  letter-spacing: -0.016em;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+.cw-steps {
+  display: grid;
+  gap: 3px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.cw-steps li {
+  display: grid;
+  grid-template-columns: 26px minmax(0, 1fr) auto;
+  gap: 11px;
+  align-items: center;
+  padding: 5px 0;
+  transition: opacity 0.3s;
+}
+.cw-steps li.is-wait {
+  opacity: 0.55;
+}
+.cw-steps .is-wait .cw-badge rect {
+  fill: rgb(var(--p-ink-rgb) / 0.32);
+}
+.cw-step {
+  font-size: 0.88rem;
+  line-height: 1.35;
+}
+.cw-step b {
+  margin-right: 8px;
+  color: var(--p-ink);
+  font-weight: 620;
+}
+.cw-step-end {
+  min-width: 48px;
+  color: var(--p-ink-3);
+  font: 400 0.74rem/1 var(--font-gauge), monospace;
+  text-align: right;
+}
+.cw-spin {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border: 2px solid rgb(var(--p-line-rgb) / 0.25);
+  border-top-color: var(--p-line-text);
+  border-radius: 50%;
+  animation: cw-spin 0.8s linear infinite;
+}
+@keyframes cw-spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+/* the run in one line, when it is over; it opens to the steps again */
+.cw-sum {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  margin: 10px 0 0 -8px;
+  padding: 5px 8px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--p-ink-3);
+  font: 500 0.84rem/1.3 var(--font-body), sans-serif;
+  text-align: left;
+  transition: color 0.2s, background-color 0.2s;
+}
+.cw-sum:hover,
+.is-seen .cw-sum {
+  background: rgb(var(--p-ink-rgb) / 0.05);
+  color: var(--p-ink);
+}
+.cw-sum-who {
+  display: inline-flex;
+}
+.cw-sum-who .cw-badge + .cw-badge {
+  margin-left: -5px;
+}
+.cw-sum > svg {
+  flex: none;
+  transition: transform 0.25s var(--p-ease);
+}
+.cw-sum[aria-expanded="true"] > svg {
+  transform: rotate(180deg);
+}
+.cw-turn .ct {
+  height: 250px;
+  margin-top: 10px;
+  border: 1px solid var(--p-hair);
+  border-radius: 12px;
+}
+.cw-turn .ct-head p {
+  gap: 10px;
+  font-size: 0.68rem;
+}
+.cw-answer {
+  margin-top: 14px;
+  font-size: 1rem;
+  line-height: 1.62;
+  overflow-wrap: anywhere;
+}
+.cw-failed {
+  margin-top: 14px;
+}
+.cw-failed p {
+  margin: 0 0 12px;
+  color: var(--p-terracotta-text);
+}
+.cw-key {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 38px;
+  padding: 7px 14px;
+  border: 1px solid var(--p-hair-2);
+  border-radius: 10px;
+  background: var(--p-panel);
+  color: var(--p-ink);
+  font: 600 0.87rem/1.25 var(--font-body), sans-serif;
+  text-align: left;
+  transition: border-color 0.2s, background-color 0.2s;
+}
+.cw-key:hover {
+  border-color: rgb(var(--p-ink-rgb) / 0.34);
+}
+.cw-key svg {
+  flex: none;
+}
+.cw-key.is-main {
+  border-color: var(--p-accent);
+  background: var(--p-accent);
+  color: #ffffff;
+}
+.cw-key.is-main:hover {
+  border-color: var(--p-accent-hi);
+  background: var(--p-accent-hi);
+}
+/* where the answer comes from */
+.cw-from {
+  margin-top: 18px;
+}
+.cw-from p {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 16px 0 8px;
+  color: var(--p-ink-3);
+  font-size: 0.84rem;
+  line-height: 1.3;
+}
+.cw-from p svg {
+  color: var(--p-accent-text);
+}
+.cw-from ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cw-from li > * {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border: 1px solid var(--p-hair-2);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--p-ink-2);
+  font: 500 0.82rem/1.2 var(--font-body), sans-serif;
+  text-align: left;
+  transition: border-color 0.2s, color 0.2s;
+}
+.cw-from li > *::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  flex: none;
+  border-radius: 2px;
+  background: var(--p-line);
+}
+.dark .cw-from li > *::before {
+  background: var(--p-line-text);
+}
+.cw-from li > button:hover {
+  border-color: var(--p-line-text);
+  color: var(--p-ink);
+}
+.cw-from li svg {
+  color: var(--p-ink-3);
+}
+
+/* the question */
+.cw-ask {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  margin: 0 20px;
+  padding: 6px;
+  border: 1.5px solid var(--p-hair-2);
+  border-radius: 14px;
+  background: var(--p-ground);
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+.cw-ask:focus-within {
+  border-color: var(--p-accent-text);
+  box-shadow: 0 0 0 4px rgb(var(--p-line-rgb) / 0.14);
+}
+.cw-ask input {
+  flex: 1;
+  min-width: 0;
+  height: 40px;
+  padding: 0 10px;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--p-ink);
+  font: 400 1rem var(--font-body), sans-serif;
+}
+.cw .cw-ask input:focus-visible {
+  outline: none;
+}
+.cw-ask input::placeholder {
+  color: var(--p-ink-3);
+  opacity: 1;
+}
+.cw-send,
+.cw-mic {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  flex: none;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  transition: background-color 0.2s, color 0.2s, opacity 0.2s;
+}
+.cw-send {
+  background: var(--p-accent);
+  color: #ffffff;
+}
+.cw-send:hover:not(:disabled) {
+  background: var(--p-accent-hi);
+}
+.cw .cw-send:disabled {
+  background: rgb(var(--p-ink-rgb) / 0.1);
+  color: var(--p-ink-3);
+  cursor: default;
+}
+.cw-send.is-stop,
+.cw-send.is-stop:hover:not(:disabled) {
+  background: var(--p-terracotta);
+}
+.cw-mic {
+  background: transparent;
+  color: var(--p-ink-3);
+}
+.cw-mic:hover:not(:disabled) {
+  background: rgb(var(--p-ink-rgb) / 0.07);
+  color: var(--p-ink);
+}
+.cw .cw-mic:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.cw-mic.is-live,
+.cw-mic.is-live:hover:not(:disabled) {
+  background: var(--p-terracotta);
+  color: #ffffff;
+  animation: cw-ring 1.4s ease-out infinite;
+}
+@keyframes cw-ring {
+  from {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--p-terracotta) 50%, transparent);
+  }
+  to {
+    box-shadow: 0 0 0 10px transparent;
+  }
+}
+.cw-foot {
+  flex: none;
+  margin: 0;
+  padding: 8px 28px 14px;
+  color: var(--p-ink-3);
+  font-size: 0.8rem;
+  line-height: 1.3;
+}
+
+/* ---- a small window: a sheet, with my avatar standing on it ---- */
+.cw.is-sheet {
+  top: var(--cw-top, 0);
+  height: var(--cw-height, 100%);
+  place-items: end center;
+  padding: 0;
+}
+.is-sheet .cw-box {
+  --stand: clamp(84px, calc(var(--cw-height, 100vh) * 0.19), 164px);
+  display: flex;
+  flex-direction: column;
+  width: min(680px, 100%);
+  height: calc(100% - var(--stand) - 12px);
+  margin: 0;
+  border-width: 1px 0 0;
+  border-radius: 20px 20px 0 0;
+  animation-name: cw-rise;
+}
+@keyframes cw-rise {
+  from {
+    opacity: 0;
+    transform: translateY(60px);
+  }
+}
+.cw-stand {
+  position: absolute;
+  bottom: calc(100% - 3px);
+  left: 50%;
+  width: 40%;
+  height: var(--stand);
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+html:not([data-avatar="on"], [data-avatar="still"]) .cw-stand {
+  background: var(--p-avatar) no-repeat center bottom / contain;
+}
+.is-sheet .cw-bar {
+  padding: 14px 10px 4px 20px;
+}
+.is-sheet .cw-log {
+  padding: 12px 20px 20px;
+}
+.is-sheet .cw-ask {
+  margin: 0 12px;
+}
+.is-sheet .cw-foot {
+  padding: 7px 20px calc(10px + env(safe-area-inset-bottom));
+}
+.cw-strip {
+  display: grid;
+  flex: none;
+  grid-template-columns: repeat(7, 1fr);
+  margin: 0;
+  padding: 6px 12px 10px;
+  border-bottom: 1px solid var(--p-hair);
+  list-style: none;
+}
+.cw-strip li {
+  position: relative;
+  display: grid;
+  gap: 5px;
+  justify-items: center;
+  color: var(--p-ink-3);
+  font-size: 0.66rem;
+  line-height: 1;
+}
+.cw-strip li:is(.is-busy, .is-done) {
+  color: var(--p-ink);
+}
+.cw-strip .is-idle .cw-badge {
+  color: var(--p-line-text);
+}
+.cw-strip .is-idle rect {
+  fill: rgb(var(--p-line-rgb) / 0.13);
+}
+.dark .cw-strip .is-idle rect {
+  fill: rgb(var(--p-line-rgb) / 0.4);
+}
+.cw-strip .is-idle .is-logo {
+  fill: var(--p-line-text);
+}
+.cw-strip .is-busy::after {
+  content: "";
+  position: absolute;
+  top: -3px;
+  left: calc(50% - 18px);
+  width: 36px;
+  height: 36px;
+  border: 2px solid var(--p-line-text);
+  border-radius: 11px;
+  animation: cw-pulse 0.9s ease-in-out infinite alternate;
+}
+@keyframes cw-pulse {
+  from {
+    opacity: 0.25;
+  }
+}
+
+/* ---------- showing the reader round the page: a speech bubble over my avatar's head ---------- */
+.cg {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 70;
+  display: flex;
+  flex-direction: column;
+  color: var(--p-ink-2);
+  font: 400 0.93rem/1.55 var(--font-body), ui-sans-serif, system-ui, sans-serif;
+  will-change: transform;
+}
+.cg-card {
+  position: relative;
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  border: 2px solid var(--p-outline);
+  border-radius: 18px;
+  background: var(--p-panel);
+  box-shadow: 4px 5px 0 var(--p-outline-cast);
+  animation: cw-open 0.35s var(--p-ease) both;
+}
+/* the tail, pointing at its head: a triangle in the outline's colour, and a smaller one in the bubble's inside it */
+.cg-card::before,
+.cg-card::after {
+  content: "";
+  position: absolute;
+  width: 0;
+  height: 0;
+  border-style: solid;
+  border-color: transparent;
+}
+.is-dock .cg-card::before,
+.is-dock .cg-card::after {
+  display: none;
+}
+.is-above .cg-card::before {
+  bottom: -16px;
+  left: calc(var(--tail, 50%) - 12px);
+  border-width: 16px 12px 0;
+  border-top-color: var(--p-outline);
+}
+.is-above .cg-card::after {
+  bottom: -11px;
+  left: calc(var(--tail, 50%) - 9px);
+  border-width: 12px 9px 0;
+  border-top-color: var(--p-panel);
+}
+.is-right .cg-card::before {
+  top: calc(var(--tail, 40px) - 11px);
+  left: -16px;
+  border-width: 11px 16px 11px 0;
+  border-right-color: var(--p-outline);
+}
+.is-right .cg-card::after {
+  top: calc(var(--tail, 40px) - 8px);
+  left: -11px;
+  border-width: 8px 12px 8px 0;
+  border-right-color: var(--p-panel);
+}
+.is-left .cg-card::before {
+  top: calc(var(--tail, 40px) - 11px);
+  right: -16px;
+  border-width: 11px 0 11px 16px;
+  border-left-color: var(--p-outline);
+}
+.is-left .cg-card::after {
+  top: calc(var(--tail, 40px) - 8px);
+  right: -11px;
+  border-width: 8px 0 8px 12px;
+  border-left-color: var(--p-panel);
+}
+.cg header {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 8px 0 16px;
+}
+.cg header b {
+  color: var(--p-ink);
+  font: 700 0.88rem/1 var(--font-display), sans-serif;
+  letter-spacing: 0.03em;
+}
+.cg-status {
+  flex: 1;
+  margin-left: 6px;
+  color: var(--p-ink-3);
+  font: 400 0.72rem/1 var(--font-gauge), monospace;
+}
+.cg-face {
+  width: 34px;
+  height: 34px;
+  flex: none;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: var(--p-avatar) var(--p-avatar-face) no-repeat, var(--p-well);
+}
+.cg-says {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 4px 16px 12px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.cg footer {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 0 14px 14px;
+}
+.cg .cw-key {
+  gap: 6px;
+  padding: 7px 12px;
+}
+
+/* ---------- what they say, as Markdown ---------- */
+.ac-md > * {
+  margin: 0;
+}
+.ac-md > * + * {
+  margin-top: 0.6em;
+}
+.ac-md strong,
+.ac-md em,
+.ac-md .md-h {
+  color: var(--p-ink);
+}
+.ac-md strong,
+.ac-md .md-h {
+  font-weight: 650;
+}
+.ac-md ul,
+.ac-md ol {
+  padding: 0;
+}
+.ac-md li + li {
+  margin-top: 0.4em;
+}
+.ac-md ul {
+  list-style: none;
+}
+.ac-md ul li {
+  position: relative;
+  padding-left: 18px;
+}
+.ac-md ul li::before {
+  content: "";
+  position: absolute;
+  top: 0.62em;
+  left: 2px;
+  width: 6px;
+  height: 6px;
+  border-radius: 2px;
+  background: var(--p-accent-text);
+  transform: rotate(45deg);
+}
+.ac-md ol {
+  padding-left: 1.3em;
+  list-style: decimal;
+}
+.ac-md ol li::marker {
+  color: var(--p-accent-text);
+  font: 600 0.8rem var(--font-gauge), monospace;
+}
+.ac-md code {
+  padding: 0.1em 0.35em;
+  border-radius: 5px;
+  background: rgb(var(--p-line-rgb) / 0.1);
+  color: var(--p-accent-text);
+  font: 400 0.85em var(--font-gauge), monospace;
+}
+.ac-md pre {
+  padding: 10px 12px;
+  overflow-x: auto;
+  border: 1px solid var(--p-hair);
+  border-radius: 10px;
+  background: var(--p-well);
+}
+.ac-md pre code {
+  padding: 0;
+  background: none;
+  color: var(--p-ink-2);
+}
+.ac-md a {
+  color: var(--p-accent-text);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.ac-caret {
+  display: inline-block;
+  width: 0.45em;
+  height: 1.05em;
+  margin-left: 2px;
+  border-radius: 1px;
+  background: var(--p-accent-text);
+  vertical-align: -0.18em;
+  animation: ac-blink 0.9s steps(1) infinite;
+}
+@keyframes ac-blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cw *,
+  .cg *,
+  .cw *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+@media print {
+  .cw,
+  .cg {
+    display: none;
+  }
+}

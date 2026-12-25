@@ -1,6 +1,7 @@
 import * as THREE from "three"
 import { createFigure, HEIGHT, WIDTH } from "./figure"
 import { createTrail, roadAt, roadPoint, roadThrough, type Road } from "./trail"
+import { cornerOf, drawingTop, sideOf, underNav } from "./bubble"
 import { avatarAt, lookTarget, tour } from "./bus"
 
 // My avatar at large on the page. One see-through canvas is fixed over everything, and the figure is
@@ -19,6 +20,9 @@ import { avatarAt, lookTarget, tour } from "./bus"
 //
 // The page marks its two places with data-avatar="hero" | "closing". On a window with no margin to walk
 // in, there is no path: it stands in the hero, and is waiting in the contact card at the end.
+//
+// While the window of its crew is open (components/site/crew) it is in there: it leaps in, to the place marked
+// data-avatar="crew", and out again when that closes.
 
 export type WalkerOptions = {
   canvas: HTMLCanvasElement
@@ -27,7 +31,7 @@ export type WalkerOptions = {
   dark: boolean
   /** it is dressed for Christmas */
   christmas?: boolean
-  /** what it says over its head when it stops in the hero; the page opens the chat when it is clicked */
+  /** what it says over its head when it stops in the hero; the page opens the crew's window when it is clicked */
   hint?: HTMLElement | null
 }
 export type Walker = { setDark(dark: boolean): void; dispose(): void }
@@ -35,6 +39,7 @@ export type Walker = { setDark(dark: boolean): void; dispose(): void }
 const TILT = 0.2 // it is seen a little from above
 const STRIDE = 1.25 // the ground one stride covers, in its own units
 const WAVE = 2.2 // seconds a wave lasts
+const LEAP = 0.62 // seconds a leap lasts
 const clamp = (x: number, a: number, b: number) => (x < a ? a : x > b ? b : x)
 const clamp01 = (x: number) => clamp(x, 0, 1)
 const mix = (a: number, b: number, t: number) => a + (b - a) * t
@@ -216,7 +221,10 @@ export function createWalker(o: WalkerOptions): Walker | null {
   const pointer = { x: 0, y: 0, active: false }
   let hintOn = false
   let over = false
-  // ---- in conversation (the chat, tour-chat.tsx, through the bus): how far into each gesture it is ----
+  // ---- a leap: where from, and how far into it (0..1); and when it last landed ----
+  let leap: { x: number; y: number; size: number; t: number } | null = null
+  let landedAt = -100
+  // ---- in conversation (the crew's window and guide, through the bus): how far into each gesture it is ----
   const cv = { think: 0, talk: 0, shrug: 0, ear: 0, brow: 0, tilt: 0, point: 0 }
   let mouth = 0
   let pointLift = 0
@@ -226,8 +234,8 @@ export function createWalker(o: WalkerOptions): Walker | null {
   // ---- the places it goes off its path to look at something ----
   // Each is worked out once for a layout and kept, in page coordinates, so it never shifts under it while
   // it stands there (a lit part of a drawing lifts a little, and must not move it).
-  // a "guide" spot is where the chat has asked it to take the reader; aim is what it points at there
-  type Spot = { x: number; y: number; size: number; kind: "hero" | "diagram" | "guide"; aim?: { x: number; y: number } }
+  // a "guide" spot is where it was asked to take the reader; aim is what it points at there
+  type Spot = { x: number; y: number; size: number; kind: "hero" | "diagram" | "guide" | "crew"; aim?: { x: number; y: number } }
   const wide = () => width >= 1000 && !o.still
   let heroKey = ""
   let heroSpot: Spot | null = null
@@ -268,8 +276,11 @@ export function createWalker(o: WalkerOptions): Walker | null {
     return diagramIn ? diagramSpot : null
   }
 
-  /** The open floor of a drawing closest to its parts, where it can stand among them without standing on one. */
-  function floorBeside(svg: Element, r: DOMRect, scrollY: number): Spot | null {
+  /**
+   * The open floor of a drawing closest to its parts, where it can stand among them without standing on one. If it
+   * is going to `talk` there, its bubble should not hide them either.
+   */
+  function floorBeside(svg: Element, r: DOMRect, scrollY: number, talk = false): Spot | null {
     {
       const s = Math.min((r.height * 0.3) / HEIGHT, sizes.hero)
       // what it must not stand on: each part's top (less the empty corners a chip seen at an angle leaves),
@@ -280,6 +291,10 @@ export function createWalker(o: WalkerOptions): Walker | null {
         return { l: b.left + ix, r: b.right - ix, t: b.top + iy - 12, b: b.bottom - iy }
       })
       const half = WIDTH * s * 0.5, tall = HEIGHT * s
+      // (what is beside the drawing, which a bubble at its side could hide, and where the guide will have brought it all)
+      const words = talk ? Array.from(svg.closest(".p-section")?.querySelectorAll(".p-tab, .p-work-copy > *") ?? []).map((el) => el.getBoundingClientRect()) : []
+      const nav = talk ? underNav() : 0
+      const up = drawingTop(r.height, height) - r.top
       let best: { x: number; g: number; score: number } | null = null
       for (let x = r.left + half + 8; x <= r.right - half - 8; x += 14) {
         for (let g = r.top + tall + 8; g <= r.bottom - 8; g += 14) {
@@ -292,7 +307,15 @@ export function createWalker(o: WalkerOptions): Walker | null {
             if (gap === 0) break
           }
           if (!parts.length || gap < 6) continue
-          const score = gap + (r.right - x) * 0.04 + Math.abs(g - (r.top + r.height * 0.62)) * 0.03
+          let score = gap + (r.right - x) * 0.04 + Math.abs(g - (r.top + r.height * 0.62)) * 0.03
+          if (talk) {
+            const a = { x, top: g - figure.top * s + up, feet: g + up, half }
+            const { side, width: w } = sideOf(a, width, height, nav)
+            const c = cornerOf(a, side, w, 180, width, height, nav)
+            const over = (l: number, t: number, rt: number, b: number) => Math.max(0, Math.min(rt, c.x + w) - Math.max(l, c.x)) * Math.max(0, Math.min(b + up, c.y + 180) - Math.max(t + up, c.y))
+            for (const p of parts) score += over(p.l, p.t, p.r, p.b) / 18
+            for (const p of words) score += over(p.left, p.top, p.right, p.bottom) / 18
+          }
           if (!best || score < best.score) best = { x, g, score }
         }
       }
@@ -301,7 +324,7 @@ export function createWalker(o: WalkerOptions): Walker | null {
   }
 
   /**
-   * Where the chat asked it to take the reader: beside an architecture drawing, among its parts; or beside a
+   * Where it was asked to take the reader: beside an architecture drawing, among its parts; or beside a
    * section's heading, at the end of its words, pointing back at them. Worked out once for a layout, like the others.
    */
   let guideKey = ""
@@ -312,12 +335,12 @@ export function createWalker(o: WalkerOptions): Walker | null {
     if (!g || !el) return null
     const r = el.getBoundingClientRect()
     if (r.width < 4 || r.height < 4) return null
-    const key = [g.kind, width, height, Math.round(r.left), Math.round(r.top + scrollY), Math.round(r.width), Math.round(r.height)].join(",")
+    const key = [el.getAttribute("aria-label"), g.kind, width, height, Math.round(r.left), Math.round(r.top + scrollY), Math.round(r.width), Math.round(r.height)].join(",")
     if (key === guideKey) return guideSpot
     guideKey = key
     guideSpot = null
     if (g.kind === "diagram") {
-      const at = floorBeside(el, r, scrollY)
+      const at = floorBeside(el, r, scrollY, true)
       if (at) guideSpot = { ...at, kind: "guide", aim: { x: r.left + r.width / 2, y: r.top + r.height * 0.45 + scrollY } }
       return guideSpot
     }
@@ -336,6 +359,17 @@ export function createWalker(o: WalkerOptions): Walker | null {
     const aim = { x: x > words.right ? words.right - Math.min(40, words.width / 3) : words.left + Math.min(40, words.width / 3), y: words.top + words.height / 2 + scrollY }
     guideSpot = { x, y: words.bottom + scrollY + 2, size: s, kind: "guide", aim }
     return guideSpot
+  }
+
+  /** Its place in the crew's window, while that is open: on the lower edge of it, and as tall as it is. */
+  const crewSpot: Spot = { x: 0, y: 0, size: 0, kind: "crew" }
+  const crewWanted = (scrollY: number): Spot | null => {
+    const r = tour.open ? document.querySelector('[data-avatar="crew"]')?.getBoundingClientRect() : null
+    if (!r || r.height < 4) return null
+    crewSpot.x = r.left + r.width / 2
+    crewSpot.y = r.bottom + scrollY
+    crewSpot.size = r.height / figure.top
+    return crewSpot
   }
 
   const draw = (dt: number) => {
@@ -371,10 +405,19 @@ export function createWalker(o: WalkerOptions): Walker | null {
     }
 
     // -- a place to go and look at something: an architecture drawing that fills the window, or the hero's stacks --
-    // in conversation it goes where the chat takes it, and otherwise does not wander off to the drawings
-    const want = guideWanted(scrollY) ?? (wide() ? (tour.open ? heroWanted(scrollY) : diagramWanted(scrollY) ?? heroWanted(scrollY)) : null)
+    // in conversation it goes where that takes it, and otherwise does not wander off to the drawings
+    const want = crewWanted(scrollY) ?? guideWanted(scrollY) ?? (wide() ? (tour.open ? heroWanted(scrollY) : diagramWanted(scrollY) ?? heroWanted(scrollY)) : null)
     // down on one knee, it gets up before it goes anywhere else
-    if (want !== visiting && !(visiting && kneel > 0.12)) visiting = want
+    if (want !== visiting && !(visiting && kneel > 0.12)) {
+      const inside = visiting?.kind === "crew"
+      visiting = want
+      if (visiting?.kind === "guide") leap = null
+      else if (placed && !o.still && (visiting?.kind === "crew" || inside)) {
+        leap = { x: pos.x, y: pos.y, size, t: 0 }
+        // from somewhere off the window, it drops in from the top of it
+        if (visiting && (pos.y < scrollY || pos.y - size * figure.top > scrollY + height)) leap = { x: visiting.x, y: scrollY - 10, size: visiting.size, t: 0 }
+      }
+    }
     if (visiting) {
       tx = visiting.x
       ty = visiting.y
@@ -399,7 +442,14 @@ export function createWalker(o: WalkerOptions): Walker | null {
         attached = !visiting
       }
     }
-    if (attached) {
+    if (leap) {
+      leap.t = Math.min(1, leap.t + dt / LEAP)
+      const k = ease(leap.t)
+      const rise = Math.min(170, 50 + Math.hypot(tx - leap.x, ty - leap.y) * 0.16)
+      pos.x = mix(leap.x, tx, k)
+      pos.y = mix(leap.y, ty, k) - Math.sin(leap.t * Math.PI) * rise
+    } else if (attached || (visiting?.kind === "crew" && !o.still && placed && Math.hypot(tx - pos.x, ty - pos.y) < height * 0.5)) {
+      // (in the crew's window it moves with the window)
       pos.x = tx
       pos.y = ty
     } else {
@@ -433,7 +483,13 @@ export function createWalker(o: WalkerOptions): Walker | null {
       }
       if (!visiting && Math.hypot(tx - pos.x, ty - pos.y) < 1.5) attached = true
     }
-    size = o.still ? tsize : damp(size, tsize, 8, dt)
+    size = o.still ? tsize : leap ? mix(leap.size, tsize, ease(leap.t)) : damp(size, tsize, 8, dt)
+    const inAir = !!leap
+    if (leap && leap.t >= 1) {
+      leap = null
+      landedAt = wall
+      attached = !visiting
+    }
     const arrived = Math.hypot(tx - pos.x, ty - pos.y) < 2
 
     // -- how it moves: from what it actually did this frame --
@@ -447,7 +503,9 @@ export function createWalker(o: WalkerOptions): Walker | null {
     const going = speedNow > Math.max(size, 1) * 0.35
     rested = going ? 0 : rested + dt
     walk = damp(walk, o.still ? 0 : clamp(speedNow / (Math.max(size, 1) * 2), 0, 1), 10, dt)
-    phase = (phase + moved / (STRIDE * Math.max(size, 1))) % 1
+    // (in the air its legs stay apart, as they were in the stride that it took off with)
+    phase = inAir ? 0.12 : (phase + moved / (STRIDE * Math.max(size, 1))) % 1
+    shadow.visible = !inAir
 
     // -- which way it faces: the way it is going; standing, to what it is looking at --
     const sx = pos.x, sg = pos.y - scrollY // where it stands on the window
@@ -488,27 +546,27 @@ export function createWalker(o: WalkerOptions): Walker | null {
       if (!o.still) waveAt = wall + 0.15
     }
     if (!atEnd) closed = false
-    // the chat opening waves it hello
+    // the crew's window opening waves it hello, once it is in it
     if (tour.open && tour.waveAt !== waveAsked) {
       waveAsked = tour.waveAt
-      if (!o.still) waveAt = wall + 0.1
+      if (!o.still) waveAt = wall + 0.1 + LEAP
     }
     const ws = wall - waveAt
     const wave = ws > 0 && ws < WAVE ? Math.min(1, ws / 0.3, (WAVE - ws) / 0.35) : 0
 
     // -- where it looks: at what it was brought to see, else at the pointer; and it blinks --
     const headY = sg - size * HEIGHT * (0.8 - 0.14 * kneel)
-    // (in conversation the chat decides where it looks, not the drawing's light)
+    // (in conversation that decides where it looks, not the drawing's light)
     if (watching && seen && !(tour.open && !going)) {
       const dx = clamp((seen.x - sx) / (width * 0.3), -1, 1)
       const dy = clamp((seen.y - headY) / (height * 0.45), -1, 1)
       lookYaw = damp(lookYaw, dx * 0.5, 5, dt)
       lookPitch = damp(lookPitch, dy * 0.32, 5, dt)
     } else if (tour.open && !going) {
-      // in conversation: up at its thoughts, down at the box at its feet, at you as it talks, at what it shows
+      // in conversation: up at its thoughts, at the question as it is typed, at you as it talks, at what it shows
       let ly = 0, lp = 0.04
       if (mood === "thinking") (ly = 0.4), (lp = -0.26)
-      else if (mood === "listening") (ly = 0.05), (lp = 0.34)
+      else if (mood === "listening") (ly = width >= 940 ? 0.45 : 0.05), (lp = 0.3)
       else if (mood === "recording") (ly = -0.1), (lp = 0.06)
       else if (aim && (mood !== "talking" || wall % 3.4 < 1.5)) {
         // it looks at what it points at, and while it explains, glances back at you between times
@@ -552,6 +610,7 @@ export function createWalker(o: WalkerOptions): Walker | null {
     const fromSyllable = tour.open && fall >= 0 && fall < 0.14 ? tour.syll * (1 - fall / 0.14) : 0
     const fromVoice = tour.open && tour.speaking ? clamp(0.35 + 0.35 * Math.sin(wall * 17) + 0.25 * Math.sin(wall * 9.3 + 1), 0, 1) : 0
     mouth = o.still ? 0 : damp(mouth, Math.max(fromSyllable, fromVoice), 28, dt)
+    const landed = (wall - landedAt) / 0.3 // it gives at the knees as it lands
     const ns = (now - tour.nodAt) / 1000
     const nod = tour.open && ns > 0 && ns < 0.42 ? Math.sin((ns / 0.42) * Math.PI) * 0.16 : 0
     const still = 1 - walk // it does not talk with its hands while it walks
@@ -567,7 +626,7 @@ export function createWalker(o: WalkerOptions): Walker | null {
       lookPitch: lookPitch + nod,
       wave,
       blink,
-      kneel,
+      kneel: landed > 0 && landed < 1 ? Math.max(kneel, Math.sin(landed * Math.PI) * 0.24) : kneel,
       mouth,
       think: cv.think * still,
       talk: cv.talk * still * (1 - wave),
@@ -594,7 +653,7 @@ export function createWalker(o: WalkerOptions): Walker | null {
       stage.visible = visible
       renderer.render(scene, camera)
     }
-    // where it is, for the chat to hang its speech bubble on
+    // where it is, for the guide to hang its speech bubble on
     avatarAt.live = true
     avatarAt.shown = visible && sg > 0 && sg - size * figure.top < height
     avatarAt.x = sx
@@ -653,7 +712,7 @@ export function createWalker(o: WalkerOptions): Walker | null {
     }
   }
   const onLeave = () => (pointer.active = false)
-  // clicked, it waves, and opens the chat (components/site/tour-chat.tsx): it is the chat
+  // clicked, it waves, and opens the window of its crew (components/site/crew)
   const onClick = (e: MouseEvent) => {
     if ((e.target as Element | null)?.closest?.("a, button, input, textarea, select, label, [role=button], [role=tab]")) return
     if (!onFigure(e.clientX, e.clientY)) return
@@ -669,13 +728,14 @@ export function createWalker(o: WalkerOptions): Walker | null {
   layout()
   window.addEventListener("resize", onResize)
   document.addEventListener("visibilitychange", onVisibility)
+  window.addEventListener("pointermove", onPointer, { passive: true })
+  window.addEventListener("click", onClick)
   if (o.still) {
     window.addEventListener("scroll", redraw, { passive: true })
+    window.addEventListener("avatar:pose", redraw)
     redraw()
   } else {
-    window.addEventListener("pointermove", onPointer, { passive: true })
     document.documentElement.addEventListener("pointerleave", onLeave)
-    window.addEventListener("click", onClick)
     renderer.compile(scene, camera)
     start()
   }
@@ -693,6 +753,7 @@ export function createWalker(o: WalkerOptions): Walker | null {
       window.removeEventListener("resize", onResize)
       document.removeEventListener("visibilitychange", onVisibility)
       window.removeEventListener("scroll", redraw)
+      window.removeEventListener("avatar:pose", redraw)
       window.removeEventListener("pointermove", onPointer)
       document.documentElement.removeEventListener("pointerleave", onLeave)
       window.removeEventListener("click", onClick)

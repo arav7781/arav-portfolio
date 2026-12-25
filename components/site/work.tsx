@@ -34,7 +34,7 @@ export default function Work() {
     tabs.current[next]?.focus()
   }
 
-  // the chat's avatar, if it is showing the reader round, follows to the project they pick (components/site/tour-chat.tsx)
+  // my avatar, if it is showing the reader round, follows to the project they pick (components/site/crew/guide.tsx)
   useEffect(() => {
     window.dispatchEvent(new CustomEvent("work:pick", { detail: pick }))
   }, [pick])

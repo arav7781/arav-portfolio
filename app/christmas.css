@@ -34,6 +34,8 @@
   --p-bar-edge: #c5d6e3;
   --p-bar-cast: rgb(16 32 46 / 0.24);
   --p-scroll: #a9bfd0;
+  --p-outline: #10202e;
+  --p-outline-cast: rgb(16 32 46 / 0.9);
 
   --background: 206 47% 93%;
   --foreground: 208 48% 12%;
@@ -91,6 +93,8 @@
   --p-bar-edge: #060c15;
   --p-bar-cast: rgb(0 0 0 / 0.55);
   --p-scroll: #33475e;
+  --p-outline: #bcd3ec;
+  --p-outline-cast: rgb(188 211 236 / 0.28);
 
   --background: 216 47% 10%;
   --foreground: 210 50% 95%;

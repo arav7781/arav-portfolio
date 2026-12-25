@@ -44,7 +44,7 @@ export type Pose = {
   blink: number
   /** 0..1, down on one knee: its left foot planted in front, its right knee on the ground */
   kneel?: number
-  // ---- in conversation (the chat acts through the avatar on the page: walker.ts, tour-chat.tsx) ----
+  // ---- in conversation (the crew's window acts through the avatar: walker.ts, components/site/crew) ----
   /** 0..1, the mouth open, as it talks */
   mouth?: number
   /** 0..1, its right hand to its chin and the other folded under it: thinking */

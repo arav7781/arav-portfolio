@@ -9,6 +9,7 @@ import { BookOpenText, BriefcaseBusiness, Boxes, FileText, Menu, Moon, Network, 
 import SnowCap from "@/components/snow/snow-cap"
 import SnowToggle from "@/components/snow/snow-toggle"
 import { links, nav } from "@/content/site"
+import AskButton from "./crew/ask-button"
 
 /** The icon on each item of the menu. */
 const ICONS: Record<string, LucideIcon> = { work: Boxes, experience: BriefcaseBusiness, research: BookOpenText, skills: Wrench, graph: Network }
@@ -68,6 +69,7 @@ export default function Nav() {
         </nav>
 
         <div className="p-nav-end">
+          <AskButton />
           <SnowToggle />
           <ThemeToggle />
           <a className="p-btn p-btn-primary p-btn-sm p-nav-cta" href={links.resume} target="_blank" rel="noreferrer">

@@ -3,9 +3,10 @@ import type { Metadata } from "next"
 import { Bricolage_Grotesque, Geist_Mono, Instrument_Sans } from "next/font/google"
 import "./globals.css"
 import "./site.css"
+import "./crew.css"
 import "./christmas.css"
 import { ThemeProvider } from "@/components/theme-provider"
-import TourChat from "@/components/site/tour-chat"
+import CrewLayer from "@/components/site/crew/crew-layer"
 import Snow from "@/components/snow/snow"
 import { AppProvider } from "@/components/providers"
 import { season } from "@/content/site"
@@ -30,14 +31,14 @@ export default function RootLayout({
   children: React.ReactNode
 }>) {
   return (
-    <html lang="en" data-season={season ?? undefined} suppressHydrationWarning>
+    <html lang="en" data-season={season ?? undefined} data-scroll-behavior="smooth" suppressHydrationWarning>
       <body className={`${display.variable} ${body.variable} ${gauge.variable}`}>
         {/* Light is the default. The toggle in the menu switches to dark, and the choice is remembered. */}
         <ThemeProvider attribute="class" defaultTheme="light" enableSystem={false} disableTransitionOnChange>
           <AppProvider>
             <Snow />
             {children}
-            <TourChat />
+            <CrewLayer />
           </AppProvider>
         </ThemeProvider>
       </body>
