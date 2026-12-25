@@ -36,6 +36,28 @@ export const avatarAt = {
   half: 0,
 }
 
+// ---- the snow globe in the hero ----
+// Written by the globe (components/hero/globe.ts) as it is laid out and every frame that it moves, and read by the
+// walker, so that my avatar walks in through the glass, stands in it, and is carried along when it is picked up.
+// All of it is on the page (the scroll is in it), in pixels.
+
+export const globe = {
+  /** it is on this page, and laid out */
+  live: false,
+  /** the middle of the glass, and its radius, when nobody is holding it */
+  x: 0,
+  y: 0,
+  r: 0,
+  /** where my avatar's feet belong in it, when nobody is holding it */
+  seat: { x: 0, y: 0 },
+  /** how big my avatar is in there: the pixels to one of the figure's units (it stands figure.top of them tall) */
+  size: 0,
+  /** where that place is at this moment, and how far the globe is tipped (radians, clockwise) */
+  now: { x: 0, y: 0, tilt: 0 },
+  /** how hard it is being shaken: 0 at rest, 1 as hard as it goes */
+  shake: 0,
+}
+
 // ---- the conversation ----
 // Written by the crew's window and guide (components/site/crew) and acted out by the avatar (walker.ts): how it
 // should look, its mouth, and where it should take the reader. With motion reduced it is drawn only when something

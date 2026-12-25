@@ -63,6 +63,8 @@ export type Pose = {
   point?: number
   /** radians, how far above (+) or below (-) the shoulder the thing pointed at is */
   pointLift?: number
+  /** 0..1, thrown off balance: its arms go out and wheel */
+  whoa?: number
 }
 
 /** What the figure's parts are made with, for the clothes that are made elsewhere (christmas.ts). */
@@ -435,6 +437,13 @@ export function createFigure({ christmas = false }: { christmas?: boolean } = {}
         toward(arm.elbow.rotation, w, -0.2, 0, arm.side * 0.1)
       }
     }
+    const whoa = p.whoa ?? 0
+    if (whoa > 0)
+      arms.forEach(({ shoulder, elbow, side }, i) => {
+        const s = p.t * 12 + i * 2.2
+        toward(shoulder.rotation, whoa, 0.4 * Math.sin(s), 0, side * (1.4 + 0.38 * Math.sin(s + 1.5)))
+        toward(elbow.rotation, whoa, -0.3, 0, side * 0.15)
+      })
     // the shoulders come up in a shrug
     arms.forEach(({ shoulder }) => (shoulder.position.y = 0.86 + 0.07 * shrug))
     head.rotation.z += (p.tilt ?? 0) + 0.14 * shrug + 0.1 * think - 0.12 * ear
