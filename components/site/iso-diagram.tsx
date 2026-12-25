@@ -6,6 +6,7 @@ import type { Diagram, DiagramNode, LineKey, NodeKind } from "@/content/site"
 import { at, onTop, onTopAcross, type Pt } from "./iso"
 import { hasIcon, TechIcon } from "./tech-icon"
 import { lookAt } from "@/components/avatar/bus"
+import { SnowOnPart, SnowRoundPart } from "@/components/snow/iso-snow"
 
 // A system drawn in space, on a dark stage: its parts are thin rounded chips lying on a grid, the wires
 // between them are hairlines on the floor, and a streak of light runs along the wires in the order the
@@ -290,7 +291,7 @@ export default function IsoDiagram({ diagram, line, name }: { diagram: Diagram; 
 
           {/* the system's name, lying on the floor in front of it (no outline round it) */}
           {name ? (
-            <g transform={onTop(zone.x + 30, zone.y + zone.b - 22, 0)}>
+            <g transform={onTop(zone.x + 30, zone.y + zone.b + 32, 0)}>
               <text className="iso-zone-name" x={0} y={0}>
                 {name.toUpperCase()} ↗
               </text>
@@ -311,9 +312,10 @@ export default function IsoDiagram({ diagram, line, name }: { diagram: Diagram; 
           </g>
 
           {/* the parts */}
-          {nodes.map((n) => {
+          {nodes.map((n, i) => {
             const kind = n.kind ?? "plain"
             const across = kind === "bus"
+            const top = kind === "store" ? 32 : 8 + n.h // where the top of the chip is
             const icon = hasIcon(n.icon) ? n.icon : undefined
             const ICON = 36 // the logo on a chip, and the room it takes before the name
             const room = (across ? n.b : n.a) - 36 - (icon ? ICON + 12 : 0)
@@ -324,7 +326,7 @@ export default function IsoDiagram({ diagram, line, name }: { diagram: Diagram; 
               <g
                 key={n.id}
                 data-id={n.id}
-                className={`iso-node is-${kind} ${lit ? "is-on" : ""}`}
+                className={`iso-node is-${kind} ${lit ? "is-on" : ""} ${held === n.id ? "is-held" : ""}`}
                 tabIndex={0}
                 role="img"
                 aria-label={`${n.label}${n.sub ? `, ${n.sub}` : ""}: ${n.note}`}
@@ -333,9 +335,10 @@ export default function IsoDiagram({ diagram, line, name }: { diagram: Diagram; 
                 onFocus={() => setHeld(n.id)}
                 onBlur={() => setHeld(null)}
               >
+                {kind === "source" ? null : <SnowRoundPart x={n.x} y={n.y} z={0} a={n.a} b={n.b} seed={i * 7 + 3} />}
                 {/* what it is made with: a pill on the floor in front of it */}
                 {n.sub && !across ? (
-                  <g transform={onTop(n.x - 6, n.y + n.b + 18, 0)}>
+                  <g transform={onTop(n.x - 6, n.y + n.b + 9, 0)}>
                     <rect className="iso-pill" width={pillW} height={34} rx={17} />
                     <text className="iso-pill-text" x={17} y={23}>
                       {n.sub}
@@ -365,6 +368,7 @@ export default function IsoDiagram({ diagram, line, name }: { diagram: Diagram; 
                       <Slab className="iso-chip" x={n.x} y={n.y} z={8} a={n.a} b={n.b} h={n.h} />
                     </>
                   )}
+                  {kind === "source" ? null : <SnowOnPart x={n.x} y={n.y} z={top} a={n.a} b={n.b} r={R} long={across} seed={i * 7 + 3} />}
                   {/* its name, on top */}
                   {across ? (
                     <g transform={onTopAcross(n.cx, n.y + n.b - 30, 8 + n.h)}>
@@ -379,7 +383,7 @@ export default function IsoDiagram({ diagram, line, name }: { diagram: Diagram; 
                       ) : null}
                     </g>
                   ) : (
-                    <g transform={onTop(n.x + 18, n.y, kind === "source" ? 0 : kind === "store" ? 32 : 8 + n.h)}>
+                    <g transform={onTop(n.x + 18, n.y, kind === "source" ? 0 : top)}>
                       {icon ? (
                         <TechIcon name={icon} x={0} y={(n.b - ICON) / 2} size={ICON} />
                       ) : kind === "core" ? (
