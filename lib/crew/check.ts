@@ -1,12 +1,16 @@
 // The checker. No model is asked: every figure in a draft, every name in bold and every link must be found in
-// the evidence, which is the records the crew read. A name may also be one the visitor used in the question.
+// the evidence, which is the records the crew read. A name can also be one that the writer was given without a
+// record: it is no invention, but it is not traced either, so it is not counted.
 
 export type Checked = { claims: number; missing: string[] }
 
 /** A figure as it is compared: what it is worth, and what of ("%", "s", "₹" ...; "" for a plain number). */
 type Figure = { text: string; value: number; unit: string }
 
-const LINK = /https?:\/\/[^\s)\]>*]+/gi
+/** A link or an e-mail address, with its https:// or without. (Without, it needs a path: "Node.js/Express" is no link.) */
+const LINK = /https?:\/\/[^\s)\]>*]+|(?:mailto:)?[\w.+-]+@[\w-]+(?:\.[\w-]+)+|(?<![\w.-])(?:[\w-]+\.)+(?:com|org|net|dev|app)\/[^\s)\]>*]+/gi
+/** ... as it is compared, and as a visitor would read it. */
+const address = (link: string) => link.toLowerCase().replace(/^(?:https?:\/\/|mailto:)?(?:www\.)?/, "").replace(/[.,;:!?/]+$/, "")
 const BULLET = /^\s*(?:[-*•+]|\d{1,2}[.)])\s+/
 
 /** The text with its dashes and spaces made plain, and without what is no claim: addresses and list markers. */
@@ -62,35 +66,51 @@ function figuresIn(text: string, pattern: RegExp): Figure[] {
 
 /** Words that head a line or count things: in bold they name nothing, capital letter or not. */
 const COMMON = new Set(
-  ("a an and the of for in on at to with by his he it its is are as or from via yes no also one two three four five six seven eight nine ten eleven " +
-    "twelve first second third key main core notable current recent result results impact outcome role team scope scale stack tech tools skills " +
-    "strengths highlights project projects work experience internship internships research paper papers patent patents published award awards " +
-    "certificates education contact email link links code summary overview focus approach architecture pipeline pipelines platform system systems " +
-    "services backend frontend data cloud agents production personal performance reliability latency testing monitoring languages frameworks").split(" "),
+  ("a an and the of for in on at to with by his he it its is are as or from via yes no not also one two three four five six seven eight nine ten eleven " +
+    "twelve first second third key main core notable current currently previously recent result results impact outcome role team scope scale stack tech " +
+    "tools skills strengths highlights project projects work works experience internship internships research paper papers patent patents published " +
+    "publications award awards achievement achievements hackathons certificates certifications education degree university graduation expected contact " +
+    "email link links code summary overview focus approach architecture pipeline pipelines platform system systems services backend frontend " +
+    "data cloud agents production personal performance reliability latency testing monitoring languages frameworks framework programming full technology " +
+    "technologies engineering machine learning open source feature features purpose problem solution how what why when where does matters process " +
+    "workflow method methodology design leadership responsibilities company location status period duration bottom line short " +
+    "idempotency idempotent fault tolerance failure recovery exactly least once delivery effect event events ordering order durability consistency " +
+    "compensation observability scalability throughput security accuracy cost costs speed efficiency users adoption retrieval indexing ingestion " +
+    "storage orchestration deployment infrastructure messaging database databases dead letter queue queues retry retries apache").split(" "),
 )
 const MONTHS = "january february march april may june july august september october november december".split(" ")
 
-/** A word as names are compared: no case, no accents, no plural, a month by its first three letters. */
+/** A word as names are compared: no case, no accents, no plural, a month by its first three letters, and NextJS as Next.js or Next. */
 function bare(word: string): string {
-  const w = word.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "")
+  const w = word.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/(?<=..)js$/, "").replace(/^center$/, "centre")
   if (MONTHS.includes(w)) return w.slice(0, 3)
   return w.length > 3 ? w.replace(/ies$/, "y").replace(/(ss|sh|ch|x)es$/, "$1").replace(/([^su])s$/, "$1") : w
 }
 const wordsIn = (text: string) => plain(text).replace(/['’]s\b/g, "").match(/[\p{L}\p{N}]+[+#]*/gu) ?? []
 
-/** Every word of a text, and every two or three that stand together, so that "SpringBoot" meets "Spring Boot". */
+/** Every word of a text, and every two or three that stand together, so that "SpringBoot" meets "Spring Boot"; of "Llama3.2" also the "Llama". */
 function known(text: string): Set<string> {
   const all = wordsIn(text)
-  return new Set(all.flatMap((_, i) => [1, 2, 3].map((n) => bare(all.slice(i, i + n).join("")))))
+  const together = all.flatMap((_, i) => [1, 2, 3].map((n) => all.slice(i, i + n).join("")))
+  return new Set([...together, ...all.flatMap((w) => w.match(/^\p{L}{2,}(?=\d)/u) ?? [])].map(bare))
 }
+const joined = (name: string) => bare(wordsIn(name).join(""))
 
-/** A paragraph's sentences, each of which can be taken out whole. */
-const sentences = (line: string) => line.split(/(?<!\b(?:e\.g|i\.e|vs|Dr|etc)\.)(?<=[.!?][)"'*]*)\s+(?=[\p{Lu}\d*"'(₹$])/u)
+/** A paragraph's sentences. A new one opens with a capital letter, and not after a shortened word. */
+const sentences = (line: string) => line.split(/(?<!\b(?:e\.g|i\.e|vs|etc|Mrs?|Ms|Dr|Prof|St|Inc|Ltd|[BM]\.Tech)\.)(?<=[.!?][)"'*]*)\s+(?=[*"'(]*\p{Lu})/u)
+/** Is all that is opened in it closed again: bold, italics and brackets? */
+const closed = (text: string) => ["*", "**"].every((mark) => text.split(mark).length % 2) && text.split("(").length === text.split(")").length
+/** A bullet or a sentence that opens with a name in bold says itself what it is about. */
+const NAMED = /^(?:[-*•+]\s+|\d{1,2}[.)]\s+)?\*\*\p{Lu}/u
+/** A line that announces a list, with no list after it. */
+const ANNOUNCES_NOTHING = /^.*:\**[ \t]*$(?!\s+(?:[-*•+]|\d{1,2}[.)])\s)/gm
 
-export function checker(evidence: string, question: string) {
+/** Beside the evidence, the names that the writer was given: those in the visitor's question, and the titles of what he has done. */
+export function checker(evidence: string, question: string, titles: string[]) {
   const figures = figuresIn(evidence, IN_RECORD)
-  const names = known(`${evidence}\n${question}\nArav Saxena SAITAMA`)
-  const address = (link: string) => link.replace(/[.,;:!?/]+$/, "").toLowerCase()
+  const names = known(`${evidence}\nArav Saxena SAITAMA`)
+  const asked = known(question)
+  const given = new Set(titles.map(joined))
   const links = new Set((evidence.match(LINK) ?? []).map(address))
 
   /** How many figures, names and links there are in a draft, and which of them are in no record. */
@@ -103,25 +123,39 @@ export function checker(evidence: string, question: string) {
     for (const [, phrase] of draft.matchAll(/\*\*([^*\n]+?)\*\*/g)) {
       const name = wordsIn(plain(phrase).replace(IN_DRAFT, " ")).filter((w) => /[\p{Lu}\p{N}]/u.test(w) && !COMMON.has(w.toLowerCase()))
       if (!name.length) continue
-      const traced = name.every((w, i) => [w, w + (name[i + 1] ?? ""), (name[i - 1] ?? "") + w].some((x) => names.has(bare(x))))
+      const among = (...sets: Set<string>[]) =>
+        name.every((w, i) => [w, w + (name[i + 1] ?? ""), (name[i - 1] ?? "") + w].some((x) => sets.some((s) => s.has(bare(x)))))
+      const traced = among(names)
+      if (!traced && (given.has(joined(phrase)) || among(names, asked))) continue
       claims.set(name.map(bare).join(" "), { text: phrase.replace(/[:.,;]+$/, "").trim(), traced })
     }
-    for (const link of draft.match(LINK) ?? []) claims.set(address(link), { text: address(link).replace(/^https?:\/\//, ""), traced: links.has(address(link)) })
+    for (const link of (draft.match(LINK) ?? []).map(address)) claims.set(link, { text: link, traced: links.has(link) })
     const all = [...claims.values()]
     return { claims: all.length, missing: all.filter((c) => !c.traced).map((c) => c.text) }
   }
 
-  /** The draft without the bullets and sentences that carry something in no record; null when that would leave nothing. */
+  /**
+   * The draft without the bullets and sentences that carry something in no record, or null when that leaves nothing
+   * to say. What comes after one of them may lean on it ("It also ..."), and then it has to go too: what is set under
+   * a bullet, and after a sentence all up to the next that opens with a name.
+   */
   function cut(draft: string): string | null {
-    const sound = (text: string) => !check(text).missing.length
+    let stands: RegExp | null = null // what the next one must look like, to stand without the one that went
     const kept = draft.split("\n").flatMap((line) => {
-      if (BULLET.test(line)) return sound(line) ? [line] : []
-      const said = sentences(line).filter(sound).join(" ")
-      return said || !line.trim() ? [said] : []
+      if (!line.trim()) return [""]
+      const parts = BULLET.test(line) ? [line] : sentences(line)
+      const left = parts.filter((part) => {
+        const sound = !check(part).missing.length
+        if (!sound) stands = BULLET.test(line) ? /^\S/ : NAMED
+        else if (stands?.test(part)) stands = null
+        return sound && !stands
+      })
+      const text = left.join(" ")
+      return text && (left.length === parts.length || closed(text)) ? [text] : []
     })
-    const text = kept.join("\n").replace(/\n{3,}/g, "\n\n").trim()
-    // an opening line that only announces a list is nothing on its own
-    return text.split("\n").some((line) => line.trim() && !/:\**$/.test(line.trim())) ? text : null
+    const text = kept.join("\n").replace(ANNOUNCES_NOTHING, "").replace(/\n{3,}/g, "\n\n").trim()
+    // a "Yes." is worth nothing without what it rested on
+    return text && (check(text).claims || !/^(?:yes|no)\b/i.test(text)) ? text : null
   }
 
   return { check, cut }

@@ -47,14 +47,14 @@ const BY_DOMAIN: Record<string, SpecialistId> = { backend: "backend", cloud: "ba
 const LEFT_OUT: Record<string, RegExp> = {
   freight: /50,000\+|JWT-secured/,
   // the page draws LegalRAG on Qdrant, not on a graph, and its patent is published, not filed
-  legalrag: /Neo4j|LangChain|Docker|PostgreSQL|MLflow|LangSmith|Patent filed/,
+  legalrag: /Neo4j|Patent filed/,
   dao: /^Automated/,
   delaylens: /^Raw CSVs|9 tools/,
   // the repository it links to is not there (404 on 25 Dec 2026)
   marketplace: /^Secure|^Domain-driven|arav7781\/backend/,
   // the page gives that repository to another project, the Data analyst agent
   "sql-assistant": /DataAnalystAgent/,
-  "bajaj-ai-cortex": /^Building|^Architected/,
+  "bajaj-ai-cortex": /^Building/,
   "bajaj-payments-kafka": /^Payment and claims/,
   "scaai-intern": /^Built SQL|^Reduced/,
   "cdac-intern": /^Delivered/,
@@ -64,6 +64,14 @@ const LEFT_OUT: Record<string, RegExp> = {
   // the page has moved on to 340+ problems
   "leetcode-solutions": /332/,
 }
+
+/** What to put right in them: he left Bajaj in November 2026, and of one sentence the page has said all but the end. */
+const PUT_RIGHT: [string | RegExp, string][] = [
+  ["designs and runs", "designed and ran"],
+  ["Also works on", "Also worked on"],
+  [/^Architected a journey-isolated.*?(polyglot [^)]*)\).* and (a WebGL [^.]*)/, "It has $1, and $2"],
+]
+const putRight = (text: string) => PUT_RIGHT.reduce((t, [from, to]) => t.replace(from, to), text)
 
 const sentences = (text: string) => text.split(/(?<=[.!?])\s+(?=[A-Z0-9])/).filter(Boolean)
 const lines = (...parts: (string | false | undefined)[]) => parts.filter(Boolean).join("\n")
@@ -77,7 +85,7 @@ function corpus(id: string) {
   const keep = (s: string) => !LEFT_OUT[id]?.test(s)
   return {
     node,
-    said: sentences(`${node?.desc ?? ""} ${node?.meta?.impact ?? ""}`.trim()).filter(keep).join(" "),
+    said: sentences(`${node?.desc ?? ""} ${node?.meta?.impact ?? ""}`.trim()).filter(keep).map(putRight).join(" "),
     stack: (node?.meta?.stack ?? []).filter(keep),
     links: (node?.links ?? []).filter((l) => keep(l.href) && l.href !== links.github), // his profile is not a project's code
   }
@@ -92,14 +100,21 @@ function builtWith(stack: string[], alsoIn: string[] = [], text = "") {
 }
 const linkLine = (to: LinkItem[]) => (to.length ? `Links: ${to.map((l) => `${l.label} ${l.href}`).join(", ")}` : "")
 
-/** A drawing's parts in the order the work flows through them: a part comes once everything that feeds it has (loops aside). */
+/**
+ * A drawing's parts in the order the work flows through them: before a part comes everything that feeds it (loops
+ * aside). The work starts at a source, so a store that nothing in the drawing fills comes where it is first used.
+ */
 function flowOrder({ nodes, edges }: Diagram): DiagramNode[] {
-  const left = [...nodes]
   const order: DiagramNode[] = []
-  while (left.length) {
-    const next = left.findIndex((n) => !edges.some((e) => !e.loop && e.to === n.id && left.some((m) => m.id === e.from)))
-    order.push(...left.splice(Math.max(next, 0), 1))
+  const seen = new Set<DiagramNode>()
+  const add = (part: DiagramNode) => {
+    if (seen.has(part)) return
+    seen.add(part)
+    nodes.filter((n) => edges.some((e) => !e.loop && e.from === n.id && e.to === part.id)).forEach(add)
+    order.push(part)
   }
+  nodes.filter((n) => n.kind === "source" || edges.some((e) => e.to === n.id)).forEach(add)
+  nodes.forEach(add)
   return order
 }
 function architecture(diagram: Diagram) {
@@ -164,8 +179,9 @@ const job = (id: string, org: string, partName = "", label?: string): Draft => {
   const c = corpus(id)
   const at = experience.items.find((e) => e.org.includes(org))
   const part = at?.parts.find((p) => p.name.includes(partName))
+  const when = at ? `${at.role} at ${at.org}, ${at.period}.` : `${c.node?.meta?.role} at ${c.node?.meta?.org}, ${dates(c.node?.meta?.period)}.`
   const text = lines(
-    at ? `${at.role} at ${at.org}, ${at.period}.${at.lead ? ` ${at.lead}` : ""}` : `${c.node?.meta?.role} at ${c.node?.meta?.org}, ${dates(c.node?.meta?.period)}.`,
+    `${when}${at?.lead ? ` ${at.lead}` : ""}`,
     part && `${part.name ? `${part.name}: ` : ""}${part.text}`,
     c.said,
   )
@@ -173,7 +189,7 @@ const job = (id: string, org: string, partName = "", label?: string): Draft => {
     id,
     label: label ?? c.node?.short ?? c.node?.label ?? id,
     kind: "experience",
-    summary: part ? sentences(part.text)[0] : (c.node?.summary ?? ""),
+    summary: `${when} ${part ? sentences(part.text)[0] : (c.node?.summary ?? "")}`,
     text: lines(text, builtWith(part?.stack ?? [], c.stack, text)),
   }
 }
@@ -234,14 +250,15 @@ const achievement = (node: GraphNode): Draft | null => {
   }
 }
 
+// the rest of the profile's summary lists the patterns, which are given in full below
+const kafkaWork = putRight(sentences(KAFKA_PROFILE.summary)[0])
 const kafka: Draft = {
   id: "kafka",
   label: "Kafka and event streaming",
   kind: "kafka",
-  summary: sentences(KAFKA_PROFILE.summary)[0],
-  // the rest of the profile's summary lists the patterns, which are given in full here
+  summary: kafkaWork,
   text: lines(
-    sentences(KAFKA_PROFILE.summary)[0],
+    kafkaWork,
     "Patterns he applies:",
     ...KAFKA_PROFILE.patterns.map((p) => `${p.title}: ${p.detail}`),
     `Tooling: ${KAFKA_PROFILE.tooling.join(", ")}.`,
@@ -268,18 +285,20 @@ function skillGroups(): Draft[] {
 }
 
 const profile = (): Draft => {
+  const who = `${hero.eyebrow.replace(" · ", ", ")}.` // "Backend and AI engineer, Pune, India."
   const email = links.email.replace("mailto:", "")
   const fastest = contact.text.replace(/\bme\b/, "him")
+  const resume = `Résumé: ${links.resume} on this site.`
   return {
     id: "contact",
     label: "Profile and contact",
     kind: "contact",
-    summary: `${fastest.replace(/\.$/, "")}: ${email}. GitHub: ${links.github}, LinkedIn: ${links.linkedin}`,
+    summary: `${who} ${fastest.replace(/\.$/, "")}: ${email}. ${resume} GitHub: ${links.github}, LinkedIn: ${links.linkedin}`,
     text: lines(
-      `Arav Saxena. ${hero.eyebrow.replace(" · ", ", ")}.`,
+      `Arav Saxena. ${who}`,
       NODE_BY_ID.arav?.desc,
       `Email: ${email}. ${fastest}`,
-      `Résumé: ${links.resume} on this site.`,
+      resume,
       `Links: GitHub ${links.github}, LinkedIn ${links.linkedin}, LeetCode ${links.leetcode}`,
     ),
   }
@@ -321,14 +340,19 @@ function holdersOf(d: Draft): SpecialistId[] {
 
 export const RECORDS: CrewRecord[] = drafts.map((d) => ({ ...d, holders: holdersOf(d) }))
 export const recordById = new Map(RECORDS.map((r) => [r.id, r]))
+/** What his projects, his jobs and those he worked for are called, each on its own ("Bajaj", "AI Cortex"). */
+export const NAMES = [
+  ...RECORDS.filter((r) => r.kind === "project" || r.kind === "experience").flatMap((r) => r.label.split(/ [·@] /)),
+  ...experience.items.map((e) => e.org),
+]
 
 // ---------- search ----------
 
 const STOP = new Set(
-  ("a about all also am an and any are arav as at be been build built but by can could did do does done each else for from get give had has have he " +
-    "her him his how i if in into is it its just know like made make many me more most much my not number of on one open or other our out s saxena " +
-    "show so some something tell than that the their them then there these they thing things this those to too up us use used uses using very was we " +
-    "were what when where which who whom whose why will with work works would you your").split(" "),
+  ("a about all also am an and any are arav as at based be been build built but by can could did do does done each else expect expected find for from " +
+    "get give had has have he her him his how i if in into is it its just know like made make many me more most much my not number of on one open or " +
+    "other our out s saxena show so some something tell than that the their them then there these they thing things this those to too up us use used " +
+    "uses using very was we were what when where which who whom whose why will with work worked working works would you your").split(" "),
 )
 /** What a visitor may call a thing, and the words the records have for it. These count for less than the visitor's own words. */
 const ALSO: [RegExp, string][] = [
@@ -340,9 +364,11 @@ const ALSO: [RegExp, string][] = [
   [/\bmcp\b/, "model context protocol"],
   [/\bmodel context protocol\b/, "mcp"],
   [/\binternships?\b/, "intern experience"],
-  [/\b(?:jobs?|employ\w*|compan(?:y|ies)|career|worked)\b/, "experience intern"],
+  // where he has worked, or what on; but "has he worked with Hadoop?" asks about Hadoop
+  [/\b(?:jobs?|employ\w*|compan(?:y|ies)|career|work(?:ed|s|ing)? (?:at|for|as))\b|\bwhere\b.*\bwork|^what (?:has|did|does|is) \w+ work(?:ed|ing)? on\b/, "experience intern"],
   [/\b(?:stud(?:y|ies|ied|ying)|degree|b\.?\s?tech|universit(?:y|ies)|college|school|graduat\w+)\b/, "education"],
-  [/\b(?:hir(?:e|ing)|recruit\w*|open to|availab\w+|reach|phone|e-?mail|in touch|r[ée]sum[ée]|cv|linkedin|github)\b/, "contact"],
+  [/\b(?:hir(?:e|ing)|recruit\w*|open to|availab\w+|reach|phone|e-?mail|in touch|r[ée]sum[ée]|cv|linkedin|github|location|relocat\w+|city)\b/, "contact"],
+  [/\bwhere\b.*\b(?:he|arav)\b.*\b(?:based|located|lives?|living|from)\b/, "contact"],
   [/\bdatabases?\b/, "data postgresql mongodb redis"],
   [/\b(?:publi(?:shed|cations?)|journals?|articles?)\b/, "paper research"],
   [/\b(?:priz\w+|won|wins?|competitions?|podiums?)\b/, "award hackathon"],
@@ -378,10 +404,11 @@ const LISTED: Partial<Record<CrewRecord["kind"], number>> = { skills: 0.75, awar
  */
 export function searchRecords(query: string, { holder, limit = 4 }: { holder?: SpecialistId; limit?: number } = {}): CrewRecord[] {
   const asked = new Map<string, number>()
+  const typed = query.toLowerCase().replace(/\bfinserv health\b/g, "finserv") // a company's name, and nothing medical
   // "experience with Kafka" asks about Kafka and not about his jobs, and a "tech stack" is not "full-stack"
-  const about = query.toLowerCase().replace(/\bexperience\b(?=[^.?!]*\b(?:with|in|of|using)\s+[a-z])|\btech stack\b/g, " ")
+  const about = typed.replace(/\bexperience\b(?=[^.?!]*\b(?:with|in|of|using)\s+[a-z])|\btech stack\b/g, " ")
   for (const w of words(about)) if (!STOP.has(w)) asked.set(stem(w), 1)
-  for (const [said, meant] of ALSO) if (said.test(query.toLowerCase())) for (const t of terms(meant)) if (!asked.has(t)) asked.set(t, 0.6)
+  for (const [said, meant] of ALSO) if (said.test(typed)) for (const t of terms(meant)) if (!asked.has(t)) asked.set(t, 0.6)
   const weighed = [...asked].map(([term, weight]) => ({ term, weight: weight * rarity(term) }))
   const all = weighed.reduce((n, w) => n + w.weight, 0)
   const found = INDEX.filter((d) => !holder || d.record.holders.includes(holder))

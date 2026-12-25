@@ -17,12 +17,16 @@ function read(body: unknown): RunRequest | null {
 }
 
 export async function POST(request: Request) {
+  // A page on another site could have its visitors' browsers ask, each from an address of its own. For JSON a browser
+  // needs this route's leave first (CORS), and it gives none.
+  if (!/^application\/json\b/i.test(request.headers.get("content-type") ?? "")) return Response.json({ error: "Please send JSON." }, { status: 415 })
   const asked = read(await request.json().catch(() => null))
   if (!asked) return Response.json({ error: "Please send a question." }, { status: 400 })
 
   const wait = throttle(request.headers.get("x-forwarded-for")?.split(",")[0].trim().slice(0, 64) || "local")
   if (wait) {
-    const error = `That is a lot of questions in a minute. Please try again in ${wait} second${wait === 1 ? "" : "s"}.`
+    const again = wait > 60 ? "tomorrow" : `in ${wait} second${wait === 1 ? "" : "s"}`
+    const error = `That is a lot of questions in a ${wait > 60 ? "day" : "minute"}. Please try again ${again}.`
     return Response.json({ error }, { status: 429, headers: { "Retry-After": String(wait) } })
   }
 

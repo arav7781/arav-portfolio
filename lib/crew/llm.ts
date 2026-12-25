@@ -79,7 +79,9 @@ export function models(signal: AbortSignal) {
         const why = timer.aborted ? `no answer in ${Math.round(time / 1000)} s` : message.slice(0, 200) // a failed call can quote the visitor at length
         console.warn(`Groq, ${model}: ${why}`)
         if (status === 429) {
-          limitedUntil.set(model, Date.now() + (Number(headers?.["retry-after"]) || 10) * 1000)
+          const wait = (Number(headers?.["retry-after"]) || 10) * 1000
+          // calls made at the same time can be told different times: the longest holds
+          limitedUntil.set(model, Math.max(Date.now() + wait, limitedUntil.get(model) ?? 0))
           throw new NoAnswer(why)
         }
         // a hiccup of the service or of the network: once more, after a breath
@@ -87,14 +89,16 @@ export function models(signal: AbortSignal) {
           await pause(400, undefined, { signal })
           continue
         }
-        if (status !== 400) out.add(model) // a 400 is one bad generation; the next may be fine
+        // a call that Groq will not take, or that the run had no more time for, says nothing of the next one
+        if (![400, 413, 422].includes(status ?? 0) && !(timer.aborted && time < PATIENCE)) out.add(model)
         throw new NoAnswer(why)
       }
-      used.tokens += reply.usage?.total_tokens ?? 0
-      const { message, finish_reason } = reply.choices[0] ?? {}
+      // read with care: something between here and Groq can answer 200 with a page of its own, and that is an empty reply
+      used.tokens += reply?.usage?.total_tokens ?? 0
+      const { message, finish_reason } = reply?.choices?.[0] ?? {}
       if (finish_reason === "length") throw new NoAnswer("its reply ran out of room") // half a sentence is no reply
       const call = message?.tool_calls?.[0] // one a turn: these models do not make several at once
-      return { text: message?.content?.trim() ?? "", call: call && { id: call.id, name: call.function.name, args: call.function.arguments } }
+      return { text: message?.content?.trim() ?? "", call: call?.function?.name ? { id: call.id, name: call.function.name, args: call.function.arguments } : undefined }
     }
   }
 
