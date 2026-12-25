@@ -476,7 +476,8 @@ export function createFigure({ christmas = false }: { christmas?: boolean } = {}
     top: christmas ? HAT_TOP : HEIGHT * 1.04,
     /** dark ink on a light page; on a dark page the outline is mint, so the figure glows a little */
     setDay(day: boolean) {
-      ink.color.set(day ? LASH : 0x5cc49a)
+      // by night its outline is light: mint, or at Christmas the pale blue of snow under the moon
+      ink.color.set(day ? LASH : christmas ? 0xbcd3ec : 0x5cc49a)
     },
     dispose() {
       disposables.forEach((d) => d.dispose())

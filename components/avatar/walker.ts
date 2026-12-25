@@ -127,7 +127,8 @@ export function createWalker(o: WalkerOptions): Walker | null {
   const closeSize = (box: DOMRect) => Math.min((box.height * 0.86) / HEIGHT, (box.width * 0.7) / WIDTH)
 
   // ---- the path ----
-  const trail = o.still ? null : createTrail()
+  // (at Christmas it leaves footprints in the snow)
+  const trail = o.still ? null : createTrail({ prints: o.christmas })
   let road: Road | null = null
   let roadKey = ""
   let plannedAt = -1
@@ -150,7 +151,7 @@ export function createWalker(o: WalkerOptions): Walker | null {
     sizes.margin = Math.min((inset * 0.6) / WIDTH, (height * 0.2) / HEIGHT)
     // with no margin to walk in, there is no path
     if (inset < 64) {
-      if (road) trail.layout({ parts: [], keys: [[0, 0, 0]], total: 0, finale: 0, d: "", marks: [0] }, width, 1)
+      if (road) trail.layout({ parts: [], keys: [[0, 0, 0]], total: 0, finale: 0, d: "", marks: [0] }, width, 1, () => ({ step: 1, size: 1 }))
       road = null
       roadKey = ""
       return
@@ -173,7 +174,16 @@ export function createWalker(o: WalkerOptions): Walker | null {
     if (road && key === roadKey) return
     roadKey = key
     road = roadThrough(corners, { radius: clamp(height * 0.06, 28, 64), view, maxScroll, ride: 0.62 })
-    trail.layout(road, width, Math.min(tallest, Math.ceil(d.y + 24)))
+    trail.layout(road, width, Math.min(tallest, Math.ceil(d.y + 24)), (at) => ({ step: (STRIDE * sizeAt(at)) / 2, size: sizeAt(at) }))
+  }
+  /** How big it is at a distance along its path: it shrinks on the way to the margin, and grows again on the way in to the contact card. */
+  const sizeAt = (at: number) => {
+    if (!road) return sizes.hero
+    const b = road.marks[1] ?? 0
+    const c = road.marks[2] ?? road.total
+    if (at <= b) return Math.exp(mix(Math.log(sizes.hero), Math.log(sizes.margin), ease(clamp01(at / Math.max(1, b)))))
+    if (at >= c) return Math.exp(mix(Math.log(sizes.margin), Math.log(sizes.close), ease(clamp01((at - c) / Math.max(1, road.total - c)))))
+    return sizes.margin
   }
   // the page changes height as fonts and pictures arrive
   const pageWatcher = typeof ResizeObserver !== "undefined" ? new ResizeObserver(() => (roadDue = true)) : null
@@ -348,15 +358,8 @@ export function createWalker(o: WalkerOptions): Walker | null {
       roadPoint(road, along, pt)
       tx = pt.x
       ty = pt.y
-      const b = road.marks[1] ?? 0
-      const c = road.marks[2] ?? road.total
-      tsize =
-        along <= b
-          ? Math.exp(mix(Math.log(sizes.hero), Math.log(sizes.margin), ease(clamp01(along / Math.max(1, b)))))
-          : along >= c
-            ? Math.exp(mix(Math.log(sizes.margin), Math.log(sizes.close), ease(clamp01((along - c) / Math.max(1, road.total - c)))))
-            : sizes.margin
-      trail?.draw(along)
+      tsize = sizeAt(along)
+      trail?.draw(along, placed ? pos.x : Infinity)
     } else if (closeBox && closeBox.top < height * 0.8 && closeBox.bottom > 0) {
       tx = closeBox.left + closeBox.width / 2
       ty = closeBox.bottom - closeBox.height * 0.04 + scrollY
