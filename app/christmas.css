@@ -1,0 +1,283 @@
+/* ==========================================================================================
+   The site at Christmas. Everything the season changes in how it looks is in this file, and all of it hangs
+   on data-season="christmas" on <html> (content/site.ts, season): set that to null and the site is forest
+   and sand again.
+
+   By day a pale winter sky, deep enough for white snow to show against it, with white cards, evergreen and
+   berry; by night the same under a navy sky. The four lines of work keep their places: streams are
+   evergreen, agents berry, research winter blue, data brass.
+   ========================================================================================== */
+
+[data-season="christmas"] {
+  --p-ground: #e6eff6;
+  --p-ground-rgb: 230 239 246;
+  --p-well: #dbe7f0;
+  --p-panel: #ffffff;
+  --p-panel-rgb: 255 255 255;
+  --p-ink: #10202e;
+  --p-ink-rgb: 16 32 46;
+  --p-ink-2: #3a4c5d;
+  --p-ink-3: #566878;
+  --p-accent: #17563f;
+  --p-accent-hi: #10432f;
+  --p-accent-edge: #0a2c1f;
+  --p-accent-text: #17563f;
+  --p-forest: #17563f;
+  --p-terracotta: #b3262e;
+  --p-ocean: #2a5f96;
+  --p-gold: #8f610b;
+  --p-sand: #cfe0ec;
+  --p-cream: #f7fbfe;
+  --p-terracotta-text: #a81f28;
+  --p-shadow: 0 1px 2px rgb(16 32 46 / 0.05), 0 12px 28px -18px rgb(16 32 46 / 0.3);
+  --p-bar-light: rgb(255 255 255 / 0.9);
+  --p-bar-edge: #c5d6e3;
+  --p-bar-cast: rgb(16 32 46 / 0.24);
+  --p-scroll: #a9bfd0;
+
+  --background: 206 47% 93%;
+  --foreground: 208 48% 12%;
+  --card-foreground: 208 48% 12%;
+  --border: 205 30% 85%;
+  --muted-foreground: 208 17% 40%;
+  --bg: #e6eff6;
+  --surface: #ffffff;
+  --ink: #10202e;
+  --muted-custom: #dbe7f0;
+  --muted-foreground-custom: #566878;
+  --hair: #cfdde8;
+  --line: #b9cbd9;
+  --accent: #17563f;
+  --accent-custom: #17563f;
+  --accent-soft: #dcebe5;
+  --accent-line: #4c927a;
+  --primary: 158 58% 21%;
+  --ring: 158 58% 21%;
+  --c-ai: #b3262e;
+  --c-backend: #17563f;
+  --c-frontend: #2a5f96;
+  --c-nlp: #3f7550;
+  --c-cv: #8f610b;
+  --c-data: #7d5a4a;
+  --c-ach: #7a3e5c;
+
+  /* the snow: lit, and in its own shade; what falls, and the soft shadow that shows it against a pale page; what has
+     settled at the foot of the window, near and far */
+  --snow: #ffffff;
+  --snow-shade: #bdd2e2;
+  --snow-flake: #ffffff;
+  --snow-flake-shadow: rgb(70 112 152 / 0.75);
+  --snow-print: #a9c3d8;
+  --snow-bank: #f8fbfe;
+  --snow-bank-far: #d3e2ed;
+}
+[data-season="christmas"].dark {
+  --p-ground: #0e1827;
+  --p-ground-rgb: 14 24 39;
+  --p-well: #122032;
+  --p-panel: #17263a;
+  --p-panel-rgb: 23 38 58;
+  --p-ink: #eaf1f8;
+  --p-ink-rgb: 234 241 248;
+  --p-ink-2: #b8c6d5;
+  --p-ink-3: #8b9db0;
+  --p-accent: #24765a;
+  --p-accent-hi: #2d8a6a;
+  --p-accent-edge: #0b2a20;
+  --p-accent-text: #86d6b0;
+  --p-terracotta-text: #ff9d97;
+  --p-shadow: none;
+  --p-bar-light: rgb(255 255 255 / 0.07);
+  --p-bar-edge: #060c15;
+  --p-bar-cast: rgb(0 0 0 / 0.55);
+  --p-scroll: #33475e;
+
+  --background: 216 47% 10%;
+  --foreground: 210 50% 95%;
+  --card: 214 43% 16%;
+  --card-foreground: 210 50% 95%;
+  --border: 213 33% 22%;
+  --muted-foreground: 211 19% 62%;
+  --bg: #0e1827;
+  --surface: #17263a;
+  --ink: #eaf1f8;
+  --muted-custom: #122032;
+  --muted-foreground-custom: #8b9db0;
+  --hair: #223349;
+  --line: #30455e;
+  --accent: #86d6b0;
+  --accent-custom: #86d6b0;
+  --accent-soft: #133328;
+  --accent-line: #3f9a76;
+  --primary: 151 49% 68%;
+  --ring: 151 49% 68%;
+  --c-ai: #ff9d97;
+  --c-backend: #86d6b0;
+  --c-frontend: #97c4ee;
+  --c-nlp: #a9cf8a;
+  --c-cv: #ecc46a;
+  --c-data: #d4a58c;
+  --c-ach: #d99ab8;
+
+  --snow: #e6eef7;
+  --snow-shade: #8ea6c0;
+  --snow-flake: #eef5fc;
+  --snow-flake-shadow: transparent;
+  --snow-print: #2c425e;
+  --snow-bank: #1d2e44;
+  --snow-bank-far: #162438;
+}
+
+/* ---------- the four lines ---------- */
+[data-season="christmas"],
+[data-season="christmas"] [data-line="streams"] {
+  --p-line: #17563f;
+  --p-line-deep: #0f3b2b;
+  --p-line-rgb: 23 86 63;
+  --p-line-text: #17563f;
+  --p-glow: #4fc494;
+}
+[data-season="christmas"] [data-line="agents"] {
+  --p-line: #b3262e;
+  --p-line-deep: #7e161d;
+  --p-line-rgb: 179 38 46;
+  --p-line-text: #a81f28;
+  --p-glow: #ff7a78;
+}
+[data-season="christmas"] [data-line="research"] {
+  --p-line: #2a5f96;
+  --p-line-deep: #1c426a;
+  --p-line-rgb: 42 95 150;
+  --p-line-text: #25578b;
+  --p-glow: #6db4f2;
+}
+[data-season="christmas"] [data-line="data"] {
+  --p-line: #8f610b;
+  --p-line-deep: #634205;
+  --p-line-rgb: 143 97 11;
+  --p-line-text: #7d5307;
+  --p-glow: #f0bf57;
+}
+[data-season="christmas"].dark,
+[data-season="christmas"].dark [data-line="streams"] {
+  --p-line-text: #86d6b0;
+}
+[data-season="christmas"].dark [data-line="agents"] {
+  --p-line-text: #ff9d97;
+}
+[data-season="christmas"].dark [data-line="research"] {
+  --p-line-text: #97c4ee;
+}
+[data-season="christmas"].dark [data-line="data"] {
+  --p-line-text: #ecc46a;
+}
+
+/* ---------- the drawings ---------- */
+[data-season="christmas"] .iso-diagram {
+  --iso-ink: 16 32 46;
+  --iso-chip-top: #e4eef6;
+  --iso-chip-side: #b9cddd;
+  --iso-chip-under: #d8e5ef;
+  --iso-chip-edge: rgb(16 32 46 / 0.16);
+  --iso-type: #10202e;
+  --iso-type-2: #3a4c5d;
+  --iso-type-3: #6a7d8e;
+}
+[data-season="christmas"].dark .iso-diagram {
+  --iso-ink: 225 236 248;
+  --iso-chip-top: #1d2f46;
+  --iso-chip-side: #0b1420;
+  --iso-chip-under: #152438;
+  --iso-chip-edge: rgb(255 255 255 / 0.17);
+  --iso-type: #eaf1f8;
+  --iso-type-2: #b8c6d5;
+  --iso-type-3: #8496a9;
+}
+
+/* the parts that I wrote are filled with the project's colour, so that the snow on them shows by day too */
+[data-season="christmas"] .iso-node:is(.is-core, .is-bus) .iso-node-lift {
+  --iso-chip-top: var(--p-line);
+  --iso-chip-side: var(--p-line-deep);
+  --iso-chip-under: var(--p-line-deep);
+  --iso-type: #ffffff;
+  --iso-type-2: rgb(255 255 255 / 0.88);
+}
+[data-season="christmas"] .iso-node:is(.is-core, .is-bus) .tech-icon.is-logo {
+  fill: #ffffff;
+}
+[data-season="christmas"] .iso-node:is(.is-core, .is-bus) .tech-icon.is-glyph {
+  color: #ffffff;
+}
+[data-season="christmas"] .iso-node:is(.is-core, .is-bus) .iso-node-dot {
+  fill: #ffffff;
+}
+/* and the snow on them (components/snow/iso-snow.tsx). A part that is pointed at is cleared of it */
+.iso-snow {
+  pointer-events: none;
+  transition: opacity 2.4s ease 0.8s;
+}
+.iso-snow .is-lit {
+  fill: var(--snow);
+}
+.iso-snow .is-shade {
+  fill: var(--snow-shade);
+}
+.iso-snow.is-floor .is-lit {
+  fill: var(--snow-bank);
+}
+.iso-snow.is-floor .is-shade {
+  fill: var(--snow-bank-far);
+}
+.iso-node.is-held .iso-snow:not(.is-floor),
+[data-snow="off"] .iso-snow {
+  opacity: 0;
+  transition: opacity 0.5s ease;
+}
+
+/* ---------- the snow (components/snow) ----------
+   What falls is on one canvas over the page's ground and under everything that is read. */
+.snow-sky {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+[data-season="christmas"] .p-site > main,
+[data-season="christmas"] .p-footer {
+  position: relative;
+  z-index: 1;
+}
+/* my avatar's footprints: pressed into the snow, with a lit edge behind them */
+.p-trail .print {
+  fill: var(--snow-print);
+}
+.p-trail .print-edge {
+  fill: var(--snow);
+}
+.dark .p-trail .print-edge {
+  fill: rgb(188 211 236 / 0.2);
+}
+/* what lies on a thing is a canvas in it, hanging over its top edge */
+.snow-cap {
+  position: absolute;
+  z-index: 1;
+  max-width: none;
+  pointer-events: none;
+}
+[data-season="christmas"] :is(.p-nav-in, .p-card, .p-stat, .p-contact-card) {
+  position: relative;
+}
+.snow-toggle.is-on {
+  color: var(--p-ocean);
+}
+.dark .snow-toggle.is-on {
+  color: #97c4ee;
+}
+@media print {
+  .snow-sky,
+  .snow-cap {
+    display: none;
+  }
+}

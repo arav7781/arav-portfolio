@@ -3,8 +3,10 @@ import type { Metadata } from "next"
 import { Bricolage_Grotesque, Geist_Mono, Instrument_Sans } from "next/font/google"
 import "./globals.css"
 import "./site.css"
+import "./christmas.css"
 import { ThemeProvider } from "@/components/theme-provider"
 import TourChat from "@/components/site/tour-chat"
+import Snow from "@/components/snow/snow"
 import { AppProvider } from "@/components/providers"
 import { season } from "@/content/site"
 
@@ -33,6 +35,7 @@ export default function RootLayout({
         {/* Light is the default. The toggle in the menu switches to dark, and the choice is remembered. */}
         <ThemeProvider attribute="class" defaultTheme="light" enableSystem={false} disableTransitionOnChange>
           <AppProvider>
+            <Snow />
             {children}
             <TourChat />
           </AppProvider>

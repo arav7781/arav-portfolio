@@ -6,6 +6,8 @@ import { usePathname } from "next/navigation"
 import { useTheme } from "next-themes"
 import { useEffect, useState } from "react"
 import { BookOpenText, BriefcaseBusiness, Boxes, FileText, Menu, Moon, Network, Sun, Wrench, X, type LucideIcon } from "lucide-react"
+import SnowCap from "@/components/snow/snow-cap"
+import SnowToggle from "@/components/snow/snow-toggle"
 import { links, nav } from "@/content/site"
 
 /** The icon on each item of the menu. */
@@ -66,6 +68,7 @@ export default function Nav() {
         </nav>
 
         <div className="p-nav-end">
+          <SnowToggle />
           <ThemeToggle />
           <a className="p-btn p-btn-primary p-btn-sm p-nav-cta" href={links.resume} target="_blank" rel="noreferrer">
             Résumé
@@ -74,6 +77,7 @@ export default function Nav() {
             {open ? <X size={20} /> : <Menu size={20} />}
           </button>
         </div>
+        <SnowCap deep={9} seed={2} />
       </div>
 
       {open ? (
