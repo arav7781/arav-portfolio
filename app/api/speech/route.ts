@@ -1,7 +1,7 @@
 import { type NextRequest, NextResponse } from "next/server"
 import Groq from "groq-sdk"
 
-// Created on first use, so a missing GROQ_API_KEY fails a request instead of the build (as in /api/chat)
+// Created on first use, so a missing GROQ_API_KEY fails a request instead of the build (as in /api/crew)
 let groq: Groq | null = null
 const client = () => (groq ??= new Groq({ apiKey: process.env.GROQ_API_KEY }))
 

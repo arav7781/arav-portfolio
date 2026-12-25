@@ -618,7 +618,7 @@ export type KafkaPatternId = "avro" | "keying" | "groups" | "commit" | "idempote
 
 /**
  * Arav's Kafka / event-streaming experience in one place. The home-page Kafka section
- * and the SAITAMA chat context both read from this, so they can't drift apart.
+ * and the records of SAITAMA's crew both read from this, so they can't drift apart.
  */
 export const KAFKA_PROFILE = {
   summary:
