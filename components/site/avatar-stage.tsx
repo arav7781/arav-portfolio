@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react"
 import type { Walker } from "@/components/avatar/walker"
+import { season } from "@/content/site"
 
 /**
  * The canvas my avatar is drawn on: fixed over the whole page, under the nav, and clicks pass straight
@@ -27,7 +28,7 @@ export default function AvatarStage() {
     import("@/components/avatar/walker")
       .then(({ createWalker }) => {
         if (cancelled) return
-        walker = createWalker({ canvas, still, dark: dark(), hint: hint.current })
+        walker = createWalker({ canvas, still, dark: dark(), christmas: season === "christmas", hint: hint.current })
         root.dataset.avatar = walker ? (still ? "still" : "on") : "off"
       })
       .catch((err) => {

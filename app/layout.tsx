@@ -6,6 +6,7 @@ import "./site.css"
 import { ThemeProvider } from "@/components/theme-provider"
 import TourChat from "@/components/site/tour-chat"
 import { AppProvider } from "@/components/providers"
+import { season } from "@/content/site"
 
 // One type system, in sentence case: Bricolage Grotesque for display, Instrument Sans for reading, Geist Mono
 // for code and figures. The variable names are the ones the older components already read, so they take
@@ -27,7 +28,7 @@ export default function RootLayout({
   children: React.ReactNode
 }>) {
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang="en" data-season={season ?? undefined} suppressHydrationWarning>
       <body className={`${display.variable} ${body.variable} ${gauge.variable}`}>
         {/* Light is the default. The toggle in the menu switches to dark, and the choice is remembered. */}
         <ThemeProvider attribute="class" defaultTheme="light" enableSystem={false} disableTransitionOnChange>

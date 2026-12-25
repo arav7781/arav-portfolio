@@ -1729,9 +1729,18 @@ html {
 [data-avatar="still"] .p-avatar-stage {
   opacity: 1;
 }
-/* where the browser has no WebGL (it is switched off on some Windows machines), a picture of it stands in its place */
+/* a picture of it, for the button that opens the chat and for browsers without WebGL */
+:root {
+  --p-avatar: url("/avatar-still.png");
+  --p-avatar-face: 52% 5% / 180% auto;
+}
+[data-season="christmas"] {
+  --p-avatar: url("/avatar-christmas.webp");
+  --p-avatar-face: 50% 1% / 158% auto;
+}
+/* where there is no WebGL (it is switched off on some Windows machines) the picture stands in its place */
 [data-avatar="off"] .p-hero-slot {
-  background: url("/avatar-still.png") no-repeat right bottom / contain;
+  background: var(--p-avatar) no-repeat right bottom / contain;
 }
 /* the path it walks, drawn into the page under its canvas: dotted ahead of it, solid where it has been */
 .p-trail {
@@ -1965,7 +1974,7 @@ html {
   flex: none;
   border-radius: 50%;
   background:
-    url("/avatar-still.png") 48.6% 7.5% / 200% auto no-repeat,
+    var(--p-avatar) var(--p-avatar-face) no-repeat,
     radial-gradient(circle at 50% 70%, rgb(var(--p-line-rgb) / 0.22), rgb(var(--p-line-rgb) / 0.08));
   box-shadow:
     0 0 0 2px var(--p-panel),

@@ -1,9 +1,12 @@
 import * as THREE from "three"
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js"
+import { dressForChristmas, HAT_TOP } from "./christmas"
+import { jersey } from "./jersey"
 
-// A small 3D me, modelled in code: a developer in a black hoodie with three white stripes down each
-// sleeve, dark spiky hair and bright blue eyes, drawn cel-shaded with an ink outline. Every part is a simple solid hung on a joint, so the
-// figure is posed by turning joints, the way a toy is.
+// A small 3D me, modelled in code: a developer in a Bulls 23 jersey over a black hoodie with three white
+// stripes down each sleeve, with dark spiky hair and bright blue eyes, drawn cel-shaded with an ink outline.
+// Every part is a simple solid hung on a joint, so the figure is posed by turning joints, the way a toy is.
+// At Christmas it puts on a hat, a scarf, mittens and boots as well (christmas.ts).
 //
 // Axes: +X is the figure's left (the viewer's right when it faces you), +Y is up, +Z is where it faces.
 // Its feet stand on y = 0. It is about HEIGHT units tall and WIDTH units across the shoulders.
@@ -62,6 +65,31 @@ export type Pose = {
   pointLift?: number
 }
 
+/** What the figure's parts are made with, for the clothes that are made elsewhere (christmas.ts). */
+export type Kit = {
+  /** hang a solid on a joint, with its ink outline */
+  part(parent: THREE.Object3D, geo: THREE.BufferGeometry, mat: THREE.Material | THREE.Material[], at: [number, number, number], outline?: number): THREE.Mesh
+  joint(parent: THREE.Object3D, at: [number, number, number]): THREE.Group
+  toon(color: number): THREE.Material
+  /** a drawing as cloth, shaded in the same three tones as everything else */
+  cloth(drawing: HTMLCanvasElement, repeat?: [number, number]): THREE.Material
+  capsule(r: number, len: number): THREE.BufferGeometry
+  rounded(w: number, h: number, d: number, r: number): THREE.BufferGeometry
+  /** dispose of this with the figure */
+  track<T extends { dispose(): void }>(d: T): T
+  ink: THREE.Material
+}
+/** The joints that clothes are hung on. */
+export type Body = {
+  torso: THREE.Object3D
+  head: THREE.Object3D
+  face: THREE.Object3D
+  arms: { shoulder: THREE.Object3D; elbow: THREE.Object3D; side: 1 | -1 }[]
+  ankles: THREE.Object3D[]
+  /** a point on the front of the head, and the way out of it there */
+  onFace(x: number, y: number, lift?: number): { p: THREE.Vector3; n: THREE.Vector3 }
+}
+
 /** Three flat tones, for the cel shading. */
 function toonRamp() {
   const data = new Uint8Array([110, 110, 110, 255, 190, 190, 190, 255, 255, 255, 255, 255])
@@ -73,25 +101,7 @@ function toonRamp() {
   return tex
 }
 
-/** The little "</>" on the chest. */
-function chestMark() {
-  const c = document.createElement("canvas")
-  c.width = 256
-  c.height = 128
-  const g = c.getContext("2d")!
-  g.clearRect(0, 0, c.width, c.height)
-  g.fillStyle = "#ffffff"
-  g.font = "700 92px ui-monospace, SFMono-Regular, Menlo, monospace"
-  g.textAlign = "center"
-  g.textBaseline = "middle"
-  g.fillText("</>", 128, 68)
-  const tex = new THREE.CanvasTexture(c)
-  tex.colorSpace = THREE.SRGBColorSpace
-  tex.anisotropy = 4
-  return tex
-}
-
-export function createFigure() {
+export function createFigure({ christmas = false }: { christmas?: boolean } = {}) {
   const disposables: { dispose(): void }[] = []
   const track = <T extends { dispose(): void }>(d: T): T => {
     disposables.push(d)
@@ -100,6 +110,14 @@ export function createFigure() {
   const ramp = track(toonRamp())
   const toon = (color: number) => track(new THREE.MeshToonMaterial({ color, gradientMap: ramp }))
   const flat = (color: number) => track(new THREE.MeshBasicMaterial({ color }))
+  const cloth: Kit["cloth"] = (drawing, repeat = [1, 1]) => {
+    const map = track(new THREE.CanvasTexture(drawing))
+    map.colorSpace = THREE.SRGBColorSpace
+    map.anisotropy = 8
+    map.wrapS = map.wrapT = THREE.RepeatWrapping
+    map.repeat.set(...repeat)
+    return track(new THREE.MeshToonMaterial({ map, gradientMap: ramp }))
+  }
   /** the ink outline: each solid is drawn again, a little bigger and inside out, in one colour */
   const ink = track(new THREE.MeshBasicMaterial({ color: LASH, side: THREE.BackSide }))
   const OUTLINE = 0.034
@@ -117,7 +135,7 @@ export function createFigure() {
   const centre = new THREE.Vector3()
   const half = new THREE.Vector3()
   /** Hang a solid on a joint, with its outline. */
-  const part = (parent: THREE.Object3D, geo: THREE.BufferGeometry, mat: THREE.Material, at: [number, number, number], outline = OUTLINE) => {
+  const part: Kit["part"] = (parent, geo, mat, at, outline = OUTLINE) => {
     track(geo)
     const mesh = new THREE.Mesh(geo, mat)
     mesh.position.set(...at)
@@ -136,7 +154,7 @@ export function createFigure() {
     }
     return mesh
   }
-  const joint = (parent: THREE.Object3D, at: [number, number, number]) => {
+  const joint: Kit["joint"] = (parent, at) => {
     const g = new THREE.Group()
     g.position.set(...at)
     parent.add(g)
@@ -144,6 +162,7 @@ export function createFigure() {
   }
   const capsule = (r: number, len: number) => new THREE.CapsuleGeometry(r, len, 6, 14)
   const rounded = (w: number, h: number, d: number, r: number) => new RoundedBoxGeometry(w, h, d, 4, r)
+  const kit: Kit = { part, joint, toon, cloth, capsule, rounded, track, ink }
 
   // ---- the figure ----
   const root = new THREE.Group()
@@ -157,36 +176,26 @@ export function createFigure() {
     const knee = joint(thigh, [0, -0.52, 0])
     part(knee, capsule(0.14, 0.26), jeans, [0, -0.24, 0])
     const ankle = joint(knee, [0, -0.47, 0])
-    part(ankle, rounded(0.3, 0.2, 0.5, 0.09), shoe, [0, -0.04, 0.07])
-    part(ankle, rounded(0.32, 0.07, 0.52, 0.03), sole, [0, -0.13, 0.07], 0.02)
-    return { thigh, knee }
+    if (!christmas) {
+      part(ankle, rounded(0.3, 0.2, 0.5, 0.09), shoe, [0, -0.04, 0.07])
+      part(ankle, rounded(0.32, 0.07, 0.52, 0.03), sole, [0, -0.13, 0.07], 0.02)
+    }
+    return { thigh, knee, ankle }
   })
 
-  // the hoodie
   const torso = joint(hips, [0, 0, 0])
-  part(torso, rounded(1.0, 1.06, 0.64, 0.27), hoodie, [0, 0.46, 0])
-  part(torso, rounded(0.98, 0.15, 0.62, 0.07), hoodie2, [0, -0.02, 0], 0.02)
-  part(torso, rounded(0.56, 0.25, 0.06, 0.03), hoodie2, [0, 0.2, 0.31], 0.015)
-  // the hood, gathered behind the neck
-  const hood = new THREE.SphereGeometry(0.4, 24, 14)
-  hood.scale(1.15, 0.62, 0.85)
-  part(torso, hood, hoodie, [0, 0.98, -0.2])
-  // drawstrings
-  for (const side of [1, -1]) {
-    part(torso, new THREE.CylinderGeometry(0.022, 0.022, 0.26, 8), flat(0xe9e7f0), [side * 0.11, 0.8, 0.322], 0.012)
-    part(torso, new THREE.SphereGeometry(0.035, 10, 8), flat(0xe9e7f0), [side * 0.11, 0.66, 0.325], 0.012)
-  }
-  const markTex = track(chestMark())
-  const mark = new THREE.Mesh(track(new THREE.PlaneGeometry(0.34, 0.17)), track(new THREE.MeshBasicMaterial({ map: markTex, transparent: true })))
-  mark.position.set(-0.22, 0.66, 0.322)
-  torso.add(mark)
   part(torso, new THREE.CylinderGeometry(0.13, 0.14, 0.22, 16), skin, [0, 1.02, 0])
-
   // arms: [0] its left, [1] its right (the one that waves)
   const arms = ([1, -1] as const).map((side) => {
     const shoulder = joint(torso, [side * 0.56, 0.86, 0])
+    return { shoulder, elbow: joint(shoulder, [0, -0.46, 0]), side }
+  })
+
+  // the jersey, and what shows of the hoodie under it: its hem, its sleeves, and its hood
+  part(torso, rounded(1.0, 1.06, 0.64, 0.27), jersey(kit), [0, 0.46, 0])
+  part(torso, rounded(0.98, 0.15, 0.62, 0.07), hoodie2, [0, -0.04, 0], 0.02)
+  for (const { shoulder, elbow, side } of arms) {
     part(shoulder, capsule(0.14, 0.26), hoodie, [0, -0.24, 0])
-    const elbow = joint(shoulder, [0, -0.46, 0])
     part(elbow, capsule(0.13, 0.2), hoodie, [0, -0.17, 0])
     // three white stripes down the outside of the sleeve, turned a little to the front so they show
     for (const deg of [46, 61, 76]) {
@@ -195,9 +204,19 @@ export function createFigure() {
       part(elbow, capsule(0.014, 0.2), stripe, [side * 0.133 * Math.sin(a), -0.17, 0.133 * Math.cos(a)], 0)
     }
     part(elbow, new THREE.CylinderGeometry(0.135, 0.135, 0.08, 16), hoodie2, [0, -0.35, 0], 0.02)
-    part(elbow, new THREE.SphereGeometry(0.13, 16, 12), skin, [0, -0.47, 0.01])
-    return { shoulder, elbow, side }
-  })
+    if (!christmas) part(elbow, new THREE.SphereGeometry(0.13, 16, 12), skin, [0, -0.47, 0.01])
+  }
+  if (!christmas) {
+    // the hood, gathered behind the neck
+    const hood = new THREE.SphereGeometry(0.4, 24, 14)
+    hood.scale(1.15, 0.62, 0.85)
+    part(torso, hood, hoodie, [0, 0.98, -0.2])
+    // drawstrings
+    for (const side of [1, -1]) {
+      part(torso, new THREE.CylinderGeometry(0.022, 0.022, 0.16, 8), flat(0xe9e7f0), [side * 0.11, 0.86, 0.322], 0.012)
+      part(torso, new THREE.SphereGeometry(0.035, 10, 8), flat(0xe9e7f0), [side * 0.11, 0.77, 0.325], 0.012)
+    }
+  }
 
   // the head
   const head = joint(torso, [0, 1.1, 0])
@@ -231,7 +250,7 @@ export function createFigure() {
     [0.15, 0.93, 0.45, 0.2, -1, 0.6, 0.15, 0.44],
     [0.34, 0.88, 0.4, 0.35, -1, 0.55, 0.14, 0.4],
   ].forEach(([x, y, z, dx, dy, dz, r, h]) => spike([x, y, z], [dx, dy, dz], r, h))
-  // and up and back over the crown, untidy
+  // and up and back over the crown, untidy (a hat keeps those down)
   ;[
     [0, 1.12, 0.05, 0.1, 1, 0.5, 0.17, 0.34],
     [-0.32, 1.04, 0, -0.7, 1, 0.3, 0.16, 0.34],
@@ -241,7 +260,7 @@ export function createFigure() {
     [0.4, 0.82, -0.3, 0.9, 0.2, -0.6, 0.15, 0.3],
     [-0.58, 0.66, 0.1, -1, -0.5, 0.25, 0.12, 0.26],
     [0.58, 0.66, 0.1, 1, -0.5, 0.25, 0.12, 0.26],
-  ].forEach(([x, y, z, dx, dy, dz, r, h]) => spike([x, y, z], [dx, dy, dz], r, h))
+  ].forEach(([x, y, z, dx, dy, dz, r, h]) => (christmas && y > 0.7 ? null : spike([x, y, z], [dx, dy, dz], r, h)))
 
   // the face: big anime eyes, brows and a small mouth, laid on the front of the head
   const face = joint(head, [0, 0.56, 0])
@@ -309,6 +328,8 @@ export function createFigure() {
     tongue.position.set(0, -0.035, 0.002)
     open.add(tongue)
   }
+
+  const sway = christmas ? dressForChristmas(kit, { torso, head, face, arms, ankles: legs.map((l) => l.ankle), onFace }) : null
 
   // ---- posing ----
   const pose = (p: Pose) => {
@@ -444,12 +465,15 @@ export function createFigure() {
         right.elbow.rotation.x = m(right.elbow.rotation.x, -0.55)
       }
     }
+    sway?.(p, root.rotation.y + p.lookYaw)
   }
   pose({ walk: 0, phase: 0, t: 0, lookYaw: 0, lookPitch: 0, wave: 0, blink: 0 })
 
   return {
     root,
     pose,
+    /** how high it stands, with its hair or its hat */
+    top: christmas ? HAT_TOP : HEIGHT * 1.04,
     /** dark ink on a light page; on a dark page the outline is mint, so the figure glows a little */
     setDay(day: boolean) {
       ink.color.set(day ? LASH : 0x5cc49a)

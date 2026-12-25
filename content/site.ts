@@ -4,6 +4,9 @@
 
 export type LineKey = "streams" | "agents" | "data" | "research"
 
+/** What the site is dressed for: "christmas" brings the snow and my avatar's winter clothes; null puts them all away. */
+export const season: "christmas" | null = "christmas"
+
 export const links = {
   github: "https://github.com/arav7781",
   linkedin: "https://linkedin.com/in/arav-saxena-a081a428a",

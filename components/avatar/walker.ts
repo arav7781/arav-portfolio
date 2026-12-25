@@ -25,6 +25,8 @@ export type WalkerOptions = {
   /** the visitor asked for reduced motion: it only stands in its places, and nothing moves */
   still: boolean
   dark: boolean
+  /** it is dressed for Christmas */
+  christmas?: boolean
   /** what it says over its head when it stops in the hero; the page opens the chat when it is clicked */
   hint?: HTMLElement | null
 }
@@ -85,7 +87,7 @@ export function createWalker(o: WalkerOptions): Walker | null {
   const stage = new THREE.Group() // placed and sized on the window; the figure stands in it
   stage.rotation.x = TILT
   scene.add(stage)
-  const figure = createFigure()
+  const figure = createFigure({ christmas: o.christmas })
   stage.add(figure.root)
   figure.setDay(!o.dark)
 
@@ -576,14 +578,14 @@ export function createWalker(o: WalkerOptions): Walker | null {
     // standing at its place in the hero, it offers to talk: a bubble over its head
     if (o.hint) {
       const inHero = visiting?.kind === "hero" || (!visiting && (road ? along < 2 : !!heroBox && heroBox.bottom > height * 0.4))
-      const offer = greeted && !going && rested > 0.8 && inHero && kneel < 0.1 && !tour.open && sg > size * HEIGHT
+      const offer = greeted && !going && rested > 0.8 && inHero && kneel < 0.1 && !tour.open && sg > size * figure.top
       if (offer !== hintOn) {
         hintOn = offer
         o.hint.classList.toggle("is-on", offer)
       }
-      if (offer) o.hint.style.transform = `translate3d(${Math.round(sx)}px, ${Math.round(sg - size * HEIGHT * 1.12)}px, 0) translate(-50%, -100%)`
+      if (offer) o.hint.style.transform = `translate3d(${Math.round(sx)}px, ${Math.round(sg - size * (figure.top + 0.22))}px, 0) translate(-50%, -100%)`
     }
-    const visible = sg > -size * HEIGHT * 0.2 && sg < height + size * HEIGHT
+    const visible = sg > -size * HEIGHT * 0.2 && sg < height + size * figure.top
     // out of the window there is nothing to draw: the frame that cleared it stays up
     if (visible || stage.visible) {
       stage.visible = visible
@@ -591,10 +593,10 @@ export function createWalker(o: WalkerOptions): Walker | null {
     }
     // where it is, for the chat to hang its speech bubble on
     avatarAt.live = true
-    avatarAt.shown = visible && sg > 0 && sg - size * HEIGHT < height
+    avatarAt.shown = visible && sg > 0 && sg - size * figure.top < height
     avatarAt.x = sx
     avatarAt.feet = sg
-    avatarAt.top = sg - size * HEIGHT * (1.04 - 0.14 * kneel)
+    avatarAt.top = sg - size * (figure.top - 0.48 * kneel)
     avatarAt.half = WIDTH * size * 0.5
     // in development it leaves what it is doing on window.__avatar, for the checks in the browser
     if (process.env.NODE_ENV !== "production")
