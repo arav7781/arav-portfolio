@@ -66,3 +66,8 @@ export function lessonFor(stop: Stop): Beat[] {
   })
   return [{ part: null, text: stop.say }, ...parts]
 }
+
+export const TOUR_ENDS = "That's the tour. Ask my crew anything else, or close me and I'll go back to my walk."
+export const ALOUD = "Okay. I'll read my answers out loud."
+/** All that it says word for word the same each time, a stop at a time: what tools/voice records. */
+export const LINES: string[][] = [...STOPS.map((s) => lessonFor(s).map((b) => b.text)), [TOUR_ENDS], [ALOUD]]
