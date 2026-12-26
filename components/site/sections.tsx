@@ -1,7 +1,8 @@
 import Link from "next/link"
 import { ArrowUpRight, Award, BookOpen, FileText, Github, Linkedin, Mail, Network, ScrollText } from "lucide-react"
 import SnowCap from "@/components/snow/snow-cap"
-import { contact, experience, links, more, research, skills } from "@/content/site"
+import { certifications, contact, experience, links, more, research, skills } from "@/content/site"
+import Certificates from "./certifications"
 
 function Head({ title, lede }: { title: string; lede?: string }) {
   return (
@@ -126,19 +127,18 @@ export function Research() {
               </div>
             ))}
           </div>
-
-          <div className="p-card p-certs">
-            <p className="p-kicker">
-              <FileText size={14} aria-hidden /> Certifications
-            </p>
-            <ul>
-              {research.certs.map((c) => (
-                <li key={c}>{c}</li>
-              ))}
-            </ul>
-            <SnowCap deep={18} seed={37} />
-          </div>
         </div>
+      </div>
+    </section>
+  )
+}
+
+export function Certifications() {
+  return (
+    <section id="certifications" className="p-section">
+      <div className="p-wrap">
+        <Head title={certifications.title} />
+        <Certificates />
       </div>
     </section>
   )

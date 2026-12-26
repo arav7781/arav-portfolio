@@ -415,13 +415,125 @@ export const research = {
     { title: "3rd place, Hack Your Path 6.0", text: "A multilingual voice agent system. ₹12,000 prize." },
     { title: "340+ LeetCode problems", text: "Mostly in Java. HackerRank SQL (Advanced)." },
   ],
-  certs: [
-    "Model Context Protocol: advanced topics · Anthropic",
-    "Nutanix Certified Associate 6",
-    "Divide and conquer, sorting and searching · Stanford Online",
-    "Graph search and data structures · Stanford Online",
-    "RAG for production · Activeloop",
-    "Career essentials in generative AI · Microsoft",
+}
+
+export type IssuerId = "openai" | "anthropic" | "microsoft" | "stanford" | "udemy" | "nutanix" | "activeloop"
+
+export type Certification = {
+  name: string
+  /** whose logo it has */
+  issuer: IssuerId
+  by: string
+  /** what it was given for */
+  skills?: string[]
+  issued: string
+  expires?: string
+  /** its credential ID, as its issuer gives it */
+  id: string
+  /** where its issuer shows it, when the ID says where that is */
+  href?: string
+}
+
+/** Who issued them, in the order they are listed in. */
+export const issuers: Record<IssuerId, string> = {
+  openai: "OpenAI",
+  anthropic: "Anthropic",
+  microsoft: "Microsoft",
+  stanford: "Stanford Online",
+  udemy: "Udemy",
+  nutanix: "Nutanix",
+  activeloop: "Activeloop",
+}
+
+export const certifications: { title: string; groups: { name: string; line: LineKey; items: Certification[] }[] } = {
+  title: "Certifications",
+  groups: [
+    {
+      name: "AI agents and language models",
+      line: "agents",
+      items: [
+        { name: "Design and Build Agentic Systems", issuer: "openai", by: "OpenAI", skills: ["Multi-agent handoff", "Agent as a tool"], issued: "Dec 2026", expires: "Jun 2027", id: "204802666" },
+        { name: "Claude Code 101", issuer: "anthropic", by: "Anthropic, Claude Academy", skills: ["Claude Code"], issued: "Dec 2026", id: "076fb5a67fee53521278137c3b58be47" },
+        { name: "Claude with Amazon Bedrock", issuer: "anthropic", by: "Anthropic, Claude Academy", skills: ["Amazon Bedrock", "API integration", "Multi-turn conversation"], issued: "Dec 2026", id: "687a0a9a7cd40c3b1d1dfbb047c05123" },
+        { name: "Introduction to evals", issuer: "anthropic", by: "Anthropic, Claude Academy", issued: "Dec 2026", id: "15599fda27bf1b3e6c6a62c8f6598313" },
+        { name: "Agents and Workflow", issuer: "openai", by: "OpenAI", issued: "Jul 2026", id: "g04vbzv6i1" },
+        { name: "Model Context Protocol: Advanced Topics", issuer: "anthropic", by: "Anthropic", issued: "Jul 2026", id: "9pxsnyutambs", href: "https://verify.skilljar.com/c/9pxsnyutambs" },
+        { name: "RAG for production with LangChain and LlamaIndex", issuer: "activeloop", by: "Activeloop", skills: ["RAG agents", "RAG evaluation metrics"], issued: "Dec 2025", id: "jxniwv0vid" },
+        {
+          name: "Career essentials in generative AI",
+          issuer: "microsoft",
+          by: "Microsoft and LinkedIn",
+          skills: ["Microsoft Copilot"],
+          issued: "Dec 2025",
+          id: "f8eff55c656b86cc49c663f4edf3073a29c78f5866d27355ae09439e7088287c",
+          href: "https://www.linkedin.com/learning/certificates/f8eff55c656b86cc49c663f4edf3073a29c78f5866d27355ae09439e7088287c",
+        },
+      ],
+    },
+    {
+      name: "Cloud",
+      line: "streams",
+      items: [
+        {
+          name: "Azure Kubernetes Service",
+          issuer: "udemy",
+          by: "Udemy",
+          issued: "Aug 2026",
+          id: "UC-195b3044-dc60-4688-9e6b-6c8f943f1efb",
+          href: "https://www.udemy.com/certificate/UC-195b3044-dc60-4688-9e6b-6c8f943f1efb/",
+        },
+        {
+          name: "Nutanix Certified Associate 6",
+          issuer: "nutanix",
+          by: "Nutanix",
+          skills: ["Hyper-converged infrastructure", "Nutanix AOS"],
+          issued: "Apr 2026",
+          id: "bcc4bf60-608e-4948-a0aa-f78af60b2e4e",
+          href: "https://www.credly.com/badges/bcc4bf60-608e-4948-a0aa-f78af60b2e4e/public_url",
+        },
+      ],
+    },
+    {
+      name: "Algorithms",
+      line: "research",
+      items: [
+        { name: "Divide and Conquer, Searching and Sorting Algorithms", issuer: "stanford", by: "Stanford Online", skills: ["Searching and sorting algorithms"], issued: "Apr 2026", id: "8DWS6D3URXYD", href: "https://www.coursera.org/verify/8DWS6D3URXYD" },
+        { name: "Graph Search, Shortest Paths, and Data Structures", issuer: "stanford", by: "Stanford Online", skills: ["Graph data structures"], issued: "Apr 2026", id: "ZCRLZVOC349X", href: "https://www.coursera.org/verify/ZCRLZVOC349X" },
+      ],
+    },
+    {
+      name: "Machine learning and data",
+      line: "data",
+      items: [
+        {
+          name: "TensorFlow for deep learning",
+          issuer: "udemy",
+          by: "Udemy",
+          skills: ["NLP", "TensorFlow"],
+          issued: "Dec 2025",
+          id: "UC-2c8e27bd-18ef-4365-adf8-f573789807f1",
+          href: "https://www.udemy.com/certificate/UC-2c8e27bd-18ef-4365-adf8-f573789807f1/",
+        },
+        {
+          name: "Python for Computer Vision with OpenCV",
+          issuer: "udemy",
+          by: "Udemy",
+          skills: ["Computer vision", "CNN"],
+          issued: "May 2025",
+          id: "UC-5aab5090-9135-4753-b465-93ca00a46d00",
+          href: "https://www.udemy.com/certificate/UC-5aab5090-9135-4753-b465-93ca00a46d00/",
+        },
+        {
+          name: "Career Essentials in Data Analysis",
+          issuer: "microsoft",
+          by: "Microsoft and LinkedIn",
+          skills: ["Data analysis", "Data visualization"],
+          issued: "Sep 2024",
+          id: "fb93058ac26d70903799d80a8351132f74d3040357561de78dc2509e9a833f7a",
+          href: "https://www.linkedin.com/learning/certificates/fb93058ac26d70903799d80a8351132f74d3040357561de78dc2509e9a833f7a",
+        },
+      ],
+    },
   ],
 }
 
