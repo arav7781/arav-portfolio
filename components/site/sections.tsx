@@ -1,7 +1,8 @@
 import Link from "next/link"
 import { ArrowUpRight, Award, BookOpen, FileText, Github, Linkedin, Mail, Network, ScrollText } from "lucide-react"
 import SnowCap from "@/components/snow/snow-cap"
-import { contact, experience, links, more, research, skills } from "@/content/site"
+import { certifications, contact, experience, links, more, research, skills } from "@/content/site"
+import Certificates from "./certifications"
 
 function Head({ title, lede }: { title: string; lede?: string }) {
   return (
@@ -122,23 +123,22 @@ export function Research() {
                   <h3 className="p-card-title">{a.title}</h3>
                   <p className="p-body-sm">{a.text}</p>
                 </div>
-                <SnowCap deep={11} seed={33 + i} />
+                <SnowCap deep={18} seed={33 + i} />
               </div>
             ))}
           </div>
-
-          <div className="p-card p-certs">
-            <p className="p-kicker">
-              <FileText size={14} aria-hidden /> Certifications
-            </p>
-            <ul>
-              {research.certs.map((c) => (
-                <li key={c}>{c}</li>
-              ))}
-            </ul>
-            <SnowCap deep={11} seed={37} />
-          </div>
         </div>
+      </div>
+    </section>
+  )
+}
+
+export function Certifications() {
+  return (
+    <section id="certifications" className="p-section">
+      <div className="p-wrap">
+        <Head title={certifications.title} />
+        <Certificates />
       </div>
     </section>
   )
@@ -210,7 +210,7 @@ export function Contact() {
           </div>
           {/* my avatar walks in here at the end of the page and waves */}
           <div className="p-closing-slot" data-avatar="closing" aria-hidden />
-          <SnowCap deep={22} seed={41} />
+          <SnowCap deep={32} seed={41} />
         </div>
       </div>
     </section>

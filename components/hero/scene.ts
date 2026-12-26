@@ -1,13 +1,15 @@
 import { createDrift, wander, type Look } from "@/components/snow/drift"
 import { shelves, type Shelf } from "@/components/snow/tops"
 import { flurry, loose, lying, weather, type Piece } from "@/components/snow/weather"
-import { beam, bow, bullet, fort, GROUP, lamps, palm, PAINTS, type Paint, type Shape } from "./art"
+import { onBullet, ride, rideAt } from "@/components/avatar/ride"
+import { tour } from "@/components/avatar/bus"
+import { beam, bow, bullet, fort, GROUP, lamps, palm, PAINTS, WHEEL, type Paint, type Shape } from "./art"
 import { drawn, outline } from "./letters"
 
 // The hero is one winter scene. My name stands in the snow with a low light behind it: the letters throw their shadow
 // towards the reader, and the sides of them that the light reaches are bright. By night the letters are the lamps, and
-// what they throw is light. The light goes where the pointer goes. In front of it all stands my Bullet, and my avatar walks
-// in and stands beside that (components/avatar).
+// what they throw is light. The light goes where the pointer goes. In front of it all stands my Bullet: my avatar comes in on
+// it when the page opens, gets off, and stands beside it (components/avatar/ride.ts).
 //
 // The stylesheet lays all of it out (app/hero.css), and the name and the words are text. This measures where they are and
 // draws the rest round them, in pixels of the page. Of one size everything is measured in `u`, which is what a pixel of
@@ -85,6 +87,8 @@ export function createScene(o: { hero: HTMLElement; sky: HTMLElement; still: boo
   const root = document.documentElement
 
   const land = createSheet(sky)
+  const track = createSheet(sky)
+  const under = createSheet(sky) // the shadow of the Bullet and, by night, the light of its lamp
   const thrown = createSheet(sky)
   const lip = createSheet(hero, 21)
   const machine = createSheet(bike)
@@ -130,9 +134,9 @@ export function createScene(o: { hero: HTMLElement; sky: HTMLElement; still: boo
     canvas.setAttribute("aria-hidden", "true")
     canvas.style.cssText = `left:${x - hx}px;top:${y - hy}px;width:${s.width}px;height:${height}px`
     host.append(canvas)
-    const drift = createDrift(canvas, d.seed)
+    const drift = createDrift(canvas, d.seed, still ? 1 : weather.gathered())
     drift.fit(s.top.map((v) => v + top - y), { ...d, step: s.step, width: s.width, height, hollow: s.hollow, round: true })
-    if (!weather.snowing()) drift.cover(false, true)
+    if (!weather.snowing()) drift.cover(false, 0)
     const it: Laid = { piece: { canvas, drift, look: look() }, x, y }
     lying.add(it.piece)
     laid.push(it)
@@ -416,16 +420,11 @@ export function createScene(o: { hero: HTMLElement; sky: HTMLElement; still: boo
     edge(ctx, (x) => crest(last, x), paint.field, foot + 60)
     edge(ctx, (x) => ridge(x) - u * (4 + 7 * wander(x / (150 * u), 11)), paint.ridge, foot + 60)
     edge(ctx, ridge, paint.near, foot + 60)
-    if (night) put((c) => beam(c, paint, (wide - at.x) / at.z + 40))(ctx)
-    ctx.fillStyle = paint.pool
-    ctx.beginPath()
-    ctx.ellipse(at.x + 95 * at.z, at.y + 5 * at.z, 162 * at.z, 10 * at.z, 0, 0, TAU)
-    ctx.fill()
     // and the last of it is the page's own ground
-    const hem = (x: number) => foot - u * (16 + 16 * wander(x / (240 * u), 33) + 5 * wander(x / (70 * u), 34))
     edge(ctx, (x) => hem(x) - 3.4 * u, paint.ridge, foot + 60)
     edge(ctx, hem, page, foot + 60)
   }
+  const hem = (x: number) => foot - u * (16 + 16 * wander(x / (240 * u), 33) + 5 * wander(x / (70 * u), 34))
 
   // ---- the Bullet ----
   /** Something in the units of the Bullet, at its place on the page. */
@@ -436,9 +435,17 @@ export function createScene(o: { hero: HTMLElement; sky: HTMLElement; still: boo
     draw(c)
     c.restore()
   }
-  /** By night the light is behind it, and shows along the top of it, `wide` pixels of it. */
-  const rim = ({ canvas, ctx }: Sheet, draw: (c: CanvasRenderingContext2D) => void, wide: number) => {
-    if (!night) return
+  /** By night the light is behind it, and shows along the top of it, `wide` pixels of it. While it moves that is not drawn anew. */
+  let rimmed: HTMLCanvasElement | null = null
+  const rim = ({ canvas, ctx }: Sheet, draw: (c: CanvasRenderingContext2D) => void, wide: number, again: boolean) => {
+    if (!night) return void (rimmed = null)
+    if (!again || !rimmed || rimmed.width !== canvas.width || rimmed.height !== canvas.height) rimmed = lit(canvas, ctx, draw)
+    ctx.save()
+    ctx.setTransform(1, 0, 0, 1, 0, 0)
+    ctx.drawImage(rimmed, -0.76 * wide * dpr, -wide * dpr)
+    ctx.restore()
+  }
+  const lit = (canvas: HTMLCanvasElement, ctx: CanvasRenderingContext2D, draw: (c: CanvasRenderingContext2D) => void) => {
     const shape = document.createElement("canvas")
     shape.width = canvas.width
     shape.height = canvas.height
@@ -449,22 +456,149 @@ export function createScene(o: { hero: HTMLElement; sky: HTMLElement; still: boo
     c.globalCompositeOperation = "source-in"
     c.fillStyle = paint.rim
     c.fillRect(0, 0, shape.width, shape.height)
+    return shape
+  }
+  const drawBike = (o: { turn?: number; blur?: number; stand?: number } = {}) => {
+    const draw = put((c) => bullet(c, paint, { christmas, ...o }))
+    machine.clear()
+    rim(machine, draw, 1.7, o.turn !== undefined)
+    draw(machine.ctx)
+  }
+  /** What it throws on the snow, `off` pixels before its place: its shadow, and the light of its lamp. */
+  const drawUnder = (off = 0) => {
+    const { ctx } = under, x = at.x - off
+    under.clear()
     ctx.save()
-    ctx.setTransform(1, 0, 0, 1, 0, 0)
-    ctx.drawImage(shape, -0.76 * wide * dpr, -wide * dpr)
+    // (not on the page's own ground, which is nearer)
+    ctx.beginPath()
+    ctx.moveTo(-8, at.y - 400 * at.z)
+    for (let x = -8; x < wide + 14; x += 6) ctx.lineTo(x, hem(x) - 3.4 * u)
+    ctx.lineTo(wide + 14, at.y - 400 * at.z)
+    ctx.clip()
+    if (night) {
+      ctx.save()
+      ctx.translate(x, at.y)
+      ctx.scale(at.z, at.z)
+      beam(ctx, paint, (wide - x) / at.z + 40)
+      ctx.restore()
+    }
+    ctx.fillStyle = paint.pool
+    ctx.beginPath()
+    ctx.ellipse(x + 95 * at.z, at.y + 5 * at.z, 162 * at.z, 10 * at.z, 0, 0, TAU)
+    ctx.fill()
     ctx.restore()
   }
-  const drawBike = () => {
-    const draw = put((c) => bullet(c, paint, { christmas }))
-    machine.clear()
-    rim(machine, draw, 1.7)
-    draw(machine.ctx)
+
+  // ---- the ride in ----
+  /** It came in from the left: how far, in pixels before its place, its track in the snow has got. Infinity: nobody has come. */
+  let came = Infinity
+  let clear = 0 // where on the page the track begins to show: past the words, which it would run through
+  /** The marks of its tyre, from where they have got to up to `off` pixels before its place. */
+  const drawTrack = (off: number) => {
+    const { ctx } = track, pitch = 5.4 * at.z, end = at.x - off
+    let x = came === Infinity ? -10 : at.x - came
+    came = off
+    for (x = Math.ceil(x / pitch) * pitch; x < end; x += pitch) {
+      const seen = clear ? smooth(clamp((x - clear) / (150 * u), 0, 1)) : 1
+      if (!seen) continue
+      ctx.globalAlpha = seen
+      const y = at.y + 1.5 * at.z + 0.8 * at.z * Math.sin(x / 90)
+      // each block of the tread is pressed in at a slant, and the far lip of it catches the light
+      for (const [d, colour] of [[1.1, night ? paint.ridge : paint.crest], [0, paint.pool]] as const) {
+        ctx.fillStyle = colour
+        ctx.beginPath()
+        for (const s of [-1, 1]) trace(ctx, [x + d, y + d, x + pitch * 0.62 + d, y + d, x + pitch * (0.62 - 0.4) + d, y + d + s * 3.4 * at.z, x - pitch * 0.4 + d, y + d + s * 3.4 * at.z])
+        ctx.fill()
+      }
+    }
+    ctx.globalAlpha = 1
+  }
+  const redrawTrack = () => {
+    const off = came
+    came = Infinity
+    track.clear()
+    if (off < Infinity) drawTrack(off)
+  }
+  let riding = 0
+  let waits = 0 // since when it has been waiting for me
+  /** It stands at its place, however it got there. */
+  const park = () => {
+    cancelAnimationFrame(riding)
+    riding = 0
+    ride.stage = "over"
+    bike.style.transform = ""
+    bike.classList.remove("is-coming")
+    delete group.dataset.ride
+    if (!ready) return
+    if (came < Infinity) drawTrack(0)
+    drawBike()
+    drawUnder()
+  }
+  /** Snow thrown up at a place on the page. */
+  const spray = (x: number, y: number, n: number, vx: number, vy: number, size = 6) => {
+    if (!weather.snowing()) return
+    for (let i = 0; i < n; i++)
+      loose.push({ x: x - window.scrollX + (Math.random() - 0.5) * 14, y: y - window.scrollY - Math.random() * 5, vx: vx * (0.4 + Math.random()), vy: vy * (0.3 + Math.random()), size: 2 + Math.random() * size })
+  }
+  let shaken = false
+  const come = (now: number) => {
+    riding = requestAnimationFrame(come)
+    // somebody who has gone on down the page, or is talking to my crew, is not kept waiting
+    const past = window.scrollY > at.y - 160 || tour.open
+    if (ride.stage === "over" || past) return park()
+    if (ride.stage === "due") {
+      waits ||= now
+      // (it does not wait for ever)
+      if (root.dataset.avatar === "off" || now - waits > 6000) return park()
+      if (!ride.rider) return
+      ride.stage = "coming"
+      ride.from = now
+      rimmed = null // (that was drawn with its stand down)
+      bike.classList.add("is-coming")
+    }
+    const r = rideAt(now)
+    bike.style.transform = `translate(${(-r.off).toFixed(2)}px, ${(-r.bump).toFixed(2)}px) rotate(${r.lean.toFixed(4)}rad)`
+    drawBike({ turn: -r.off / (WHEEL * at.z), blur: clamp((r.going - 150) / 500, 0, 1), stand: r.stand })
+    drawUnder(r.off)
+    drawTrack(r.off)
+    if (r.going > 40) {
+      const back = onBullet(r, -14, -2), front = onBullet(r, 230, -2), k = r.going / 700
+      spray(back.x, back.y, Math.random() < 0.55 + k * 0.4 ? 2 : 0, -150 * k - 60, -230 * k - 60)
+      if (r.braking) spray(front.x, front.y, r.going > 150 ? 3 : 1, 190 * k + 90, -200 * k - 70, 8)
+    } else if (!r.off && !shaken) {
+      // the jolt of stopping has most of the snow off it
+      shaken = true
+      shake(0.7)
+    }
+  }
+  /** Snow comes off the Bullet. */
+  const shake = (share: number) => {
+    for (const { piece } of laid) {
+      if (piece.canvas.parentElement !== bike) continue
+      const off = piece.drift.shake(share), box = piece.canvas.getBoundingClientRect()
+      for (let i = 0; i < Math.min(26, off / 14); i++)
+        loose.push({
+          x: box.left + (0.1 + 0.6 * Math.random()) * box.width,
+          y: box.top + Math.random() * box.height * 0.5,
+          vx: (Math.random() - 0.6) * 220,
+          vy: -60 - Math.random() * 190,
+          size: 3 + Math.random() * 6,
+        })
+    }
   }
   /** The bow, and the snow on the branches of the fir, which is gone when it does not snow. */
   const drawBow = () => {
     tied.clear()
     if (!christmas) return
-    put((c) => bow(c, paint, weather.snowing() ? 6 : 0))(tied.ctx)
+    put((c) => bow(c, paint, frosted))(tied.ctx)
+  }
+  /** How deep the snow on the fir is: it gathers there with the rest, and goes when the gust that clears it gets there. */
+  let frosted = 0
+  const frost = () => {
+    const deep = still ? (weather.snowing() ? 6 : 0) : 6 * weather.gathered()
+    if (Math.abs(deep - frosted) < 0.35 && !(deep < 0.1 && frosted)) return false
+    frosted = deep
+    return true
   }
 
   /** The buttons are planted in the ground too: a little of it lies against their feet. */
@@ -524,6 +658,11 @@ export function createScene(o: { hero: HTMLElement; sky: HTMLElement; still: boo
     else Object.assign(palmAt, { x: light.rest - 4 * u, y: base0 + 12 * u, high: Math.min(292 * u, base0 - 60), lean: 0.06 })
 
     land.cover(0, 0, 0, 0, wide, foot + 40, dpr)
+    track.cover(0, 0, 0, at.y - 8 * at.z, wide, at.y + 12 * at.z, dpr)
+    under.cover(0, 0, 0, at.y - 215 * at.z, wide, at.y + 18 * at.z, dpr)
+    const aside = hero.querySelector<HTMLElement>(".hg-aside")
+    clear = two || !aside ? 0 : rect(aside).right + 26 * u
+    Object.assign(ride, { x: at.x, y: at.y, z: at.z, far: at.x + 285 * at.z })
     thrown.cover(0, 0, 0, last.base - 50 * u, wide, last.base + reach + 4, dpr)
     lip.cover(0, head, b.left - 60 * u, b.bottom - 24, b.right + 60 * u, b.bottom + 24, dpr)
     for (const row of rows) {
@@ -531,7 +670,7 @@ export function createScene(o: { hero: HTMLElement; sky: HTMLElement; still: boo
       row.sides.cover(0, head, from - 40 * u, row.base - tallest - 40 * u, to + 40 * u, row.base + 4, dpr)
       row.crest.cover(0, head, 0, row.base - 60 * u, wide, row === last ? row.base + 34 * u : last.base + 2, dpr)
     }
-    const bx = rect(bike)
+    const bx = g // (it may be on its way there)
     const cover = (s: Sheet) => s.cover(bx.left, bx.top, at.x - 76 * at.z, at.y - 270 * at.z, at.x + 270 * at.z, at.y + 6 * at.z, dpr)
     cover(machine)
     cover(tied)
@@ -551,6 +690,7 @@ export function createScene(o: { hero: HTMLElement; sky: HTMLElement; still: boo
       if (on.found[0]) lay(bike, bx.left, bx.top, on.left, on.top, on.found[0], { most: 8 * at.z, seed: 3, cliff: 12 * at.z })
     }
     Object.assign(flurry, { until: christmas ? foot : 0, horizon: first.base - 20 * u })
+    if (still) frost()
     drawAll()
     // the snowfall draws what is lying, and with motion reduced both it and my avatar have to be told
     window.dispatchEvent(new Event("snow:laid"))
@@ -560,9 +700,12 @@ export function createScene(o: { hero: HTMLElement; sky: HTMLElement; still: boo
     drawLand()
     for (const row of rows) drawCrest(row)
     drawLit()
+    drawUnder()
+    redrawTrack()
     drawBike()
     drawBow()
     drawLip()
+    if (riding) rimmed = null
   }
 
   // ---- the light goes where the pointer goes ----
@@ -594,18 +737,64 @@ export function createScene(o: { hero: HTMLElement; sky: HTMLElement; still: boo
     was = size()
     layout()
   })
+  // what is lying changes: the sides of the snow on the letters, and the snow on the fir, are drawn after it
+  let looks = 0, had = 0
+  const keep = () => {
+    if (!ready || document.hidden || window.scrollY > foot) return
+    let much = 0
+    for (const row of rows) for (const { laid } of row.letters) for (const { piece } of laid) much += piece.drift.full()
+    if (Math.abs(much - had) > (weather.snowing() ? 0.02 * laid.length : 0.001)) {
+      had = much
+      rows.forEach(drawSides)
+    }
+    if (weather.snowing() && frost()) drawBow()
+  }
+  let sweeping = 0
   const unhear = weather.subscribe(() => {
-    if (ready) drawBow()
+    if (!ready) return
+    cancelAnimationFrame(sweeping)
+    if (still) {
+      // (once the snowfall has seen to what is lying)
+      sweeping = requestAnimationFrame(() => {
+        frost()
+        drawBow()
+        rows.forEach(drawSides)
+      })
+      return
+    }
+    if (weather.snowing()) return
+    // while it is cleared away, every frame
+    const from = performance.now(), bows = ((at.x + 100) / wide) * 1000 + 60
+    const go = (now: number) => {
+      keep()
+      if (frosted && now - from > bows) {
+        frosted = 0
+        drawBow()
+        spray(at.x, at.y - 200 * at.z, 26, 260, -160, 7)
+      }
+      if (now - from < 2200) sweeping = requestAnimationFrame(go)
+    }
+    sweeping = requestAnimationFrame(go)
   })
   const begin = () => {
     if (gone) return
     readPaint()
     ready = true
     was = size()
+    // I come in on the Bullet, if whoever has opened the page is there to see it. It is kept out of the window until I am ready
+    const comes = !still && ride.stage === "due" && window.scrollY < 80 && !tour.open
+    if (comes) group.dataset.ride = ""
+    else ride.stage = "over"
     layout()
+    if (comes) {
+      bike.style.transform = `translateX(${-ride.far}px)`
+      drawUnder(ride.far)
+      riding = requestAnimationFrame(come)
+    }
     hero.dataset.live = sky.dataset.live = ""
     sizes.observe(hero)
     if (still) return
+    looks = window.setInterval(keep, 450)
     // it comes round from the right as the page opens
     light.x = light.rest + SWING * 1.3 * u
     shine(light.rest)
@@ -632,28 +821,20 @@ export function createScene(o: { hero: HTMLElement; sky: HTMLElement; still: boo
       window.dispatchEvent(new Event("snow:laid"))
     },
     start() {
-      if (!ready || still) return
+      if (!ready || still || riding) return
       // the stylesheet shakes it and lets it smoke (.is-running); here the snow comes off it
       quiet()
       void bike.offsetWidth // (so that it begins again)
       bike.classList.add("is-running")
       calm = window.setTimeout(quiet, 3400)
-      for (const { piece } of laid) {
-        if (piece.canvas.parentElement !== bike) continue
-        const off = piece.drift.shake(0.8), box = piece.canvas.getBoundingClientRect()
-        for (let i = 0; i < Math.min(26, off / 14); i++)
-          loose.push({
-            x: box.left + (0.1 + 0.6 * Math.random()) * box.width,
-            y: box.top + Math.random() * box.height * 0.5,
-            vx: (Math.random() - 0.6) * 220,
-            vy: -60 - Math.random() * 190,
-            size: 3 + Math.random() * 6,
-          })
-      }
+      shake(0.8)
     },
     dispose() {
       gone = true
       ready = false
+      if (riding) park()
+      cancelAnimationFrame(sweeping)
+      window.clearInterval(looks)
       cancelAnimationFrame(raf)
       quiet()
       sizes.disconnect()
@@ -662,7 +843,7 @@ export function createScene(o: { hero: HTMLElement; sky: HTMLElement; still: boo
       root.removeEventListener("pointerleave", onLeave)
       unlay()
       dropRows()
-      for (const sheet of [land, thrown, lip, machine, tied]) sheet.drop()
+      for (const sheet of [land, track, under, thrown, lip, machine, tied]) sheet.drop()
       delete hero.dataset.live
       delete sky.dataset.live
       flurry.until = 0

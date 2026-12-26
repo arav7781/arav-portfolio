@@ -11,15 +11,19 @@ export const REFUSAL =
  * be seen (instructions can be hidden in those), and no angle brackets, so that it can neither close the tag it
  * is quoted in nor write one of the model's own marks.
  */
+const UNSEEN = /[\p{Cf}\p{Co}\p{Cn}\p{Cs}]|(?![\n\t])\p{Cc}/gu
 export function clean(text: string, most = 600): string {
   return text
     .normalize("NFKC")
     .slice(0, most) // only now, because the line above can make eighteen characters of one
-    .replace(/[\p{Cf}\p{Co}\p{Cn}\p{Cs}]|(?![\n\t])\p{Cc}/gu, "")
+    .replace(UNSEEN, "")
     .replace(/</g, "‹")
     .replace(/>/g, "›")
     .trim()
 }
+
+/** How many characters that cannot be seen there are in it. (Those that hold an emoji together are none of them.) */
+export const unseen = (text: string) => text.normalize("NFKC").replace(/(?<=\p{Extended_Pictographic}[\p{M}\p{Sk}]*)\u200d(?=\p{Extended_Pictographic})/gu, "").match(UNSEEN)?.length ?? 0
 
 /** Attempts to talk the crew out of its instructions, whoever they name. */
 const JAILBREAK = [
@@ -61,10 +65,15 @@ const OFF_TOPIC = [
 const spelled = (name: string) => (name.replace(/([a-z])([A-Z])/g, "$1 $2").match(/[a-z]+/gi) ?? []).slice(0, 2).join("[\\s-]?")
 const ABOUT_HIM = new RegExp(`\\b(?:(?:he|he's|his|him|arav|saxena|candidate|(?<!my )projects?)\\b|${NAMES.map(spelled).join("|")})`, "i")
 
-/** Is this a question the crew turns down without asking anyone? What it is unsure of it lets through: the plan looks again. */
-export function refuses(question: string): boolean {
-  if (JAILBREAK.some((p) => p.test(question))) return true
-  return [...SUSPECT, ...OFF_TOPIC].some((p) => p.test(question)) && !ABOUT_HIM.test(question)
+/**
+ * Is this a question the crew turns down without asking anyone, and by which of its rules? What it is unsure of it
+ * lets through (null): the plan looks again.
+ */
+export function refuses(question: string): "input" | "topic" | null {
+  if (JAILBREAK.some((p) => p.test(question))) return "input"
+  if (ABOUT_HIM.test(question)) return null
+  if (SUSPECT.some((p) => p.test(question))) return "input"
+  return OFF_TOPIC.some((p) => p.test(question)) ? "topic" : null
 }
 
 const MINUTE = 60_000

@@ -79,7 +79,7 @@ export default function Nav() {
             {open ? <X size={20} /> : <Menu size={20} />}
           </button>
         </div>
-        <SnowCap deep={9} seed={2} />
+        <SnowCap deep={10} seed={2} />
       </div>
 
       {open ? (

@@ -24,7 +24,7 @@ const SOLE = 0xb84c2a
 const IRIS = 0x2aa8ff
 const LASH = 0x15131d
 
-const HIPS = 1.15 // from the ground to the hip joints
+export const HIPS = 1.15 // from the ground to the hip joints
 const clamp01 = (x: number) => (x < 0 ? 0 : x > 1 ? 1 : x)
 const smooth = (x: number) => x * x * (3 - 2 * x)
 
@@ -44,6 +44,10 @@ export type Pose = {
   blink: number
   /** 0..1, down on one knee: its left foot planted in front, its right knee on the ground */
   kneel?: number
+  /** 0..1, on the Bullet: sitting, with both hands on the bars */
+  ride?: number
+  /** 0..1, the wind of the ride, in what hangs loose */
+  wind?: number
   // ---- in conversation (the crew's window acts through the avatar: walker.ts, components/site/crew) ----
   /** 0..1, the mouth open, as it talks */
   mouth?: number
@@ -464,6 +468,24 @@ export function createFigure({ christmas = false }: { christmas?: boolean } = {}
         right.shoulder.rotation.x = m(right.shoulder.rotation.x, -0.3)
         right.elbow.rotation.x = m(right.elbow.rotation.x, -0.55)
       }
+    }
+
+    // on the Bullet: it sits upright, its boots on the pegs and its hands on the bars. Its left leg is behind the tank
+    const r = p.ride ?? 0
+    legs[0].thigh.visible = r < 0.5
+    if (r > 0) {
+      const m = (a: number, b: number) => a + (b - a) * r
+      legs.forEach(({ thigh, knee }) => {
+        thigh.rotation.x = m(thigh.rotation.x, -0.98)
+        knee.rotation.x = m(knee.rotation.x, 1.12)
+      })
+      torso.rotation.x = m(torso.rotation.x, 0.13)
+      arms.forEach(({ shoulder, elbow, side }) => {
+        // (its right hand is the one on this side)
+        toward(shoulder.rotation, r, side < 0 ? -1.12 : -0.92, side * -0.12, side * 0.06)
+        toward(elbow.rotation, r, side < 0 ? -0.62 : -0.74, 0, 0)
+      })
+      head.rotation.x = m(head.rotation.x, p.lookPitch - 0.08)
     }
     sway?.(p, root.rotation.y + p.lookYaw)
   }

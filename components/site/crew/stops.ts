@@ -15,6 +15,7 @@ const PROJECTS: Stop[] = projects.map((p) => ({
 const SECTIONS: Stop[] = [
   { id: "experience", label: "his experience", section: "#experience", say: "Here's his **experience**, starting with his internship at **Bajaj Finserv Health**." },
   { id: "research", label: "research and awards", section: "#research", say: "And here are his **patents, paper and awards**." },
+  { id: "certifications", label: "his certifications", section: "#certifications", say: "These are his **certifications**, with who issued each of them, and when." },
   { id: "skills", label: "his skills", section: "#skills", say: "These are his **skills**, grouped by what they are for." },
   { id: "more", label: "more projects", section: "#more", say: "A few **more of his projects**, each with a link to its code." },
   { id: "contact", label: "how to reach him", section: "#contact", say: "This is **how to reach him**: email, his résumé, GitHub and LinkedIn." },
@@ -34,7 +35,8 @@ export function stopForRecord(r: { id: string; kind: string }): Stop | undefined
   if (r.id === "kafka") return stopById("freight")
   if (r.kind === "project") return stopById(r.id) ?? (MORE.has(r.id) ? stopById("more") : undefined)
   if (r.kind === "experience" || r.kind === "education") return stopById("experience")
-  if (r.kind === "research" || r.kind === "award" || r.kind === "certificate") return stopById("research")
+  if (r.kind === "research" || r.kind === "award") return stopById("research")
+  if (r.kind === "certificate") return stopById("certifications")
   return stopById(r.kind)
 }
 

@@ -10,10 +10,10 @@ export const maxDuration = 45
 
 /** What was posted, held to its limits, or null when it is no question. The history is the visitor's word as well, both sides of it. */
 function read(body: unknown): RunRequest | null {
-  const { question, history = [] } = (body ?? {}) as Partial<RunRequest>
+  const { question, history = [], drill } = (body ?? {}) as Partial<RunRequest>
   if (typeof question !== "string" || !question.trim() || !Array.isArray(history)) return null
   const said = history.filter((t) => (t?.role === "user" || t?.role === "assistant") && typeof t.content === "string")
-  return { question: question.trim().slice(0, 600), history: said.slice(-8).map(({ role, content }) => ({ role, content: content.slice(0, 700) })) }
+  return { question: question.trim().slice(0, 600), history: said.slice(-8).map(({ role, content }) => ({ role, content: content.slice(0, 700) })), drill: drill === true }
 }
 
 export async function POST(request: Request) {

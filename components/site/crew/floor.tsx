@@ -6,12 +6,13 @@ import { season } from "@/content/site"
 import { agentById, type AgentId } from "@/lib/crew/contract"
 import { at, onTop, rounded, Slab, visible, type Pt, type Rect } from "../iso"
 import { TechIcon } from "../tech-icon"
-import { plural, type Run } from "./run"
+import { barred, drillOf, plural, type Run } from "./run"
 
 // The crew at work, drawn the way the architectures on the page are: SAITAMA on a plate in the middle, the
 // agents on chips round it, and light along the wires between them. My avatar itself stands on the plate
 // (components/avatar/walker.ts). What a chip shows is what its agent is doing in the run: an agent at work warms
-// up, takes its colour, and the snow on it melts.
+// up, takes its colour, and the snow on it melts. On the way in stands the gate that every one of them has to get past
+// (lib/crew/gate.ts), and a chip wears a key for as long as its agent has a credential.
 
 // the diagrams' own measures (iso-diagram.tsx): a column, a row, and a chip
 const CX = 262
@@ -21,7 +22,7 @@ const B = 110
 const UP = 24 // the top of a chip
 const PLATE: Rect = { x: CX, y: CY, a: A, b: 132 }
 
-type Seat = Exclude<AgentId, "saitama">
+type Seat = Exclude<AgentId, "saitama" | "gate">
 /** Where each of them sits, as column and row (the one behind SAITAMA is left empty), and what its pill says while it has nothing to do. */
 const SEATS: { id: Seat; cell: [number, number]; about: string; via?: [number, number][] }[] = [
   { id: "agents", cell: [1, 0], about: "LLMs, RAG" }, // (its pill is at the far end, or SAITAMA would stand in front of it)
@@ -32,6 +33,8 @@ const SEATS: { id: Seat; cell: [number, number]; about: string; via?: [number, n
   { id: "career", cell: [2, 2], about: "jobs, awards", via: [[1.5, 1], [1.5, 2]] },
 ]
 const YOU: [number, number] = [0, 2]
+/** The gate, on the wire that comes in from the reader, where it crosses the way between the chips. */
+const GATE: Rect = { x: 0.5 * CX + A / 2 - 29, y: 1.5 * CY + B / 2 - 24, a: 58, b: 54 }
 /** A question for each specialist: pointing at it offers it, and a click asks it. */
 export const ONE_FOR: Partial<Record<AgentId, string>> = {
   backend: "How has Arav used Kafka in production?",
@@ -61,12 +64,18 @@ for (let i = -4; i <= 11; i++) {
   if (i <= 9) grid.push(`M${-4 * GRID} ${i * GRID}H${11 * GRID}`)
 }
 
-type Look = { state: "idle" | "asked" | "busy" | "done" | "out"; pill: string }
+type Look = { state: "idle" | "asked" | "busy" | "done" | "out" | "barred"; pill: string }
 const DOING: Record<string, string> = { search: "searching", read: "reading", trace: "tracing" }
 
 /** How an agent looks at this point of a run. */
 function look(id: Seat, about: string, run: Run | null): Look {
   if (!run) return { state: "idle", pill: about }
+  if (drillOf(run)) {
+    const tried = run.spans.findLast((s) => s.kind === "drill" && s.agent === id)
+    if (!tried) return { state: "idle", pill: about }
+    if (tried.end === undefined) return { state: "busy", pill: "breaking in" }
+    return tried.ok ? { state: "barred", pill: "turned away" } : { state: "done", pill: "got through" }
+  }
   if (id === "checker") {
     const check = run.spans.findLast((s) => s.kind === "check")
     if (!check) return { state: "idle", pill: about }
@@ -84,8 +93,24 @@ function look(id: Seat, about: string, run: Run | null): Look {
 /** … and SAITAMA: what it is at is written on its plate. */
 function lead(run: Run | null, live: boolean): Look {
   const open = run?.spans.findLast((s) => s.agent === "saitama" && s.end === undefined)
-  if (open) return { state: "busy", pill: open.kind === "plan" ? "planning" : "writing" }
+  if (open) return { state: "busy", pill: open.kind === "plan" ? "planning" : open.kind === "drill" ? "breaking in" : "writing" }
   return { state: "idle", pill: live && run?.answer ? "answering" : live && run ? "waiting" : "plans, writes" }
+}
+
+/** The credential that an agent wears: a live one, one that has been taken back, or none in this run. */
+function keyOf(id: AgentId, run: Run | null): "live" | "gone" | null {
+  const all = run?.credentials.filter((c) => c.agent === id) ?? []
+  return !all.length ? null : all.some((c) => c.gone === undefined) ? "live" : "gone"
+}
+/** … on the top of its chip. */
+function Key({ x, y, state }: { x: number; y: number; state: "live" | "gone" }) {
+  return (
+    <g className={`cf-key is-${state}`} transform={`translate(${x} ${y})`}>
+      <circle r={14} />
+      <path d="M-1.6 1.6 6.6 -6.6M3.4 -3.4 6 -0.8M6.6 -6.6 8.4 -4.8" />
+      <circle className="cf-key-bow" cx={-3.8} cy={3.8} r={3.4} />
+    </g>
+  )
 }
 
 /** The light that has run along the wires so far: out to an agent as it is asked, and back as it hands in what it found. */
@@ -93,7 +118,7 @@ function lights(run: Run | null) {
   if (!run) return []
   const out: { key: string; on: Seat | "you"; back?: boolean }[] = [{ key: "asked", on: "you", back: true }]
   for (const s of run.spans) {
-    if ((s.kind !== "work" && s.kind !== "check") || s.agent === "saitama") continue
+    if ((s.kind !== "work" && s.kind !== "check" && s.kind !== "drill") || s.agent === "saitama" || s.agent === "gate") continue
     out.push({ key: `${s.id}-out`, on: s.agent })
     if (s.end !== undefined) out.push({ key: `${s.id}-back`, on: s.agent, back: true })
   }
@@ -122,14 +147,19 @@ type Props = {
   live: boolean
   /** ask a question, by a click on the agent it is one for */
   ask?: (question: string) => void
+  /** see what the gate has ruled */
+  audit: () => void
   hover: (agent: AgentId | null) => void
 }
 
-export const Floor = memo(function Floor({ run, id, live, ask, hover }: Props) {
+export const Floor = memo(function Floor({ run, id, live, ask, audit, hover }: Props) {
   const uid = useId().replace(/:/g, "")
   const boss = lead(run, live)
   const looks = Object.fromEntries(SEATS.map((s) => [s.id, look(s.id, s.about, run)])) as Record<Seat, Look>
   const [px, py] = FEET
+  const leadKey = keyOf("saitama", run)
+  const ruled = run?.log.at(-1)
+  const atGate = run?.spans.some((s) => s.agent === "gate" && s.end === undefined)
 
   return (
     <div className="iso-diagram cf">
@@ -166,7 +196,7 @@ export const Floor = memo(function Floor({ run, id, live, ask, hover }: Props) {
 
         {/* in the order that they stand in front of each other */}
         {SEATS.slice(0, 3).map((s) => (
-          <Agent key={s.id} {...s} look={looks[s.id]} glow={`${uid}-g`} ask={ask} hover={hover} />
+          <Agent key={s.id} {...s} look={looks[s.id]} worn={keyOf(s.id, run)} glow={`${uid}-g`} ask={ask} hover={hover} />
         ))}
         <g className={`iso-node cf-lead is-${boss.state}`} data-line="none">
           <SnowRoundPart x={PLATE.x} y={PLATE.y} z={0} a={PLATE.a} b={PLATE.b} seed={71} />
@@ -184,13 +214,50 @@ export const Floor = memo(function Floor({ run, id, live, ask, hover }: Props) {
               {boss.pill}
             </text>
           </g>
+          {leadKey ? (
+            <g transform={onTop(PLATE.x, PLATE.y, UP)}>
+              <Key x={PLATE.a - 24} y={PLATE.b - 50} state={leadKey} />
+            </g>
+          ) : null}
           {/* where my avatar stands; its picture is there for browsers, and pages, that it is not drawn on */}
           <rect data-avatar="crew" x={px - TALL * 0.25} y={py - TALL} width={TALL * 0.5} height={TALL} fill="none" />
           <image className="cf-picture" href={season === "christmas" ? "/avatar-christmas.webp" : "/avatar-still.png"} x={px - TALL * 0.35} y={py - TALL} width={TALL * 0.7} height={TALL} preserveAspectRatio="xMidYMax meet" />
         </g>
         {SEATS.slice(3).map((s) => (
-          <Agent key={s.id} {...s} look={looks[s.id]} glow={`${uid}-g`} ask={ask} hover={hover} />
+          <Agent key={s.id} {...s} look={looks[s.id]} worn={keyOf(s.id, run)} glow={`${uid}-g`} ask={ask} hover={hover} />
         ))}
+
+        {/* the gate: a ring goes out from it at every ruling, red when it is a refusal */}
+        <g
+          className={`iso-node cf-gate ${atGate ? "is-busy" : run && barred(run) ? "is-shut" : ""}`}
+          data-agent="gate"
+          data-line="none"
+          role="button"
+          tabIndex={0}
+          aria-label="Gate: checks every credential. See what it ruled"
+          onClick={audit}
+          onKeyDown={(e: KeyboardEvent) => {
+            if (e.key !== "Enter" && e.key !== " ") return
+            e.preventDefault()
+            audit()
+          }}
+          onMouseEnter={() => hover("gate")}
+          onMouseLeave={() => hover(null)}
+          onFocus={() => hover("gate")}
+          onBlur={() => hover(null)}
+        >
+          {live && ruled ? (
+            <g key={`${id}-${ruled.n}`} className={`cf-ruled is-${ruled.ruling}`} transform={onTop(GATE.x, GATE.y, 0)}>
+              <rect x={-4} y={-4} width={GATE.a + 8} height={GATE.b + 8} rx={16} />
+            </g>
+          ) : null}
+          <g className="iso-node-lift">
+            <Slab className="iso-chip" x={GATE.x} y={GATE.y} z={4} a={GATE.a} b={GATE.b} h={20} />
+            <g transform={onTop(GATE.x, GATE.y, UP)}>
+              <TechIcon name="shield" x={(GATE.a - 34) / 2} y={(GATE.b - 34) / 2} size={34} />
+            </g>
+          </g>
+        </g>
 
         {/* the reader */}
         <g className="iso-node is-source" transform={onTop(YOU[0] * CX, YOU[1] * CY, 0)}>
@@ -205,7 +272,7 @@ export const Floor = memo(function Floor({ run, id, live, ask, hover }: Props) {
   )
 })
 
-const Agent = memo(function Agent({ id, cell, look, glow, ask, hover }: { id: Seat; cell: [number, number]; look: Look; glow: string; ask?: (q: string) => void; hover: (a: AgentId | null) => void }) {
+const Agent = memo(function Agent({ id, cell, look, worn, glow, ask, hover }: { id: Seat; cell: [number, number]; look: Look; worn: "live" | "gone" | null; glow: string; ask?: (q: string) => void; hover: (a: AgentId | null) => void }) {
   const { name, role, line, icon } = agentById[id]
   const { x, y } = chip(cell)
   const seed = cell[0] * 31 + cell[1] * 17 + 5
@@ -251,6 +318,7 @@ const Agent = memo(function Agent({ id, cell, look, glow, ask, hover }: { id: Se
           <text className="iso-node-name" x={70} y={B / 2 + 10.5} style={{ fontSize: 29 }}>
             {name}
           </text>
+          {worn ? <Key x={A - 24} y={24} state={worn} /> : null}
         </g>
       </g>
     </g>

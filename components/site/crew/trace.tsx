@@ -1,6 +1,6 @@
 "use client"
 
-import { memo, useEffect, useMemo, useRef, useState } from "react"
+import { memo, useEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import { agentById, type AgentId } from "@/lib/crew/contract"
 import { plural, took, type Run, type Span } from "./run"
 
@@ -35,7 +35,7 @@ const TO_COME: { who: AgentId; does: string; from: number; to: number }[] = [
 
 const inOrder = (spans: Span[]) => spans.filter((s) => !s.parent).flatMap((s) => [s, ...spans.filter((t) => t.parent === s.id)])
 
-export const Trace = memo(function Trace({ run }: { run: Run | null }) {
+export const Trace = memo(function Trace({ run, tabs }: { run: Run | null; tabs: ReactNode }) {
   const now = useClock(run)
   const spans = run?.spans
   const rows = useMemo(() => inOrder(spans ?? []), [spans])
@@ -53,7 +53,7 @@ export const Trace = memo(function Trace({ run }: { run: Run | null }) {
   return (
     <section className={`ct ${rows.length ? "" : "is-empty"}`} aria-label="Trace of the run">
       <header className="ct-head">
-        <h3>Trace</h3>
+        {tabs}
         <p>
           {run && rows.length ? (
             <>

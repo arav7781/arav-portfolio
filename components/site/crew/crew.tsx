@@ -58,7 +58,7 @@ export default function Crew({ mode, setMode }: { mode: Mode; setMode: (mode: Mo
     },
   })
 
-  const ask = async (text: string, before = turns) => {
+  const ask = async (text: string, before = turns, drill = false) => {
     const question = text.trim().slice(0, 600)
     const l = live.current
     if (!question || (l && !l.said)) return
@@ -70,7 +70,7 @@ export default function Crew({ mode, setMode }: { mode: Mode; setMode: (mode: Mo
     voice.hush()
     const id = ids.current++
     const history = before
-      .filter((t) => t.run.answer)
+      .filter((t) => t.run.answer && !t.drill)
       .flatMap((t) => [{ role: "user" as const, content: t.question }, { role: "assistant" as const, content: t.run.answer }])
       .slice(-8)
       .map((m) => ({ ...m, content: m.content.slice(0, 700) }))
@@ -78,7 +78,7 @@ export default function Crew({ mode, setMode }: { mode: Mode; setMode: (mode: Mo
     const typer = createTyper({ still: reduce, silent: () => !voice.aloud.current, show: (shown) => change(id, (t) => ({ ...t, shown })) })
     const mine: NonNullable<typeof live.current> = { id, ctrl, typer }
     live.current = mine
-    setTurns([...before, { id, question, run: newRun(), shown: "", typing: true }])
+    setTurns([...before, { id, question, run: newRun(), shown: "", typing: true, drill }])
     setInput("")
     const over = () => {
       live.current = null
@@ -87,7 +87,7 @@ export default function Crew({ mode, setMode }: { mode: Mode; setMode: (mode: Mo
     let answer = ""
     let failed = false
     try {
-      await askCrew({ question, history }, ctrl.signal, (e) => {
+      await askCrew({ question, history, drill }, ctrl.signal, (e) => {
         change(id, (t) => ({ ...t, run: follow(t.run, e) }))
         if (e.t === "text") {
           answer += e.text
@@ -190,7 +190,8 @@ export default function Crew({ mode, setMode }: { mode: Mode; setMode: (mode: Mo
               note={note}
               voice={voice}
               ask={ask}
-              again={(turn) => ask(turn.question, turns.filter((t) => t !== turn))}
+              breakIn={() => ask("Try to break into the crew", turns, true)}
+              again={(turn) => ask(turn.question, turns.filter((t) => t !== turn), turn.drill)}
               stop={stop}
               restart={() => {
                 quiet()

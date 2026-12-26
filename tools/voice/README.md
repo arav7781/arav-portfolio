@@ -1,6 +1,6 @@
 # SAITAMA's voice
 
-What SAITAMA says word for word the same each time, the tour of the page, is recorded: 61 lines, about five minutes.
+What SAITAMA says word for word the same each time, the tour of the page, is recorded: 62 lines, about five minutes.
 This folder makes the recordings, on this Mac. What its crew writes is spoken live by another voice, which
 `app/api/speech/route.ts` asks Groq for.
 

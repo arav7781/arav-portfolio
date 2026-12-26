@@ -26,25 +26,25 @@ export default function Hero() {
             <div className="hg-row">
               <a className="hg-key is-main" href="#work">
                 See my work
-                <SnowCap deep={9} seed={51} />
+                <SnowCap deep={12} seed={51} />
               </a>
               <a className="hg-key" href={links.resume} target="_blank" rel="noreferrer">
                 Download résumé
-                <SnowCap deep={9} seed={52} />
+                <SnowCap deep={12} seed={52} />
               </a>
             </div>
             <div className="hg-row">
               <a className="hg-key is-icon" href={links.github} target="_blank" rel="noreferrer" aria-label="GitHub">
                 <Github size={20} />
-                <SnowCap deep={8} seed={53} />
+                <SnowCap deep={11} seed={53} />
               </a>
               <a className="hg-key is-icon" href={links.linkedin} target="_blank" rel="noreferrer" aria-label="LinkedIn">
                 <Linkedin size={20} />
-                <SnowCap deep={8} seed={54} />
+                <SnowCap deep={11} seed={54} />
               </a>
               <a className="hg-key is-icon" href={links.email} aria-label="Email">
                 <Mail size={20} />
-                <SnowCap deep={8} seed={55} />
+                <SnowCap deep={11} seed={55} />
               </a>
             </div>
           </div>
