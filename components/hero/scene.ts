@@ -3,12 +3,11 @@ import { shelves, type Shelf } from "@/components/snow/tops"
 import { flurry, loose, lying, weather, type Piece } from "@/components/snow/weather"
 import { beam, bow, bullet, fort, GROUP, lamps, palm, PAINTS, type Paint, type Shape } from "./art"
 import { drawn, outline } from "./letters"
-import { tractor, TRACTOR, wheel } from "./tractor"
 
 // The hero is one winter scene. My name stands in the snow with a low light behind it: the letters throw their shadow
 // towards the reader, and the sides of them that the light reaches are bright. By night the letters are the lamps, and
-// what they throw is light. The light goes where the pointer goes. A tractor from Punjab drives in and stops in the open
-// snow; in front of it stands my Bullet, and my avatar walks in and stands beside that (components/avatar).
+// what they throw is light. The light goes where the pointer goes. In front of it all stands my Bullet, and my avatar walks
+// in and stands beside that (components/avatar).
 //
 // The stylesheet lays all of it out (app/hero.css), and the name and the words are text. This measures where they are and
 // draws the rest round them, in pixels of the page. Of one size everything is measured in `u`, which is what a pixel of
@@ -73,8 +72,8 @@ const trace = (ctx: CanvasRenderingContext2D, line: number[]) => {
 export type Scene = {
   /** the theme has changed: read its colours again */
   look(): void
-  /** somebody has started the Bullet, or the tractor */
-  start(which: "bullet" | "tractor"): void
+  /** somebody has started the Bullet */
+  start(): void
   dispose(): void
 }
 
@@ -82,7 +81,7 @@ export function createScene(o: { hero: HTMLElement; sky: HTMLElement; still: boo
   const { hero, sky, still, christmas } = o
   if (!document.createElement("canvas").getContext("2d")) return null
   const of = <T extends HTMLElement>(name: string) => hero.querySelector<T>(name)!
-  const name = of(".hg-name"), acts = of(".hg-acts"), group = of(".hg-group"), bike = of(".hg-bike"), farm = of(".hg-tractor")
+  const name = of(".hg-name"), acts = of(".hg-acts"), group = of(".hg-group"), bike = of(".hg-bike")
   const root = document.documentElement
 
   const land = createSheet(sky)
@@ -90,12 +89,6 @@ export function createScene(o: { hero: HTMLElement; sky: HTMLElement; still: boo
   const lip = createSheet(hero, 21)
   const machine = createSheet(bike)
   const tied = createSheet(bike, 2)
-  const body = createSheet(farm)
-  const wheels = (["front", "rear"] as const).map((which) => {
-    const sheet = createSheet(farm)
-    sheet.canvas.classList.add("hg-wheel")
-    return { which, sheet }
-  })
 
   const paint = {} as Paint
   let night = false
@@ -105,9 +98,8 @@ export function createScene(o: { hero: HTMLElement; sky: HTMLElement; still: boo
   let rows: Row[] = []
   let laid: Laid[] = []
   let ready = false
-  /** The places of the Bullet and of the tractor on the page: their back wheels, and the pixels to a unit of them. */
+  /** The place of the Bullet on the page: its back wheel, and the pixels to a unit of it. */
   const at = { x: 0, y: 0, z: 1 }
-  const far = { x: 0, y: 0, z: 1 }
   /** Where the light is, where it belongs, and where the pointer would have it. It is `high` over the feet of the letters. */
   const light = { x: 0, rest: 0, to: 0, high: 0 }
 
@@ -424,7 +416,7 @@ export function createScene(o: { hero: HTMLElement; sky: HTMLElement; still: boo
     edge(ctx, (x) => crest(last, x), paint.field, foot + 60)
     edge(ctx, (x) => ridge(x) - u * (4 + 7 * wander(x / (150 * u), 11)), paint.ridge, foot + 60)
     edge(ctx, ridge, paint.near, foot + 60)
-    if (night) put(at, (c) => beam(c, paint, (wide - at.x) / at.z + 40))(ctx)
+    if (night) put((c) => beam(c, paint, (wide - at.x) / at.z + 40))(ctx)
     ctx.fillStyle = paint.pool
     ctx.beginPath()
     ctx.ellipse(at.x + 95 * at.z, at.y + 5 * at.z, 162 * at.z, 10 * at.z, 0, 0, TAU)
@@ -435,12 +427,12 @@ export function createScene(o: { hero: HTMLElement; sky: HTMLElement; still: boo
     edge(ctx, hem, page, foot + 60)
   }
 
-  // ---- the Bullet and the tractor ----
-  /** Something in its own units, at its place on the page. */
-  const put = (p: typeof at, draw: (c: CanvasRenderingContext2D) => void) => (c: CanvasRenderingContext2D) => {
+  // ---- the Bullet ----
+  /** Something in the units of the Bullet, at its place on the page. */
+  const put = (draw: (c: CanvasRenderingContext2D) => void) => (c: CanvasRenderingContext2D) => {
     c.save()
-    c.translate(p.x, p.y)
-    c.scale(p.z, p.z)
+    c.translate(at.x, at.y)
+    c.scale(at.z, at.z)
     draw(c)
     c.restore()
   }
@@ -463,38 +455,16 @@ export function createScene(o: { hero: HTMLElement; sky: HTMLElement; still: boo
     ctx.restore()
   }
   const drawBike = () => {
-    const draw = put(at, (c) => bullet(c, paint, { christmas }))
+    const draw = put((c) => bullet(c, paint, { christmas }))
     machine.clear()
     rim(machine, draw, 1.7)
     draw(machine.ctx)
-  }
-  const drawTractor = () => {
-    const draw = put(far, (c) => tractor(c, paint, { christmas }))
-    const turn = (which: "front" | "rear") =>
-      put(far, (c) => {
-        c.translate(TRACTOR[which].x, TRACTOR[which].y)
-        wheel(c, paint, which)
-      })
-    body.clear()
-    rim(
-      body,
-      (c) => {
-        draw(c)
-        for (const { which } of wheels) turn(which)(c)
-      },
-      Math.max(1, 2 * far.z),
-    )
-    draw(body.ctx)
-    for (const { which, sheet } of wheels) {
-      sheet.clear()
-      turn(which)(sheet.ctx)
-    }
   }
   /** The bow, and the snow on the branches of the fir, which is gone when it does not snow. */
   const drawBow = () => {
     tied.clear()
     if (!christmas) return
-    put(at, (c) => bow(c, paint, weather.snowing() ? 6 : 0))(tied.ctx)
+    put((c) => bow(c, paint, weather.snowing() ? 6 : 0))(tied.ctx)
   }
 
   /** The buttons are planted in the ground too: a little of it lies against their feet. */
@@ -515,7 +485,6 @@ export function createScene(o: { hero: HTMLElement; sky: HTMLElement; still: boo
   const layout = () => {
     if (!hero.offsetWidth) return // the page is being taken away
     unlay()
-    farm.classList.remove("is-coming") // (it is measured where it stops)
     const sx = window.scrollX, sy = window.scrollY
     const rect = (el: HTMLElement) => {
       const b = el.getBoundingClientRect()
@@ -534,10 +503,6 @@ export function createScene(o: { hero: HTMLElement; sky: HTMLElement; still: boo
     at.z = (g.right - g.left) / GROUP.width
     at.x = g.left - GROUP.left * at.z
     at.y = g.bottom
-    const f = rect(farm)
-    far.z = (f.right - f.left) / (TRACTOR.right - TRACTOR.left)
-    far.x = f.left - TRACTOR.left * far.z
-    far.y = f.bottom
     const words = rect(acts.parentElement!)
     // as far as the words, or the top of my hat
     reach = clamp((two ? g.top + 0.3 * (g.bottom - g.top) : words.top) - last.base - 16 * u, 8, 135 * u)
@@ -570,16 +535,6 @@ export function createScene(o: { hero: HTMLElement; sky: HTMLElement; still: boo
     const cover = (s: Sheet) => s.cover(bx.left, bx.top, at.x - 76 * at.z, at.y - 270 * at.z, at.x + 270 * at.z, at.y + 6 * at.z, dpr)
     cover(machine)
     cover(tied)
-    const pad = 4
-    body.cover(f.left, f.top, f.left - pad, f.top - pad, f.right + pad, f.bottom + pad, dpr)
-    farm.style.setProperty("--hg-far", `${wide - f.left + 60 * far.z}px`)
-    for (const { which, sheet } of wheels) {
-      const { x, y, r } = TRACTOR[which], hx = far.x + x * far.z, hy = far.y + y * far.z, half = r * far.z + pad
-      sheet.cover(f.left, f.top, hx - half, hy - half, hx + half, hy + half, dpr)
-      // it turns about its hub, and by as much as it has come
-      sheet.canvas.style.transformOrigin = `${hx - f.left - sheet.canvas.offsetLeft}px ${hy - f.top - sheet.canvas.offsetTop}px`
-      sheet.canvas.style.setProperty("--hg-turn", `${(wide - f.left + 60 * far.z) / (r * far.z)}rad`)
-    }
 
     if (christmas) {
       rows.forEach((row, r) => row.letters.forEach((letter, i) => onLetter(row, letter, r * 5 + i)))
@@ -589,13 +544,11 @@ export function createScene(o: { hero: HTMLElement; sky: HTMLElement; still: boo
       })
       // on the Bullet: not on the bars and the lamps, or it would not be known for one
       const on = above(
-        put(at, (c) => bullet(c, paint, { christmas, bare: true })),
+        put((c) => bullet(c, paint, { christmas, bare: true })),
         [at.x - 40 * at.z, at.y - 150 * at.z, at.x + 262 * at.z, at.y - 60 * at.z],
         { step: 2, ball: 3 },
       )
       if (on.found[0]) lay(bike, bx.left, bx.top, on.left, on.top, on.found[0], { most: 8 * at.z, seed: 3, cliff: 12 * at.z })
-      const over = above(put(far, (c) => tractor(c, paint, { christmas, bare: true })), [f.left, f.top, f.right, far.y - 100 * far.z], { step: far.z > 0.4 ? 1.5 : 1, ball: 2 })
-      if (over.found[0]) lay(farm, f.left, f.top, over.left, over.top, over.found[0], { most: Math.max(3, 13 * far.z), seed: 8, cliff: 9 * far.z })
     }
     Object.assign(flurry, { until: christmas ? foot : 0, horizon: first.base - 20 * u })
     drawAll()
@@ -607,7 +560,6 @@ export function createScene(o: { hero: HTMLElement; sky: HTMLElement; still: boo
     drawLand()
     for (const row of rows) drawCrest(row)
     drawLit()
-    drawTractor()
     drawBike()
     drawBow()
     drawLip()
@@ -645,9 +597,6 @@ export function createScene(o: { hero: HTMLElement; sky: HTMLElement; still: boo
   const unhear = weather.subscribe(() => {
     if (ready) drawBow()
   })
-  const onStop = (e: AnimationEvent) => {
-    if (e.animationName === "hg-come") farm.classList.remove("is-coming")
-  }
   const begin = () => {
     if (gone) return
     readPaint()
@@ -657,8 +606,6 @@ export function createScene(o: { hero: HTMLElement; sky: HTMLElement; still: boo
     hero.dataset.live = sky.dataset.live = ""
     sizes.observe(hero)
     if (still) return
-    farm.classList.add("is-coming")
-    farm.addEventListener("animationend", onStop)
     // it comes round from the right as the page opens
     light.x = light.rest + SWING * 1.3 * u
     shine(light.rest)
@@ -668,10 +615,10 @@ export function createScene(o: { hero: HTMLElement; sky: HTMLElement; still: boo
   // the letters are measured, so they have to be in their own typeface
   document.fonts.load(`800 40px ${getComputedStyle(name).fontFamily}`).then(begin, begin)
 
-  const calm = new Map<HTMLElement, number>()
-  const quiet = (it: HTMLElement) => {
-    window.clearTimeout(calm.get(it))
-    it.classList.remove("is-running")
+  let calm = 0
+  const quiet = () => {
+    window.clearTimeout(calm)
+    bike.classList.remove("is-running")
   }
   return {
     look() {
@@ -684,16 +631,15 @@ export function createScene(o: { hero: HTMLElement; sky: HTMLElement; still: boo
       drawAll()
       window.dispatchEvent(new Event("snow:laid"))
     },
-    start(which) {
-      const it = which === "bullet" ? bike : farm
-      if (!ready || still || it.classList.contains("is-coming")) return
+    start() {
+      if (!ready || still) return
       // the stylesheet shakes it and lets it smoke (.is-running); here the snow comes off it
-      quiet(it)
-      void it.offsetWidth // (so that it begins again)
-      it.classList.add("is-running")
-      calm.set(it, window.setTimeout(quiet, 3400, it))
+      quiet()
+      void bike.offsetWidth // (so that it begins again)
+      bike.classList.add("is-running")
+      calm = window.setTimeout(quiet, 3400)
       for (const { piece } of laid) {
-        if (piece.canvas.parentElement !== it) continue
+        if (piece.canvas.parentElement !== bike) continue
         const off = piece.drift.shake(0.8), box = piece.canvas.getBoundingClientRect()
         for (let i = 0; i < Math.min(26, off / 14); i++)
           loose.push({
@@ -709,17 +655,14 @@ export function createScene(o: { hero: HTMLElement; sky: HTMLElement; still: boo
       gone = true
       ready = false
       cancelAnimationFrame(raf)
-      quiet(bike)
-      quiet(farm)
-      farm.classList.remove("is-coming")
-      farm.removeEventListener("animationend", onStop)
+      quiet()
       sizes.disconnect()
       unhear()
       window.removeEventListener("pointermove", onMove)
       root.removeEventListener("pointerleave", onLeave)
       unlay()
       dropRows()
-      for (const sheet of [land, thrown, lip, machine, tied, body, ...wheels.map((w) => w.sheet)]) sheet.drop()
+      for (const sheet of [land, thrown, lip, machine, tied]) sheet.drop()
       delete hero.dataset.live
       delete sky.dataset.live
       flurry.until = 0
