@@ -494,6 +494,7 @@ html {
   box-shadow: 0 0 0 1px var(--p-hair-2);
 }
 .p-brand-name {
+  white-space: nowrap;
   font-family: var(--font-display), sans-serif;
   font-size: 1.05rem;
   font-weight: 650;
@@ -503,6 +504,7 @@ html {
   display: flex;
   gap: 4px;
   margin-left: auto;
+  white-space: nowrap;
 }
 .p-nav-links a {
   display: inline-flex;
@@ -1493,6 +1495,18 @@ html {
 }
 
 /* ---------- narrower windows ---------- */
+/* the links in the bar go without their icons before they would break in two */
+@media (max-width: 1240px) {
+  .p-nav-in {
+    gap: 12px;
+  }
+  .p-nav-links a {
+    padding: 8px 9px;
+  }
+  .p-nav-links a svg {
+    display: none;
+  }
+}
 @media (max-width: 1080px) {
   .p-nav-links,
   .p-nav-cta {
