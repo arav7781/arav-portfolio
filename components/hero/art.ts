@@ -224,7 +224,7 @@ export function palm(x: number, y: number, height: number, lean: number): { shap
 /** The Bullet and me beside it: how far to the left of the back wheel that begins, how wide and how high it is, and where I stand. */
 export const GROUP = { left: -69, width: 437, height: 262, seat: 306 }
 const BASE = 192
-const WHEEL = 46
+export const WHEEL = 46
 
 const SEAT_LINE = "M73 -105C68 -112 56 -114.6 40 -114.2L-8 -114.6C-16 -115 -24 -117.6 -28.6 -114.6C-33 -111 -32 -102 -27.6 -99.4L58 -96.8C68 -96.8 76 -99.6 73 -105Z"
 const TANK =
@@ -254,8 +254,12 @@ export function beam(ctx: CanvasRenderingContext2D, paint: Paint, far: number) {
   ctx.restore()
 }
 
-/** A Bullet Standard on its centre stand; at Christmas with a fir strapped on behind. `bare`: only what snow can lie on. */
-export function bullet(ctx: CanvasRenderingContext2D, paint: Paint, o: { christmas: boolean; bare?: boolean }) {
+/**
+ * A Bullet Standard; at Christmas with a fir strapped on behind. `turn` is how far round its wheels are, in radians, `blur` how
+ * fast they go, 0 to 1, and `stand` whether its stand is down, 0 to 1. `bare`: only what snow can lie on.
+ */
+export function bullet(ctx: CanvasRenderingContext2D, paint: Paint, o: { christmas: boolean; bare?: boolean; turn?: number; blur?: number; stand?: number }) {
+  const { turn = 0, blur = 0, stand = 1 } = o
   const { draw, rule, rod, oval, disc } = pen(ctx, paint.ink)
   ctx.save()
   ctx.lineJoin = ctx.lineCap = "round"
@@ -274,11 +278,13 @@ export function bullet(ctx: CanvasRenderingContext2D, paint: Paint, o: { christm
 
   const wheel = (x: number, turn: number, hub: number) => {
     const y = -WHEEL
+    ctx.globalAlpha = 1 - 0.55 * blur
     for (let k = 0; k < 20; k++) {
       // the spokes leave the hub at a slant and cross each other
       const a = turn + (k / 20) * TAU, b = a + (k % 2 ? 0.34 : -0.34)
       rule(`M${x + Math.cos(b) * 8} ${y + Math.sin(b) * 8}L${x + Math.cos(a) * 32} ${y + Math.sin(a) * 32}`, paint["metal-3"], 0.9)
     }
+    ctx.globalAlpha = 1
     disc(x, y, 38.9, null, 14.6)
     rule(arc(x, y, 40.2, 0, 360), paint.rubber, 7.4)
     rule(arc(x, y, 33.8, 0, 360), paint.metal, 2.8)
@@ -291,10 +297,15 @@ export function bullet(ctx: CanvasRenderingContext2D, paint: Paint, o: { christm
   if (o.christmas) fir(ctx, paint)
 
   // the stand, the wheels, the frame
+  ctx.save()
+  ctx.translate(68, -35)
+  ctx.rotate(radians(82 * (1 - stand)))
+  ctx.translate(-68, 35)
   rod("M72 -34L69 -3", paint["metal-3"], 2.4, 2)
   rod("M64 -36L58 -3M53 -1.6L64 -1.6", paint["metal-3"], 2.8, 2)
-  wheel(0, 0.1, 10)
-  wheel(BASE, 0.2, 11.5)
+  ctx.restore()
+  wheel(0, 0.1 + turn, 10)
+  wheel(BASE, 0.2 + turn, 11.5)
   rod("M138 -112L127 -48", paint.enamel, 3.4, 1.8)
   rod("M62 -98L58 -50L0 -46", paint.enamel, 3.6, 1.8)
 

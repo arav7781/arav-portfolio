@@ -1,17 +1,19 @@
 import * as THREE from "three"
-import { createFigure, HEIGHT, WIDTH } from "./figure"
+import { loose, weather } from "@/components/snow/weather"
+import { createFigure, HEIGHT, HIPS, WIDTH } from "./figure"
 import { createTrail, roadAt, roadPoint, roadThrough, type Road } from "./trail"
 import { cornerOf, drawingTop, sideOf, underNav } from "./bubble"
 import { avatarAt, lookTarget, tour } from "./bus"
+import { ALIGHT, onBullet, ride, rideAt, SEAT } from "./ride"
 
 // My avatar at large on the page. One see-through canvas is fixed over everything, and the figure is
 // drawn on it where the page wants it. It walks one path, the way the cheetah ran its road on the
 // AI Cortex landing page:
 //
-//   in the hero       it walks in from the right edge of the window to its place beside the Bullet
-//                     (components/hero), waves, and stands watching the pointer
-//   then              as the page is scrolled it walks out again the way it came, along the snow to the
-//                     margin, down the margin beside the column, and in along the contact card's ground to
+//   in the hero       it comes in on its Bullet (ride.ts, components/hero), hops off, walks to its place beside that,
+//                     waves, and stands watching the pointer. (Back from another page, with the Bullet there already, it
+//                     walks in from the right edge of the window.)
+//   then              as the page is scrolled it walks out to the right, along the snow to the margin, down the margin beside the column, and in along the contact card's ground to
 //                     its last place, where it waves again
 //
 // Where it is on that path is a smooth function of the scroll (trail.ts), so it walks evenly; it can
@@ -117,7 +119,7 @@ export function createWalker(o: WalkerOptions): Walker | null {
   let roadDue = true
   const layout = () => {
     width = Math.max(1, document.documentElement.clientWidth || window.innerWidth)
-    height = Math.max(1, window.innerHeight)
+    height = Math.max(1, o.canvas.clientHeight || window.innerHeight)
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2))
     renderer.setSize(width, height, false)
     camera.left = 0
@@ -187,8 +189,10 @@ export function createWalker(o: WalkerOptions): Walker | null {
     if (road && key === roadKey) return
     roadKey = key
     road = roadThrough(corners, { radius: clamp(height * 0.06, 28, 64), view, maxScroll, ride: 0.62 })
-    trail.layout(road, width, Math.min(tallest, Math.ceil(d.y + 24)), (at) => ({ step: (STRIDE * sizeAt(at)) / 2, size: sizeAt(at) }))
+    trail.layout(road, width, Math.min(tallest, Math.ceil(d.y + 24)), (at) => ({ step: (STRIDE * sizeAt(at)) / 2, size: sizeAt(at) }), rode ? alight() : undefined)
   }
+  /** Where it comes down when it hops off its Bullet: before it, a little nearer than that stands. */
+  const alight = () => ({ x: ride.x + ALIGHT * ride.z, y: ride.y + sizes.hero * 0.12 })
   /** How big it is at a distance along its path: it shrinks on the way to the margin, and grows again on the way in to the contact card. */
   const sizeAt = (at: number) => {
     if (!road) return sizes.hero
@@ -231,6 +235,11 @@ export function createWalker(o: WalkerOptions): Walker | null {
   let over = false
   // ---- a leap: where from, and how far into it (0..1); and when it last landed ----
   let leap: { x: number; y: number; size: number; t: number } | null = null
+  // ---- the ride in ----
+  let rode = false // it came on its Bullet
+  let getsOff = false // it is on its way down from it
+  let strolls = false // and then to its place, with all the time in the world
+  let seated = 0
   let landedAt = -100
   // ---- in conversation (the crew's window and guide, through the bus): how far into each gesture it is ----
   const cv = { think: 0, talk: 0, shrug: 0, ear: 0, brow: 0, tilt: 0, point: 0 }
@@ -361,8 +370,20 @@ export function createWalker(o: WalkerOptions): Walker | null {
     return crewSpot
   }
 
-  const draw = (dt: number) => {
+  const draw = (dt: number, now = performance.now()) => {
     const scrollY = window.scrollY
+    if (!placed && !o.still && atTop && ride.stage === "due" && !tour.open && wall < 7) {
+      // the hero has yet to say whether it comes on its Bullet
+      ride.rider = true
+      return where
+    }
+    const riding = ride.stage === "coming" && !tour.open
+    if (riding && !rode) {
+      rode = true
+      roadDue = true
+      plannedAt = -1
+    }
+    const on = riding ? rideAt(now) : null
     if (roadDue && wall - plannedAt > 0.2) plan()
     flow = o.still || !placed ? scrollY : damp(flow, scrollY, 12, dt)
     if (Math.abs(scrollY - flow) < 0.05) flow = scrollY
@@ -383,7 +404,7 @@ export function createWalker(o: WalkerOptions): Walker | null {
       tx = pt.x
       ty = pt.y
       tsize = sizeAt(along)
-      trail?.draw(along, placed ? pos.x : Infinity)
+      trail?.draw(along, placed && !riding && !getsOff ? pos.x : null)
     } else if (closeBox && closeBox.top < height * 0.8 && closeBox.bottom > 0) {
       tx = closeBox.left + closeBox.width / 2
       ty = closeBox.bottom - closeBox.height * 0.04 + scrollY
@@ -416,12 +437,34 @@ export function createWalker(o: WalkerOptions): Walker | null {
     }
 
     // -- where it is: on its path it is exactly where its path is; anywhere else it walks there --
+    if (on?.stands) {
+      // it has stopped: it hops off, on the side of the reader
+      ride.stage = "over"
+      leap = { x: pos.x, y: pos.y, size, t: 0 }
+      getsOff = strolls = true
+    }
+    if (getsOff && !visiting) {
+      const to = alight()
+      tx = to.x
+      ty = to.y
+      tsize = sizes.hero
+    }
     const was = { x: pos.x, y: pos.y }
-    if (!placed) {
+    if (on && !on.stands) {
+      // on the seat of its Bullet, wherever that is by now
+      const seat = onBullet(on, SEAT.x, SEAT.y)
+      size = home?.size ?? sizes.hero
+      pos.x = seat.x
+      pos.y = seat.y + HIPS * size * Math.cos(TILT)
+      was.x = pos.x
+      was.y = pos.y
+      placed = true
+      attached = false
+    } else if (!placed) {
       placed = true
       size = tsize
       if (atTop && !o.still) {
-        // when the page opens it walks in from the right edge of the window
+        // it walks in from the right edge of the window
         pos.x = width + WIDTH * tsize * 1.2
         pos.y = home ? home.y : height * 0.8 + scrollY
         was.x = pos.x
@@ -432,10 +475,12 @@ export function createWalker(o: WalkerOptions): Walker | null {
         attached = !visiting
       }
     }
-    if (leap) {
+    if (on && !on.stands) {
+      // (it goes where the Bullet goes)
+    } else if (leap) {
       leap.t = Math.min(1, leap.t + dt / LEAP)
       const k = ease(leap.t)
-      const rise = Math.min(170, 50 + Math.hypot(tx - leap.x, ty - leap.y) * 0.16)
+      const rise = getsOff ? size * 0.75 : Math.min(170, 50 + Math.hypot(tx - leap.x, ty - leap.y) * 0.16)
       pos.x = mix(leap.x, tx, k)
       pos.y = mix(leap.y, ty, k) - Math.sin(leap.t * Math.PI) * rise
     } else if (attached || (visiting?.kind === "crew" && !o.still && placed && Math.hypot(tx - pos.x, ty - pos.y) < height * 0.5)) {
@@ -456,7 +501,9 @@ export function createWalker(o: WalkerOptions): Walker | null {
           ? Math.min(fastest, Math.max(pace * 2.2, far * 2.5))
           : visiting
             ? pace
-            : Math.min(fastest * 1.2, Math.max(pace * 1.5, far * 8))
+            : strolls && flow < height * 0.3
+              ? size * 3.3
+              : Math.min(fastest * 1.2, Math.max(pace * 1.5, far * 8))
       // left far behind, it is put down most of a second short and walks in from there
       if (far > Math.max(width, height) * 1.2) {
         pos.x = tx - (dx / far) * speed * 0.6
@@ -471,15 +518,22 @@ export function createWalker(o: WalkerOptions): Walker | null {
         pos.x += (dx / far) * step
         pos.y += (dy / far) * step
       }
-      if (!visiting && Math.hypot(tx - pos.x, ty - pos.y) < 1.5) attached = true
+      if (!visiting && Math.hypot(tx - pos.x, ty - pos.y) < 1.5) {
+        attached = true
+        strolls = false
+      }
     }
     size = o.still ? tsize : leap ? mix(leap.size, tsize, ease(leap.t)) : damp(size, tsize, 8, dt)
-    const inAir = !!leap
+    const inAir = !!leap || (!!on && !on.stands)
     if (leap && leap.t >= 1) {
       leap = null
       landedAt = wall
-      attached = !visiting
+      attached = !visiting && !getsOff
+      if (getsOff && weather.snowing())
+        for (let i = 0; i < 14; i++) loose.push({ x: pos.x + (Math.random() - 0.5) * size * 0.7, y: pos.y - scrollY - 3, vx: (Math.random() - 0.5) * 260, vy: -50 - Math.random() * 130, size: 2 + Math.random() * 5 })
+      getsOff = false
     }
+    seated = damp(seated, on && !on.stands ? 1 : 0, on && !on.stands ? 60 : 11, dt)
     const arrived = Math.hypot(tx - pos.x, ty - pos.y) < 2
 
     // -- how it moves: from what it actually did this frame --
@@ -508,7 +562,9 @@ export function createWalker(o: WalkerOptions): Walker | null {
     const guideAim = visiting?.kind === "guide" && visiting.aim ? { x: visiting.aim.x, y: visiting.aim.y - scrollY } : null
     const aim = partBox && partBox.width > 0 ? { x: partBox.left + partBox.width / 2, y: partBox.top + partBox.height / 2 } : guideAim
     let yawTo: number
-    if (going) yawTo = Math.atan2(vel.x, vel.y * 1.4)
+    if (on && !on.stands) yawTo = 1.2 // the way the Bullet goes, turned a little to the reader
+    else if (getsOff) yawTo = 0.7
+    else if (going) yawTo = Math.atan2(vel.x, vel.y * 1.4)
     // a teacher at the board stands open to the class: turned only a little towards what it shows
     else if (aim) yawTo = Math.sign(aim.x - sx || 1) * 0.3
     else if (watching && seen) yawTo = Math.sign(seen.x - sx || -1) * 0.75
@@ -518,7 +574,7 @@ export function createWalker(o: WalkerOptions): Walker | null {
       const inMargin = !!road && !visiting && along > (road.marks[1] ?? 0) + 1 && along < (road.marks[2] ?? 0) - 1
       yawTo = inMargin ? -0.35 + toPointer * 0.25 : toPointer * 0.45
     }
-    yaw = wrap(yaw + wrap(yawTo - yaw) * (1 - Math.exp(-9 * dt)))
+    yaw = on && !on.stands ? yawTo : wrap(yaw + wrap(yawTo - yaw) * (1 - Math.exp(-9 * dt)))
 
     // -- at a drawing it goes down on one knee to watch --
     settled = !tour.open && visiting && visiting === want && visiting.kind === "diagram" && arrived && !going ? settled + dt : 0
@@ -547,7 +603,11 @@ export function createWalker(o: WalkerOptions): Walker | null {
     // -- where it looks: at what it was brought to see, else at the pointer; and it blinks --
     const headY = sg - size * HEIGHT * (0.8 - 0.14 * kneel)
     // (in conversation that decides where it looks, not the drawing's light)
-    if (watching && seen && !(tour.open && !going)) {
+    if (on) {
+      // it looks where it is going, and as it stops, at you
+      lookYaw = damp(lookYaw, on.off > 60 * ride.z ? -0.32 : -0.85, 7, dt)
+      lookPitch = damp(lookPitch, 0.02, 7, dt)
+    } else if (watching && seen && !(tour.open && !going)) {
       const dx = clamp((seen.x - sx) / (width * 0.3), -1, 1)
       const dy = clamp((seen.y - headY) / (height * 0.45), -1, 1)
       lookYaw = damp(lookYaw, dx * 0.5, 5, dt)
@@ -595,8 +655,8 @@ export function createWalker(o: WalkerOptions): Walker | null {
       point: aim && (visiting?.kind === "guide" ? arrived : true) && !going && mood !== "thinking" ? Math.sign(aim.x - sx || 1) : 0,
     }
     for (const k of Object.keys(cv) as (keyof typeof cv)[]) cv[k] = o.still ? target[k] : damp(cv[k], target[k], 7, dt)
-    const now = performance.now()
-    const fall = (now - tour.syllAt) / 1000
+    const clock = performance.now()
+    const fall = (clock - tour.syllAt) / 1000
     const fromSyllable = tour.open && fall >= 0 && fall < 0.14 ? tour.syll * (1 - fall / 0.14) : 0
     // a voice opens it as loud as it is; the browser's own cannot be measured, so for that one it just moves
     const loud = tour.open && tour.speaking ? tour.loud() : 0
@@ -605,7 +665,7 @@ export function createWalker(o: WalkerOptions): Walker | null {
     // (quick to open, and a little slower to close)
     mouth = o.still ? 0 : damp(mouth, opened, !loud ? 28 : opened > mouth ? 40 : 22, dt)
     const landed = (wall - landedAt) / 0.3 // it gives at the knees as it lands
-    const ns = (now - tour.nodAt) / 1000
+    const ns = (clock - tour.nodAt) / 1000
     const nod = tour.open && ns > 0 && ns < 0.42 ? Math.sin((ns / 0.42) * Math.PI) * 0.16 : 0
     const still = 1 - walk // it does not talk with its hands while it walks
     // the arm is raised to the height of what it points at: the angle from its shoulder
@@ -614,6 +674,8 @@ export function createWalker(o: WalkerOptions): Walker | null {
     pointLift = o.still ? pointTo : damp(pointLift, pointTo, 6, dt)
     figure.pose({
       walk: walk * (1 - kneel),
+      ride: seated,
+      wind: on ? clamp01(on.going / 520) : 0,
       phase,
       t: wall,
       lookYaw,
@@ -663,7 +725,7 @@ export function createWalker(o: WalkerOptions): Walker | null {
     avatarAt.half = WIDTH * size * 0.5
     // in development it leaves what it is doing on window.__avatar, for the checks in the browser
     if (process.env.NODE_ENV !== "production")
-      (window as unknown as { __avatar?: object }).__avatar = { x: sx, y: sg, px: pos.x, py: pos.y, lag: Math.hypot(tx - pos.x, ty - pos.y), yaw, walk, kneel, mouth, visiting: visiting?.kind ?? "", attached }
+      (window as unknown as { __avatar?: object }).__avatar = { x: sx, y: sg, px: pos.x, py: pos.y, lag: Math.hypot(tx - pos.x, ty - pos.y), yaw, walk, kneel, mouth, visiting: visiting?.kind ?? "", attached, seated }
     return { x: sx, headY, size }
   }
 
@@ -675,7 +737,7 @@ export function createWalker(o: WalkerOptions): Walker | null {
     const dt = Math.min((now - last) / 1000 || 0, 0.05)
     last = now
     wall += dt
-    where = draw(dt)
+    where = draw(dt, now)
     raf = requestAnimationFrame(tick)
   }
   const start = () => {
@@ -727,6 +789,10 @@ export function createWalker(o: WalkerOptions): Walker | null {
   const onVisibility = () => (document.hidden ? stop() : start())
 
   layout()
+  const canvasWatcher = new ResizeObserver(() => {
+    if (Math.abs(o.canvas.clientHeight - height) > 1 || Math.abs(o.canvas.clientWidth - width) > 1) onResize()
+  })
+  canvasWatcher.observe(o.canvas)
   window.addEventListener("resize", onResize)
   document.addEventListener("visibilitychange", onVisibility)
   window.addEventListener("pointermove", onPointer, { passive: true })
@@ -751,6 +817,7 @@ export function createWalker(o: WalkerOptions): Walker | null {
       disposed = true
       stop()
       cancelAnimationFrame(stillRaf)
+      canvasWatcher.disconnect()
       window.removeEventListener("resize", onResize)
       document.removeEventListener("visibilitychange", onVisibility)
       window.removeEventListener("scroll", redraw)

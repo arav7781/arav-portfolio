@@ -273,11 +273,13 @@ export function dressForChristmas(kit: Kit, body: Body) {
       pull(hop, step, 120, 8, dt)
     }
     const breeze = 0.05 * Math.sin(p.t * 1.1) + 0.03 * Math.sin(p.t * 2.3 + 1)
-    // over to its left, and a little forward
-    cone.bend(2.3 + hop.at * 0.24 + breeze, 0.28 + lag.at * 1.1)
+    // over to its left, and a little forward; on the Bullet it streams out behind
+    const wind = p.wind ?? 0
+    const flaps = wind * (0.16 * Math.sin(p.t * 17) + 0.08 * Math.sin(p.t * 29 + 1))
+    cone.bend(2.3 - 0.75 * wind + hop.at * 0.24 + breeze + flaps, 0.28 - 1.75 * wind + lag.at * 1.1)
     pom.position.copy(cone.tip)
     // its left leg lifts the end of the muffler as that comes forward, and on one knee it lies over the thigh
     const leg = 0.5 * p.walk * Math.max(0, Math.sin(p.phase * Math.PI * 2))
-    hang(leg + 1.15 * (p.kneel ?? 0), 0.05 * p.walk + hop.at * 0.05 + breeze * 0.25, breeze * 0.35 - lag.at * 0.16)
+    hang(leg + 1.15 * (p.kneel ?? 0) + 1.05 * (p.ride ?? 0), 0.05 * p.walk + hop.at * 0.05 + breeze * 0.25 + flaps * 0.12, breeze * 0.35 - lag.at * 0.16 + flaps * 0.5)
   }
 }

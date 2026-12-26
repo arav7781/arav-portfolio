@@ -177,6 +177,7 @@ export function createTrail({ prints = false }: { prints?: boolean } = {}) {
   // shown once the walker has gone past it.
   type Print = { el: SVGGElement; at: number; shown: boolean }
   let inbound: Print[] = []
+  let way = -1 // the way it comes in: from the right edge of the window, or from where it got off its Bullet, on the left
   let steps: Print[] = []
   let side = 1
   const print = (x: number, y: number, dx: number, dy: number, size: number, at: number): Print => {
@@ -208,9 +209,9 @@ export function createTrail({ prints = false }: { prints?: boolean } = {}) {
   return {
     /**
      * Lay the road out again, after the page has changed shape. `stride` is how far apart its feet fall at a
-     * distance along the road, and how big it is there.
+     * distance along the road, and how big it is there. It came in from `from`, if not from the edge of the window.
      */
-    layout(road: Road, width: number, height: number, stride: (along: number) => { step: number; size: number }) {
+    layout(road: Road, width: number, height: number, stride: (along: number) => { step: number; size: number }, from?: { x: number; y: number }) {
       svg.setAttribute("width", String(width))
       svg.setAttribute("height", String(height))
       svg.setAttribute("viewBox", `0 0 ${width} ${height}`)
@@ -224,7 +225,9 @@ export function createTrail({ prints = false }: { prints?: boolean } = {}) {
         const start = roadPoint(road, 0, out)
         const { x: sx, y: sy } = start
         const first = stride(0)
-        for (let x = width + first.step; x > sx + first.step * 0.6; x -= first.step) inbound.push(print(x, sy, -1, 0, first.size, x))
+        way = from ? 1 : -1
+        if (from) for (let x = from.x + first.step * 0.5; x < sx - first.step * 0.8; x += first.step) inbound.push(print(x, from.y + ((sy - from.y) * (x - from.x)) / (sx - from.x), 1, 0, first.size, x))
+        else for (let x = width + first.step; x > sx + first.step * 0.6; x -= first.step) inbound.push(print(x, sy, -1, 0, first.size, x))
         for (let s = first.step * 0.8; s < road.total - 4; ) {
           const p = roadPoint(road, s, out)
           const { step, size } = stride(s)
@@ -245,9 +248,9 @@ export function createTrail({ prints = false }: { prints?: boolean } = {}) {
         return { from: p.from, len: p.len, glow, line, drawn: 0 }
       })
     },
-    /** draw the road in as far as the walker has come; `x` is where it is on the window's width while it is still coming in */
-    draw(travelled: number, x: number) {
-      for (const p of inbound) if (!p.shown && x < p.at - 2) show(p, true)
+    /** draw the road in as far as the walker has come; `x` is where it is on the window's width while it is still coming in, null if it is not walking yet */
+    draw(travelled: number, x: number | null) {
+      if (x !== null) for (const p of inbound) if (!p.shown && (x - p.at) * way > 2) show(p, true)
       for (const p of steps) show(p, p.at < travelled - 3)
       for (const piece of pieces) {
         const to = Math.round(Math.min(Math.max(travelled - piece.from, 0), piece.len) * 2) / 2

@@ -364,6 +364,42 @@ html body:has(.p-home) {
 .hg[data-live] .hg-kick {
   display: block;
 }
+/* I come in on it (components/avatar/ride.ts): it passes in front of the words, and is not in the way of the buttons */
+.hg-group[data-ride] {
+  z-index: 22;
+}
+/* (what I am drawn on comes in softly otherwise, and I would be seen through on it) */
+:root:has(.hg-group[data-ride]) .p-avatar-stage {
+  transition: none;
+}
+.hg-group[data-ride] .hg-bike {
+  pointer-events: none;
+  /* it rocks about its front wheel */
+  transform-origin: calc(261 * var(--hg-g)) 100%;
+  will-change: transform;
+}
+.hg[data-live] .hg-group[data-ride] .hg-kick {
+  display: none;
+}
+.is-coming .hg-puff {
+  animation: hg-trail 0.72s ease-out infinite;
+}
+.is-coming .hg-puff:nth-of-type(2) {
+  animation-delay: 0.24s;
+}
+.is-coming .hg-puff:nth-of-type(3) {
+  animation-delay: 0.48s;
+}
+@keyframes hg-trail {
+  from {
+    opacity: 0.9;
+    transform: scale(0.6);
+  }
+  to {
+    opacity: 0;
+    transform: translate(calc(-120 * var(--hg-g)), calc(-26 * var(--hg-g))) scale(3.2);
+  }
+}
 .p-site .hg-kick:focus-visible {
   outline: 3px solid var(--hg-on);
   outline-offset: 2px;
