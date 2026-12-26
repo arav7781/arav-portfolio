@@ -8,7 +8,7 @@ export function HeroSky() {
   return <div className="hg-sky" aria-hidden />
 }
 
-/** My name in the snow, a few words, a tractor, and my Bullet with me beside it. The stylesheet lays it out (app/hero.css). */
+/** My name in the snow, a few words, and my Bullet with me beside it. The stylesheet lays it out (app/hero.css). */
 export default function Hero() {
   return (
     <section id="home" className="hg">
@@ -50,7 +50,7 @@ export default function Hero() {
           </div>
           {season === "christmas" ? <p className="hg-aside">{hero.aside}</p> : null}
         </div>
-        <SnowScene labels={hero.kick} />
+        <SnowScene kick={hero.kick} />
       </div>
     </section>
   )

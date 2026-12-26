@@ -1,5 +1,5 @@
-// The drawings of the hero: the fort on its hill and a palm, which are far off, and my Bullet, which is close by (the
-// tractor behind it is in tractor.ts). Flat tones, and an ink line round what is close by, as my avatar is drawn.
+// The drawings of the hero: the fort on its hill and a palm, which are far off, and my Bullet, which is close by.
+// Flat tones, and an ink line round what is close by, as my avatar is drawn.
 
 /** Every colour by what it is for. The stylesheet has them as --hg-<name>, by day and by night, at Christmas and not (app/hero.css). */
 export const PAINTS = [
@@ -12,9 +12,6 @@ export const PAINTS = [
   // the Bullet: the ink line, its enamel, the lines painted on it (brass), its bright metal, its rubber, its lamp; and the fir tied to it
   "ink", "enamel", "enamel-3", "brass", "brass-2", "brass-3", "metal", "metal-2", "metal-3", "rubber", "rubber-2", "seat", "seat-2",
   "glass", "shine", "beam", "beam-2", "rim", "red", "red-2", "fir", "fir-2", "trunk",
-  // the tractor: its enamel in shade and in the light, what is painted on it, its iron, the lugs of its tyres, its coloured lamps
-  "tractor", "tractor-2", "tractor-3", "marigold", "marigold-2", "parrot", "parrot-2", "peacock", "cream", "iron", "iron-2", "lug",
-  "bulb", "bulb-2", "bulb-3", "bulb-4",
 ] as const
 export type PaintName = (typeof PAINTS)[number]
 export type Paint = Record<PaintName, string>
@@ -28,8 +25,8 @@ const LINE = 2.6 // the ink line, as heavy as the one round my avatar
 const mix = (a: number, b: number, t: number) => a + (b - a) * t
 const radians = (degrees: number) => (degrees * Math.PI) / 180
 
-/** What the things with an ink line are drawn with. `line` is how heavy the ink is, 0 for none; round what is small, or on something else, it is `fine`. */
-export function pen(ctx: CanvasRenderingContext2D, ink: string, heavy = LINE, fine = heavy) {
+/** What the things with an ink line are drawn with. `line` is how heavy the ink is, 0 for none. */
+function pen(ctx: CanvasRenderingContext2D, ink: string) {
   const path = (d: string | Path2D) => (typeof d === "string" ? new Path2D(d) : d)
   /** a line in a colour, without ink */
   const rule = (d: string | Path2D, colour: string, width: number) => {
@@ -37,7 +34,7 @@ export function pen(ctx: CanvasRenderingContext2D, ink: string, heavy = LINE, fi
     ctx.lineWidth = width
     ctx.stroke(path(d))
   }
-  const draw = (d: string | Path2D, fill: string | null, line = heavy) => {
+  const draw = (d: string | Path2D, fill: string | null, line = LINE) => {
     const p = path(d)
     if (fill) {
       ctx.fillStyle = fill
@@ -45,7 +42,7 @@ export function pen(ctx: CanvasRenderingContext2D, ink: string, heavy = LINE, fi
     }
     if (line) rule(p, ink, line)
   }
-  const oval = (x: number, y: number, rx: number, ry: number, fill: string | null, line = fine, turn = 0) => {
+  const oval = (x: number, y: number, rx: number, ry: number, fill: string | null, line = LINE, turn = 0) => {
     const p = new Path2D()
     p.ellipse(x, y, rx, ry, turn, 0, TAU)
     draw(p, fill, line)
@@ -54,9 +51,9 @@ export function pen(ctx: CanvasRenderingContext2D, ink: string, heavy = LINE, fi
     rule,
     draw,
     oval,
-    disc: (x: number, y: number, r: number, fill: string | null, line = fine) => oval(x, y, r, r, fill, line),
+    disc: (x: number, y: number, r: number, fill: string | null, line = LINE) => oval(x, y, r, r, fill, line),
     /** a line in a colour with ink on both sides of it: a tube, a rope */
-    rod(d: string, colour: string, width: number, line = fine) {
+    rod(d: string, colour: string, width: number, line = LINE) {
       rule(d, ink, width + line * 2)
       rule(d, colour, width)
     },

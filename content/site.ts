@@ -32,8 +32,8 @@ export const hero = {
   line: "I build Java microservices, Kafka pipelines and governed AI agents.",
   // only when it snows
   aside: "It never snows in Pune, so I wrote some.",
-  // the buttons that the Bullet and the tractor are
-  kick: { bullet: "Start the Bullet", tractor: "Start the tractor" },
+  // the button that the Bullet is
+  kick: "Start the Bullet",
 }
 
 // After the hero: one line, and the figures that back it.

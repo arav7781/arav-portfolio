@@ -5,11 +5,11 @@ import { season } from "@/content/site"
 import type { Scene } from "./scene"
 
 /**
- * The tractor in the hero, the Bullet with my avatar's place beside it, and the engine that draws them and the snow that my
- * name stands in (scene.ts). In the markup there is a picture of me too, for browsers that cannot draw me, and the buttons
- * that the two are started by.
+ * The Bullet in the hero with my avatar's place beside it, and the engine that draws it and the snow that my name stands in
+ * (scene.ts). In the markup there is a picture of me too, for browsers that cannot draw me, and the button that starts the
+ * Bullet.
  */
-export default function SnowScene({ labels }: { labels: { bullet: string; tractor: string } }) {
+export default function SnowScene({ kick }: { kick: string }) {
   const ref = useRef<HTMLDivElement>(null)
   const scene = useRef<Scene | null>(null)
 
@@ -36,27 +36,16 @@ export default function SnowScene({ labels }: { labels: { bullet: string; tracto
     }
   }, [])
 
-  const smoke = (
-    <>
-      <i className="hg-puff" />
-      <i className="hg-puff" />
-      <i className="hg-puff" />
-    </>
-  )
   return (
-    <>
-      <div className="hg-tractor">
-        {smoke}
-        <span className="hg-shade" />
-        <span className="hg-beat" />
-        <button type="button" className="hg-kick" aria-label={labels.tractor} onClick={() => scene.current?.start("tractor")} />
+    <div ref={ref} className="hg-group">
+      <div className="hg-bike">
+        <i className="hg-puff" />
+        <i className="hg-puff" />
+        <i className="hg-puff" />
       </div>
-      <div ref={ref} className="hg-group">
-        <div className="hg-bike">{smoke}</div>
-        <div className="hg-him" aria-hidden />
-        <div className="hg-seat" data-avatar="hero" aria-hidden />
-        <button type="button" className="hg-kick" aria-label={labels.bullet} onClick={() => scene.current?.start("bullet")} />
-      </div>
-    </>
+      <div className="hg-him" aria-hidden />
+      <div className="hg-seat" data-avatar="hero" aria-hidden />
+      <button type="button" className="hg-kick" aria-label={kick} onClick={() => scene.current?.start()} />
+    </div>
   )
 }

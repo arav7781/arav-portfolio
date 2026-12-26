@@ -1,14 +1,13 @@
 /* ==========================================================================================
-   The hero: my name standing in the snow under a winter sky, a tractor from Punjab, and my Bullet with me beside it
-   (components/hero)
+   The hero: my name standing in the snow under a winter sky, and my Bullet with me beside it (components/hero)
 
    The stylesheet lays all of it out, so the page is right before any script has run: a plain sky and ground, the
-   name, the words, the buttons, and the places of the tractor, of the Bullet and of my avatar. The engine
+   name, the words, the buttons, and the places of the Bullet and of my avatar. The engine
    (components/hero/scene.ts) measures those and draws the rest: the fort and the palm, the drifts, the sides of the
-   letters and what they throw on the snow, the tractor and the Bullet.
+   letters and what they throw on the snow, and the Bullet.
 
    Lengths are in --hg-u, a pixel of the drawing at 1440 by 900, and those of the Bullet and of me in the units that we
-   are drawn in, --hg-g (components/hero/art.ts). The tractor has the same units, but stands further off: --hg-t.
+   are drawn in, --hg-g (components/hero/art.ts).
    ========================================================================================== */
 
 /* paints: by day, out of season */
@@ -20,9 +19,7 @@
   --hg-enamel-3: #5a7898; --hg-brass: #f2b33d; --hg-brass-2: #c98722; --hg-brass-3: #ffd983; --hg-metal: #e4edf0; --hg-metal-2: #a9bdc6;
   --hg-metal-3: #64798a; --hg-rubber: #2a2738; --hg-rubber-2: #5a5870; --hg-seat: #302a3a; --hg-seat-2: #5b5468; --hg-glass: #a5d0e2;
   --hg-shine: #ffffff; --hg-beam: #fff6d4; --hg-beam-2: #ffeeb2; --hg-rim: #ffc562; --hg-red: #d8342f; --hg-red-2: #9d1f26; --hg-fir: #3f8f4a;
-  --hg-fir-2: #256a3b; --hg-trunk: #8a5632; --hg-tractor: #ec5527; --hg-tractor-2: #b9361c; --hg-tractor-3: #ff9160; --hg-marigold: #f8ae24;
-  --hg-marigold-2: #ee7d18; --hg-parrot: #3f9f47; --hg-parrot-2: #1f6e3b; --hg-peacock: #1c3f94; --hg-cream: #fff0d0; --hg-iron: #4c5872;
-  --hg-iron-2: #38415a; --hg-lug: #474459; --hg-bulb: #e23a35; --hg-bulb-2: #ffc93c; --hg-bulb-3: #46b155; --hg-bulb-4: #4aa9e6;
+  --hg-fir-2: #256a3b; --hg-trunk: #8a5632;
 }
 /* paints: by night */
 .dark {
@@ -32,9 +29,7 @@
   --hg-cast: #6b5a35; --hg-cast-2: #b9853f; --hg-pool: #0a1410; --hg-ink: #0b0c1c; --hg-enamel: #20203a; --hg-enamel-3: #6f7fb6; --hg-brass: #f7bd4c;
   --hg-brass-2: #b8701f; --hg-brass-3: #ffe09a; --hg-metal: #dfe5fb; --hg-metal-2: #a3afd9; --hg-metal-3: #6b78ab; --hg-rubber: #1a1b33;
   --hg-rubber-2: #444d80; --hg-seat: #262848; --hg-seat-2: #4a5288; --hg-glass: #ffd98c; --hg-beam: #fffad6; --hg-beam-2: #ffee9e; --hg-fir: #3d8a52;
-  --hg-fir-2: #23623f; --hg-trunk: #7d4a2c; --hg-tractor: #de4a2a; --hg-tractor-2: #9f2b24; --hg-tractor-3: #ff8a58; --hg-marigold: #f7ab2c;
-  --hg-marigold-2: #e0701c; --hg-parrot: #36914a; --hg-parrot-2: #1c5f3f; --hg-peacock: #2446ad; --hg-cream: #ffeccb; --hg-iron: #434c80;
-  --hg-iron-2: #2c3360; --hg-lug: #3c4068; --hg-bulb: #ff6b57; --hg-bulb-2: #ffdb6e; --hg-bulb-3: #6fe388; --hg-bulb-4: #83d3ff;
+  --hg-fir-2: #23623f; --hg-trunk: #7d4a2c;
 }
 /* paints: at Christmas */
 [data-season="christmas"] {
@@ -97,8 +92,6 @@ html body:has(.p-home) {
   --hg-horizon: calc(var(--hg-top) + var(--hg-feet) - 24 * var(--hg-u));
   --hg-gap: calc(34px + 0.36 * var(--hg-free));
   --hg-g: min(1.34 * var(--hg-u), (var(--hg-gap) + 228 * var(--hg-u) + 12px) / 262);
-  /* the top of the tractor may reach over the feet of the letters */
-  --hg-t: min(0.6 * var(--hg-u), (var(--hg-gap) + 44 * var(--hg-u)) / 318);
   /* the sky is behind the snow, and the snow is behind the page, so the page itself is see-through */
   background: none;
 }
@@ -416,99 +409,6 @@ html body:has(.p-home) {
   }
 }
 
-/* ---------- the tractor ----------
-   In the open snow behind the words and the Bullet. It is 520 of its units wide and 318 high, and its back wheel stands
-   402 of them from the left (components/hero/tractor.ts). */
-.hg-tractor {
-  position: absolute;
-  z-index: 15;
-  bottom: calc(100% - 2px);
-  left: calc(612 * var(--hg-u) - 402 * var(--hg-t));
-  width: calc(520 * var(--hg-t));
-  height: calc(318 * var(--hg-t));
-  /* where its smoke goes: up, and back over the driver */
-  --hg-g: var(--hg-t);
-  transform-origin: 77% 100%;
-}
-.hg-tractor .hg-puff {
-  bottom: calc(312 * var(--hg-t));
-  left: calc(130 * var(--hg-t));
-  width: calc(20 * var(--hg-t));
-  height: calc(20 * var(--hg-t));
-  background: var(--hg-snow);
-}
-.hg-tractor.is-running .hg-puff {
-  animation-name: hg-puff-up;
-}
-/* its shadow, which goes along with it */
-.hg-shade {
-  position: absolute;
-  bottom: calc(-14 * var(--hg-t));
-  left: calc(-38 * var(--hg-t));
-  width: calc(580 * var(--hg-t));
-  height: calc(24 * var(--hg-t));
-  border-radius: 50%;
-  background: var(--hg-pool);
-  opacity: 0;
-}
-.hg[data-live] .hg-shade {
-  opacity: 1;
-}
-/* what comes out of its loudspeaker when it runs */
-.hg-beat {
-  position: absolute;
-  bottom: calc(243 * var(--hg-t));
-  left: calc(454 * var(--hg-t));
-  width: calc(46 * var(--hg-t));
-  height: calc(46 * var(--hg-t));
-  border: max(1.5px, 4 * var(--hg-t)) solid var(--hg-marigold);
-  border-radius: 50%;
-  opacity: 0;
-}
-.is-running .hg-beat {
-  animation: hg-beat 0.68s ease-out 5;
-}
-.hg-tractor .hg-kick {
-  left: 0;
-  width: 100%;
-  height: calc(250 * var(--hg-t));
-}
-/* it drives in from the right when the page opens; the engine says from how far */
-.hg-tractor.is-coming {
-  animation: hg-come 3.4s cubic-bezier(0.2, 0.62, 0.28, 1) both;
-}
-.is-coming .hg-wheel {
-  animation: hg-roll 3.4s cubic-bezier(0.2, 0.62, 0.28, 1) both;
-}
-@keyframes hg-come {
-  from {
-    transform: translateX(var(--hg-far));
-  }
-}
-@keyframes hg-roll {
-  from {
-    transform: rotate(var(--hg-turn));
-  }
-}
-@keyframes hg-puff-up {
-  from {
-    opacity: 0.95;
-    transform: scale(0.5);
-  }
-  to {
-    opacity: 0;
-    transform: translate(calc(40 * var(--hg-t)), calc(-52 * var(--hg-t))) scale(2.8);
-  }
-}
-@keyframes hg-beat {
-  from {
-    opacity: 1;
-  }
-  to {
-    opacity: 0;
-    transform: scale(2.5);
-  }
-}
 @media (prefers-reduced-motion: reduce) {
   .hg-sky[data-live] > .hg-sheet,
   .hg[data-live] > .hg-sheet,
@@ -522,8 +422,7 @@ html body:has(.p-home) {
 }
 
 /* ---------- upright windows: a phone, or a tablet held upright ----------
-   My last name stands in front of my first with the tractor beside that, the Bullet in front of both, and the words are
-   under it. */
+   My last name stands in front of my first, the Bullet in front of both, and the words are under it. */
 @media (max-aspect-ratio: 1/1) {
   .p-home {
     --hg-wide: min(100vw - 2 * var(--p-gutter), 860px);
@@ -567,14 +466,6 @@ html body:has(.p-home) {
     bottom: auto;
     order: -1;
     align-self: center;
-  }
-  .hg-tractor {
-    /* on the horizon beside my first name, which is 2.2 of its size wide */
-    --hg-t: min((var(--hg-wide) - 2.26 * var(--hg-em) + 0.5 * var(--p-gutter)) / 520, 0.9 * var(--hg-em) / 318);
-    z-index: 5;
-    right: calc(-0.5 * var(--p-gutter));
-    bottom: calc(100% + 0.03 * var(--hg-em) + var(--hg-cap) + 0.2 * var(--hg-free));
-    left: auto;
   }
   .hg-words {
     width: auto;
