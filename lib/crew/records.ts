@@ -264,7 +264,7 @@ const kafka: Draft = {
   ),
 }
 
-/** All his certificates, by group, as the page has them. */
+/** All his certificates, by group, as the page has them. (Not their addresses: the window shows each with a button to it.) */
 const certificates = (): Draft => {
   const all = certifications.groups.flatMap((g) => g.items)
   return {
@@ -273,9 +273,9 @@ const certificates = (): Draft => {
     kind: "certificate",
     summary: `${all.length} certifications, among them ${certifications.groups.map((g) => `${g.items[0].name} (${g.items[0].by})`).join(", ")}.`,
     text: lines(
-      `He has ${all.length} certifications:`,
+      `He has ${all.length} certifications, from ${new Set(all.map((c) => c.issuer)).size} issuers:`,
       ...certifications.groups.map(
-        (g) => `${g.name}: ${g.items.map((c) => `${c.name}, by ${c.by}, ${c.issued}${c.expires ? ` (valid until ${c.expires})` : ""}${c.href ? ` ${c.href}` : ""}`).join("; ")}.`,
+        (g) => `${g.name}: ${g.items.map((c) => `${c.name}, by ${c.by}, ${c.issued}${c.expires ? ` (valid until ${c.expires})` : ""}`).join("; ")}.`,
       ),
     ),
   }

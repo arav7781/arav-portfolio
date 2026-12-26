@@ -83,8 +83,9 @@ function parseBlocks(src: string): Block[] {
   return out
 }
 
-// a link goes to another site, or to a place on this one (/resume.pdf, /#work); never to //elsewhere
-const INLINE = /(`[^`\n]+`)|(\*\*[^\n]+?\*\*)|(\[([^\]\n]+)\]\((https?:\/\/[^\s)]+|\/(?![\/\\])[^\s)]*)\))|(\*[^*\s][^*\n]*?\*)/g
+// a link goes to another site, or to a place on this one (/resume.pdf, /#work); never to //elsewhere.
+// An address that stands there bare, or as <address>, is one too
+const INLINE = /(`[^`\n]+`)|(\*\*[^\n]+?\*\*)|(\[([^\]\n]+)\]\((https?:\/\/[^\s)]+|\/(?![\/\\])[^\s)]*)\))|(\*[^*\s][^*\n]*?\*)|<?(https?:\/\/[^\s<>()]*[^\s<>().,;:!?*])>?/g
 
 function inline(text: string, key = "i"): ReactNode[] {
   const out: ReactNode[] = []
@@ -103,6 +104,14 @@ function inline(text: string, key = "i"): ReactNode[] {
         </a>,
       )
     else if (m[6]) out.push(<em key={k}>{inline(m[6].slice(1, -1), k)}</em>)
+    else if (m[7]) {
+      const name = m[7].replace(/^https?:\/\/(?:www\.)?|\/$/g, "")
+      out.push(
+        <a key={k} href={m[7]} target="_blank" rel="noopener noreferrer">
+          {name.length > 44 ? `${name.slice(0, 42)}…` : name}
+        </a>,
+      )
+    }
     last = at + m[0].length
   }
   if (last < text.length) out.push(text.slice(last))
