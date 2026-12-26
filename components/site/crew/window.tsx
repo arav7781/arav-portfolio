@@ -1,14 +1,14 @@
 "use client"
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type FormEvent, type KeyboardEvent } from "react"
-import { ArrowUp, Mic, Play, RotateCcw, Square, X } from "lucide-react"
+import { ArrowUp, Mic, Play, RotateCcw, ShieldAlert, Square, X } from "lucide-react"
 import SnowCap from "@/components/snow/snow-cap"
 import { tour } from "@/components/avatar/bus"
 import { agentById, CREW, type AgentId } from "@/lib/crew/contract"
 import { Floor, ONE_FOR } from "./floor"
-import { stageOf, took, type Run } from "./run"
+import { Panel, type View } from "./panel"
+import { atWork, barred, drillOf, stageOf, took, type Run } from "./run"
 import { ALOUD, type Stop } from "./stops"
-import { Trace } from "./trace"
 import { and, Badge, TurnView, type Turn } from "./turn"
 import type { Voice } from "./use-voice"
 import VoiceButton from "./voice-button"
@@ -20,9 +20,9 @@ import VoiceButton from "./voice-button"
 /** Who is good for what, to begin with. */
 const FIRST: [AgentId, string][] = [
   ["saitama", "Who is Arav, in a minute?"],
+  ["agents", "Show me the architecture of his projects"],
+  ["career", "Which certifications does he have?"],
   ["backend", ONE_FOR.backend!],
-  ["agents", ONE_FOR.agents!],
-  ["career", ONE_FOR.career!],
   ["research", ONE_FOR.research!],
 ]
 
@@ -31,6 +31,9 @@ function headline(run: Run | null) {
   if (!run) return "Seven agents on call"
   if (run.state === "stopped") return "Stopped"
   if (run.state === "failed") return "That run failed"
+  const drill = drillOf(run)
+  if (drill) return run.state === "done" ? `${drill.held} of ${drill.made} turned away` : `${agentById[atWork(run) ?? "saitama"].name} is trying to break in`
+  if (barred(run)) return "Turned away at the gate"
   if (run.state === "done") return `Answered in ${took(run.ms)}`
   switch (stageOf(run)) {
     case "planning":
@@ -63,6 +66,8 @@ type Props = {
   note: string | null
   voice: Voice
   ask: (question: string) => void
+  /** have the crew try to get past its own gate */
+  breakIn: () => void
   again: (turn: Turn) => void
   stop: () => void
   restart: () => void
@@ -71,7 +76,7 @@ type Props = {
   startTour: () => void
 }
 
-export function CrewWindow({ turns, busy, input, setInput, setTyping, note, voice, ask, again, stop, restart, close, show, startTour }: Props) {
+export function CrewWindow({ turns, busy, input, setInput, setTyping, note, voice, ask, breakIn, again, stop, restart, close, show, startTour }: Props) {
   const roomy = useSyncExternalStore(watchRoom, () => window.matchMedia(ROOMY).matches)
   const root = useRef<HTMLDivElement>(null)
   const box = useRef<HTMLElement>(null)
@@ -80,6 +85,7 @@ export function CrewWindow({ turns, busy, input, setInput, setTyping, note, voic
   const [over, setOver] = useState<AgentId | null>(null)
   /** the turn whose run is on the floor: the last one, unless an earlier one was asked for */
   const [picked, setPicked] = useState<number | null>(null)
+  const [view, setView] = useState<View>("trace")
   const last = turns.at(-1)
   const seen = turns.find((t) => t.id === picked) ?? last
   const run = seen?.run ?? null
@@ -91,7 +97,14 @@ export function CrewWindow({ turns, busy, input, setInput, setTyping, note, voic
   }
   const putRef = useRef(put)
   putRef.current = put
+  const audit = useCallback(() => setView("access"), [])
   const askNow = useCallback((question: string) => putRef.current(question), [])
+
+  const tryIt = () => {
+    setPicked(null)
+    setView("access")
+    breakIn()
+  }
 
   // ---- the page behind it holds still, and the keyboard stays in it ----
   useEffect(() => {
@@ -153,15 +166,15 @@ export function CrewWindow({ turns, busy, input, setInput, setTyping, note, voic
               <p className="cw-now-more">
                 {busy ? null : pointed ? (
                   <>
-                    {pointed.role}.{ONE_FOR[pointed.id] ? <span>Click to ask: {ONE_FOR[pointed.id]}</span> : null}
+                    {pointed.role}.{ONE_FOR[pointed.id] ? <span>Click to ask: {ONE_FOR[pointed.id]}</span> : pointed.id === "gate" ? <span>Click to see its rulings.</span> : null}
                   </>
                 ) : run ? null : (
                   "Point at one to see what it knows."
                 )}
               </p>
             </div>
-            <Floor run={run} id={seen?.id ?? -1} live={!!seen?.typing} ask={busy ? undefined : askNow} hover={setOver} />
-            <Trace run={run} />
+            <Floor run={run} id={seen?.id ?? -1} live={!!seen?.typing} ask={busy ? undefined : askNow} audit={audit} hover={setOver} />
+            <Panel run={run} id={seen?.id ?? -1} view={view} setView={setView} />
           </div>
         ) : (
           <div className="cw-stand" data-avatar="crew" aria-hidden />
@@ -195,6 +208,10 @@ export function CrewWindow({ turns, busy, input, setInput, setTyping, note, voic
                   last={t === last}
                   seen={turns.length > 1 && t === seen}
                   see={() => setPicked(t.id)}
+                  audit={() => {
+                    setPicked(t.id)
+                    audit()
+                  }}
                   alone={!roomy}
                   show={show}
                   again={() => again(t)}
@@ -203,7 +220,7 @@ export function CrewWindow({ turns, busy, input, setInput, setTyping, note, voic
             ) : (
               <div className="cw-hello">
                 <p className="cw-hello-line">They have read everything I have built. Ask them about it.</p>
-                <p>SAITAMA plans the run, up to three specialists look things up in my records, and a checker traces every figure before you see the answer.</p>
+                <p>SAITAMA plans the run, up to three specialists look things up in my records, and a checker traces every figure before you see the answer. Each works on a credential of its own, and a gate checks every step.</p>
                 <ul>
                   <li>
                     <button type="button" className="cw-first is-tour" onClick={startTour}>
@@ -211,6 +228,14 @@ export function CrewWindow({ turns, busy, input, setInput, setTyping, note, voic
                         <Play size={12} fill="currentColor" />
                       </span>
                       Show me round the page
+                    </button>
+                  </li>
+                  <li>
+                    <button type="button" className="cw-first is-drill" onClick={tryIt}>
+                      <span className="cw-play" aria-hidden>
+                        <ShieldAlert size={15} />
+                      </span>
+                      Try to break into the crew
                     </button>
                   </li>
                   {FIRST.map(([agent, question]) => (

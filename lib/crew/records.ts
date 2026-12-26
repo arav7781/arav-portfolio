@@ -1,5 +1,5 @@
 import { KAFKA_PROFILE, NODE_BY_ID, NODES } from "@/content/corpus"
-import { contact, experience, hero, links, more, projects, research, skills, type Diagram, type DiagramNode, type Project } from "@/content/site"
+import { certifications, contact, experience, hero, links, more, projects, research, skills, type Diagram, type DiagramNode, type Project } from "@/content/site"
 import type { GraphNode, LinkItem } from "@/content/types"
 import { SPECIALISTS, type SpecialistId } from "./contract"
 
@@ -29,8 +29,8 @@ const HOLDS: Record<SpecialistId, string[]> = {
   ],
   agents: [
     "legalrag", "dao", "delaylens", "agcv", "topology", "agentlatch", "treadops", "gurukulx", "data-analyst-agent", "basic-mcp-servers", "bluebox",
-    "sql-assistant", "healthquery", "arogyamitra", "dashing-vision", "clinical-ai", "bajaj-ai-cortex", "bajaj-observerx", "cert-mcp",
-    "cert-rag-activeloop", "skills-ai",
+    "sql-assistant", "healthquery", "arogyamitra", "dashing-vision", "clinical-ai", "bajaj-ai-cortex", "bajaj-observerx", "site-crew",
+    "certifications", "skills-ai",
   ],
   data: ["delaylens", "dashboard", "bluebox", "sql-assistant", "data-analyst-agent", "cdac-intern", "scaai-intern", "skills-data", "skills-languages"],
   research: ["agcv", "paper-agcv", "patent-legal", "patent-query", "scaai-intern", "treadops", "bharatshot", "posturesync", "healthquery", "warehouse-twin"],
@@ -232,8 +232,7 @@ const achievement = (node: GraphNode): Draft | null => {
     const text = lines(at && `${at.role} at ${at.org} (${org}), ${at.period}.`, c.said, node.summary)
     return { id: node.id, label: node.label, kind: "education", summary: `${contact.education}.`, text }
   }
-  if (node.id.startsWith("cert"))
-    return { id: node.id, label: node.label, kind: "certificate", summary: node.summary ?? "", text: `Certificate from ${org}, ${period}. ${c.said}` }
+  if (node.id.startsWith("cert")) return null // they are one record, below, or an answer about them would leave most of them out
   // the awards of the page: the hackathons, and LeetCode
   const award = research.awards.find((a) => a.title.includes(org))
   const label = LEFT_OUT[node.id]?.test(node.label) ? (award?.title ?? node.label) : node.label
@@ -263,6 +262,23 @@ const kafka: Draft = {
     ...KAFKA_PROFILE.patterns.map((p) => `${p.title}: ${p.detail}`),
     `Tooling: ${KAFKA_PROFILE.tooling.join(", ")}.`,
   ),
+}
+
+/** All his certificates, by group, as the page has them. */
+const certificates = (): Draft => {
+  const all = certifications.groups.flatMap((g) => g.items)
+  return {
+    id: "certifications",
+    label: "Certifications",
+    kind: "certificate",
+    summary: `${all.length} certifications, among them ${certifications.groups.map((g) => `${g.items[0].name} (${g.items[0].by})`).join(", ")}.`,
+    text: lines(
+      `He has ${all.length} certifications:`,
+      ...certifications.groups.map(
+        (g) => `${g.name}: ${g.items.map((c) => `${c.name}, by ${c.by}, ${c.issued}${c.expires ? ` (valid until ${c.expires})` : ""}${c.href ? ` ${c.href}` : ""}`).join("; ")}.`,
+      ),
+    ),
+  }
 }
 
 /** The skills by group, as the page has them, with what the corpus says of each; then the corpus's others. */
@@ -328,6 +344,7 @@ const drafts: Draft[] = [
   job("scaai-intern", "Applied AI"),
   job("cdac-intern", "C-DAC"),
   ...NODES.filter((n) => n.type === "achievement").flatMap((n) => achievement(n) ?? []),
+  certificates(),
   kafka,
   ...skillGroups(),
   profile(),
@@ -349,7 +366,7 @@ export const NAMES = [
 // ---------- search ----------
 
 const STOP = new Set(
-  ("a about all also am an and any are arav as at based be been build built but by can could did do does done each else expect expected find for from " +
+  ("a about all also am an and any architecture architectures are arav as at based be been build built but by can could describe diagram diagrams did do does done each else expect expected find for from " +
     "get give had has have he her him his how i if in into is it its just know like made make many me more most much my not number of on one open or " +
     "other our out s saxena show so some something tell than that the their them then there these they thing things this those to too up us use used " +
     "uses using very was we were what when where which who whom whose why will with work worked working works would you your").split(" "),
@@ -373,8 +390,9 @@ const ALSO: [RegExp, string][] = [
   [/\b(?:publi(?:shed|cations?)|journals?|articles?)\b/, "paper research"],
   [/\b(?:priz\w+|won|wins?|competitions?|podiums?)\b/, "award hackathon"],
   [/\b(?:certifi\w+|courses?)\b/, "certificate"],
+  [/\b(?:(?:cyber)?security|secured?|governance|governed|identit(?:y|ies)|guardrails?|permissions?|access control|least privilege|audit\w*)\b/, "credential gate governed identity"],
   [/\b(?:medical|medicine|health(?:care)?|clinic(?:al|s)?|doctors?|patients?)\b/, "medical health healthcare clinical clinics patient"],
-  [/\bbuil[dt]\b/, "project"],
+  [/\bbuil[dt]\b|\b(?:architectures?|diagrams?)\b/, "project"],
   [/\b(?:programming languages?|tech stack|technolog(?:y|ies)|good at|strengths?)\b/, "skills"],
   [/\bwho(?:'s| is)\b|\babout (?:arav|him)\b|\b(?:introduce|overview|background)\b/, "profile experience"],
 ]

@@ -40,6 +40,20 @@ export const NODES: GraphNode[] = [
 
   // Projects
   {
+    id: "site-crew",
+    type: "project",
+    label: "SAITAMA, this site's crew",
+    short: "SAITAMA crew",
+    desc: "The assistant on this portfolio is a crew of agents with identity and access governance built in. SAITAMA plans each run, up to three of five specialists look things up, and a checker traces every figure and name before the answer is let out. Every agent has an identity of its own: a credential signed for that one run (JWT, ES256) that names the tools and the records it may use, allows two look-ups, runs out within a minute and is revoked when its work is done. A gate checks the credential on every call, so an agent cannot reach another's records or tools. The gate also screens each question for prompt injection and strips hidden characters before a model sees it. Every ruling goes into an access log in which each line holds the SHA-256 hash of the line before, and the last hash is signed, so the visitor's own browser can verify that nothing was changed. A drill in the window tries to break in: with an injected prompt, a forged and a borrowed credential, someone else's record, a tool that was not granted, one look-up too many, a revoked credential and a made-up figure.",
+    summary: "Governed multi-agent assistant with an identity, least privilege and a signed access log for every agent.",
+    domains: ["nlp", "ai", "backend"],
+    meta: {
+      period: "2026",
+      stack: ["Next.js", "TypeScript", "Groq", "JWT", "Web Crypto"],
+    },
+    links: [{ label: "GitHub", href: "https://github.com/arav7781/arav-portfolio" }]
+  },
+  {
     id: "dao",
     type: "project",
     label: "DAO Platform",
@@ -430,6 +444,78 @@ export const NODES: GraphNode[] = [
     meta: {
       period: "2023 - 2027",
       org: "SIT Pune",
+    }
+  },
+  {
+    id: "cert-openai-agentic",
+    type: "achievement",
+    label: "Design and Build Agentic Systems",
+    desc: "OpenAI certification in designing and building agentic systems, covering multi-agent handoff and agents used as tools. Valid until June 2027.",
+    summary: "OpenAI Agentic Systems Certification.",
+    domains: ["nlp", "ai"],
+    meta: {
+      period: "2026",
+      org: "OpenAI",
+    }
+  },
+  {
+    id: "cert-claude-code",
+    type: "achievement",
+    label: "Claude Code 101",
+    desc: "Claude Academy certificate from Anthropic for Claude Code 101.",
+    summary: "Anthropic Claude Code Certificate.",
+    domains: ["nlp", "ai"],
+    meta: {
+      period: "2026",
+      org: "Anthropic",
+    }
+  },
+  {
+    id: "cert-claude-bedrock",
+    type: "achievement",
+    label: "Claude with Amazon Bedrock",
+    desc: "Claude Academy certificate from Anthropic for building with Claude on Amazon Bedrock, covering API integration and multi-turn conversations.",
+    summary: "Anthropic Claude on Bedrock Certificate.",
+    domains: ["nlp", "cloud"],
+    meta: {
+      period: "2026",
+      org: "Anthropic",
+    }
+  },
+  {
+    id: "cert-claude-evals",
+    type: "achievement",
+    label: "Introduction to Evals",
+    desc: "Claude Academy certificate from Anthropic for the introduction to evals.",
+    summary: "Anthropic Evals Certificate.",
+    domains: ["nlp", "ai"],
+    meta: {
+      period: "2026",
+      org: "Anthropic",
+    }
+  },
+  {
+    id: "cert-openai-agents",
+    type: "achievement",
+    label: "Agents and Workflow",
+    desc: "OpenAI certificate for agents and workflows.",
+    summary: "OpenAI Agents and Workflow Certificate.",
+    domains: ["nlp", "ai"],
+    meta: {
+      period: "2026",
+      org: "OpenAI",
+    }
+  },
+  {
+    id: "cert-aks",
+    type: "achievement",
+    label: "Azure Kubernetes Service",
+    desc: "Udemy certification for Azure Kubernetes Service.",
+    summary: "Udemy AKS Cert.",
+    domains: ["cloud"],
+    meta: {
+      period: "2026",
+      org: "Udemy",
     }
   },
   {

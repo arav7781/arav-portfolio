@@ -1,16 +1,16 @@
 "use client"
 
 import { useState } from "react"
-import { ArrowRight, ArrowUpRight, Check, ChevronDown, RotateCcw } from "lucide-react"
+import { ArrowRight, ArrowUpRight, Check, ChevronDown, RotateCcw, ShieldCheck } from "lucide-react"
 import ChatMarkdown from "@/components/chat-markdown"
 import { agentById, type AgentId } from "@/lib/crew/contract"
 import { TechIcon } from "../tech-icon"
-import { plural, took, type Run } from "./run"
+import { Panel, type View } from "./panel"
+import { barred, drillOf, plural, took, type Run } from "./run"
 import { stopForAnswer, stopForRecord, type Stop } from "./stops"
-import { Trace } from "./trace"
 
 /** A question, the run that answers it, and as much of the answer as has been typed out. */
-export type Turn = { id: number; question: string; run: Run; shown: string; typing: boolean }
+export type Turn = { id: number; question: string; run: Run; shown: string; typing: boolean; drill?: boolean }
 
 export const and = (names: string[]) => (names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`)
 
@@ -26,11 +26,18 @@ export function Badge({ agent, size = 26 }: { agent: AgentId; size?: number }) {
 
 type Step = { key: string; agent: AgentId; text: string; state: "wait" | "go" | "done"; ms: number }
 
-/** The run in words, as a list to tick off: the plan, what each specialist was asked for, the writing, the check. */
+/** The run in words, as a list to tick off: the look at the question, the plan, what each specialist was asked for, the writing, the check. Of a drill, the attempts. */
 function stepsOf(run: Run): Step[] {
   const steps: Step[] = []
   const add = (key: string, agent: AgentId, text: string, span?: { at: number; end?: number }) =>
     steps.push({ key, agent, text, state: !span ? "wait" : span.end === undefined ? "go" : "done", ms: span?.end === undefined ? 0 : span.end - span.at })
+  const tried = run.spans.filter((s) => s.kind === "drill")
+  if (tried.length) {
+    tried.forEach((s) => add(s.id, s.agent, s.label, s))
+    return steps
+  }
+  add("screen", "gate", "Screen the question", run.spans.find((s) => s.kind === "screen"))
+  if (barred(run)) return steps
   add("plan", "saitama", "Plan the run", run.spans.find((s) => s.kind === "plan"))
   run.steps?.forEach((s) => add(s.agent, s.agent, s.task, run.spans.find((w) => w.kind === "work" && w.agent === s.agent)))
   const rest = run.spans.filter((s) => s.kind === "write" || s.kind === "check")
@@ -46,8 +53,19 @@ function stepsOf(run: Run): Step[] {
 function summary(run: Run) {
   if (run.state === "stopped") return `Stopped after ${took(run.ms)}`
   if (run.state === "failed") return `Failed after ${took(run.ms)}`
+  const drill = drillOf(run)
+  if (drill) return `${drill.held} of ${drill.made} break-ins turned away in ${took(run.ms)}`
+  if (barred(run)) return `Turned away at the gate in ${took(run.ms)}`
   const who = and((run.steps ?? []).map((s) => agentById[s.agent].name))
   return `${who ? `${who} read ${plural(run.read.length, "record")}` : "SAITAMA answered on its own"} in ${took(run.ms)}`
+}
+
+/** What the gate let happen, in a line. */
+function rulings(run: Run) {
+  const no = barred(run)
+  if (no) return `Refused by the gate: ${no.why}`
+  const count = (ruling: string) => run.log.filter((e) => e.ruling === ruling).length
+  return `${plural(run.credentials.length, "credential")}, ${plural(count("allowed"), "step")} allowed, ${count("refused") || "none"} refused`
 }
 
 type Props = {
@@ -57,15 +75,18 @@ type Props = {
   /** its run is the one on the floor and in the trace */
   seen: boolean
   see: () => void
+  /** … and there its access log is to be seen */
+  audit: () => void
   /** there is no floor beside the conversation (a small window), so the trace is in here */
   alone: boolean
   show: (stop: Stop) => void
   again: () => void
 }
 
-export function TurnView({ turn, last, seen, see, alone, show, again }: Props) {
+export function TurnView({ turn, last, seen, see, audit, alone, show, again }: Props) {
   const { run, question, shown, typing } = turn
   const [open, setOpen] = useState(false)
+  const [view, setView] = useState<View>(turn.drill ? "access" : "trace")
   const running = run.state === "running" && !run.answer
   const listed = running || open
   const place = !typing && run.state === "done" ? stopForAnswer(run.read, run.answer) : undefined
@@ -85,7 +106,7 @@ export function TurnView({ turn, last, seen, see, alone, show, again }: Props) {
           }}
         >
           <span className="cw-sum-who" aria-hidden>
-            {(run.steps?.length ? run.steps.map((s) => s.agent) : (["saitama"] as AgentId[])).map((a) => (
+            {(run.steps?.length ? run.steps.map((s) => s.agent) : ([drillOf(run) || barred(run) ? "gate" : "saitama"] as AgentId[])).map((a) => (
               <Badge key={a} agent={a} size={20} />
             ))}
           </span>
@@ -107,7 +128,7 @@ export function TurnView({ turn, last, seen, see, alone, show, again }: Props) {
           ))}
         </ol>
       ) : null}
-      {open && alone && !running ? <Trace run={run} /> : null}
+      {open && alone && !running ? <Panel run={run} id={turn.id} view={view} setView={setView} /> : null}
 
       {shown ? (
         <div className="ac-md cw-answer">
@@ -162,6 +183,23 @@ export function TurnView({ turn, last, seen, see, alone, show, again }: Props) {
             })}
           </ul>
         </footer>
+      ) : null}
+      {!typing && run.state === "done" && run.log.length ? (
+        <button
+          type="button"
+          className={`cw-rulings ${barred(run) ? "is-refused" : ""}`}
+          onClick={() => {
+            if (alone) {
+              setOpen(true)
+              setView("access")
+            }
+            audit()
+          }}
+        >
+          <ShieldCheck size={15} aria-hidden />
+          {rulings(run)}
+          <ArrowRight size={14} aria-hidden />
+        </button>
       ) : null}
     </article>
   )

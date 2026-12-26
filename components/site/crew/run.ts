@@ -1,9 +1,9 @@
-import type { AgentId, RunEvent, RunRequest, SpanKind, SpecialistId } from "@/lib/crew/contract"
+import type { AgentId, Credential, Entry, RunEvent, RunRequest, Seal, SpanKind, SpecialistId } from "@/lib/crew/contract"
 
 // One run of the crew, as the window knows it: put together from the events that the server sends as it works
 // (lib/crew/contract.ts), and from nothing else.
 
-export type Span = { id: string; parent: string | null; agent: AgentId; kind: SpanKind; label: string; at: number; end?: number; note?: string }
+export type Span = { id: string; parent: string | null; agent: AgentId; kind: SpanKind; label: string; at: number; end?: number; ok?: boolean; note?: string }
 export type Read = { id: string; label: string; kind: string; agent: AgentId }
 export type Run = {
   state: "running" | "done" | "failed" | "stopped"
@@ -14,6 +14,11 @@ export type Run = {
   read: Read[]
   /** what the checker found the last time it looked */
   checked: { claims: number; missing: string[] } | null
+  /** the credentials that were issued, and when each was taken back */
+  credentials: (Credential & { gone?: number })[]
+  /** the access log: every ruling of the gate, and the signature that closes it */
+  log: Entry[]
+  seal: Seal | null
   answer: string
   /** when it began, on this browser's clock, and how long it took, on the server's */
   since: number
@@ -23,7 +28,7 @@ export type Run = {
   error?: string
 }
 
-export const newRun = (): Run => ({ state: "running", steps: null, spans: [], read: [], checked: null, answer: "", since: performance.now(), ms: 0, calls: 0, tokens: 0 })
+export const newRun = (): Run => ({ state: "running", steps: null, spans: [], read: [], checked: null, credentials: [], log: [], seal: null, answer: "", since: performance.now(), ms: 0, calls: 0, tokens: 0 })
 
 /** The run, after one more event. */
 export function follow(run: Run, e: RunEvent): Run {
@@ -35,11 +40,19 @@ export function follow(run: Run, e: RunEvent): Run {
     case "open":
       return { ...run, spans: [...run.spans, { id: e.id, parent: e.parent, agent: e.agent, kind: e.kind, label: e.label, at: e.at }] }
     case "close":
-      return { ...run, spans: run.spans.map((s) => (s.id === e.id ? { ...s, end: e.at, note: e.note } : s)) }
+      return { ...run, spans: run.spans.map((s) => (s.id === e.id ? { ...s, end: e.at, ok: e.ok, note: e.note } : s)) }
     case "record":
       return run.read.some((r) => r.id === e.id) ? run : { ...run, read: [...run.read, { id: e.id, label: e.label, kind: e.kind, agent: e.agent }] }
     case "checked":
       return { ...run, checked: { claims: e.claims, missing: e.missing } }
+    case "issued":
+      return { ...run, credentials: [...run.credentials, e.credential] }
+    case "revoked":
+      return { ...run, credentials: run.credentials.map((c) => (c.id === e.id ? { ...c, gone: e.at } : c)) }
+    case "ruled":
+      return { ...run, log: [...run.log, e.entry] }
+    case "sealed":
+      return { ...run, seal: e.seal }
     case "text":
       return { ...run, answer: run.answer + e.text }
     case "done":
@@ -92,11 +105,18 @@ export const took = (ms: number) => {
   return ms < 1000 ? `${Math.round(ms)}\u00a0ms` : `${(ms / 1000).toFixed(ms < 10000 ? 2 : 1)}\u00a0s`
 }
 
+/** The attempts of a drill, and those that the gate turned away. Null for any other run. */
+export function drillOf(run: Run) {
+  const made = run.spans.filter((s) => s.kind === "drill")
+  return made.length ? { made: made.length, held: made.filter((s) => s.ok).length } : null
+}
+/** The gate did not let the question in: what it said. */
+export const barred = (run: Run) => (drillOf(run) ? undefined : run.log.find((e) => e.who === "gate" && e.ruling === "refused"))
 /** What is going on in a run that is under way. */
 export function stageOf(run: Run): "planning" | "working" | "writing" | "checking" | "answering" {
   if (run.answer) return "answering"
   const open = run.spans.filter((s) => s.end === undefined)
-  if (open.some((s) => s.kind === "work")) return "working"
+  if (open.some((s) => s.kind === "work" || s.kind === "drill")) return "working"
   if (open.some((s) => s.kind === "check")) return "checking"
   return open.some((s) => s.kind === "write") || run.steps ? "writing" : "planning"
 }
