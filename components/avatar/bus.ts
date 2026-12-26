@@ -20,8 +20,8 @@ export function lookTarget(now = performance.now()) {
 }
 
 // ---- where my avatar is ----
-// Written by the walker each time it draws, read by the chat, which hangs its speech bubble over the
-// avatar's head and its question box at its feet. All on the window, in pixels.
+// Written by the walker each time it draws, read by the guide (components/site/crew/guide.tsx), which hangs its
+// speech bubble over the avatar's head. All on the window, in pixels.
 
 export const avatarAt = {
   /** the walker is drawing it (WebGL works, and it has started) */
@@ -37,8 +37,9 @@ export const avatarAt = {
 }
 
 // ---- the conversation ----
-// Written by the chat (components/site/tour-chat.tsx) and acted out by the avatar on the page (walker.ts):
-// how it should look, its mouth, and where it should take the reader.
+// Written by the crew's window and guide (components/site/crew) and acted out by the avatar (walker.ts): how it
+// should look, its mouth, and where it should take the reader. With motion reduced it is drawn only when something
+// changes, so whoever changes any of this also sends "avatar:pose" to the window.
 
 export type Mood = "hello" | "idle" | "listening" | "recording" | "thinking" | "talking" | "confused"
 
@@ -46,20 +47,22 @@ export type Mood = "hello" | "idle" | "listening" | "recording" | "thinking" | "
 export type Guide = { sel: string; kind: "diagram" | "heading" }
 
 export const tour = {
-  /** the chat is open: the avatar stops wandering off and acts out the conversation */
+  /** the crew's window is open, or it is showing the reader round: it stops wandering off and acts out the conversation */
   open: false,
   mood: "idle" as Mood,
   /** a syllable just typed (0..1, how far the mouth opens) and when, in performance.now() */
   syll: 0,
   syllAt: -1,
-  /** a voice is reading the answer aloud */
+  /** a voice is reading aloud */
   speaking: false,
-  /** when it last asked to be waved at (the chat opening) */
+  /** how loud that voice is at this moment, 0 to 1, or null if that cannot be told */
+  loud: (): number | null => null,
+  /** when it last asked to be waved at (the window opening) */
   waveAt: -1,
   /** when it last asked for a nod (a key typed) */
   nodAt: -1,
   /** where to take the reader, if anywhere */
   guide: null as Guide | null,
-  /** the part it is explaining (a selector): it points at it, as a teacher points at the board */
+  /** the part it is explaining, or the agent at work (a selector): it points at it, as a teacher points at the board */
   point: null as string | null,
 }

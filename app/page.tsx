@@ -1,5 +1,5 @@
 import Nav from "@/components/site/nav"
-import Hero from "@/components/site/hero"
+import Hero, { HeroSky } from "@/components/site/hero"
 import Sprint from "@/components/site/sprint"
 import Work from "@/components/site/work"
 import AvatarStage from "@/components/site/avatar-stage"
@@ -7,7 +7,8 @@ import { Contact, Experience, Foot, More, Research, Skills } from "@/components/
 
 export default function Home() {
   return (
-    <div className="p-site">
+    <div className="p-site p-home">
+      <HeroSky />
       <Nav />
       {/* a little 3D me, who walks down the page beside the reader */}
       <AvatarStage />

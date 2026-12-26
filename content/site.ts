@@ -4,6 +4,9 @@
 
 export type LineKey = "streams" | "agents" | "data" | "research"
 
+/** What the site is dressed for: "christmas" brings the snow and my avatar's winter clothes; null puts them all away. */
+export const season: "christmas" | null = "christmas"
+
 export const links = {
   github: "https://github.com/arav7781",
   linkedin: "https://linkedin.com/in/arav-saxena-a081a428a",
@@ -22,22 +25,15 @@ export const nav = [
 ]
 
 export const hero = {
+  hi: "Hi, I'm",
+  first: "Arav",
+  last: "Saxena",
   eyebrow: "Backend and AI engineer · Pune, India",
-  // the phrases that are picked out are all in the one accent, flat, as on the AI Cortex landing page
-  title: [
-    { text: "I build " },
-    { text: "Java microservices", accent: true },
-    { text: ", " },
-    { text: "Kafka pipelines", accent: true },
-    { text: " and " },
-    { text: "governed AI agents", accent: true },
-    { text: "." },
-  ],
-  lede: "Final-year B.Tech CSE (AI/ML) at Symbiosis Institute of Technology, Pune. As an SDE intern at Bajaj Finserv Health I shipped microservices, Kafka pipelines, workflow orchestration and a governed agent that posts a bug's root cause in 5 to 8 seconds.",
-  picture:
-    "My work drawn as four stacks standing on one base: streams, agents, data and research. Each slab is a project. Events, documents, records and images come in on the left; pipelines, copilots, insights and papers come out on the right.",
-  base: { name: "Arav Saxena", quiet: "SIT Pune · AI and ML" },
-  sources: ["Events", "Documents", "Records", "Images"],
+  line: "I build Java microservices, Kafka pipelines and governed AI agents.",
+  // only when it snows
+  aside: "It never snows in Pune, so I wrote some.",
+  // the buttons that the Bullet and the tractor are
+  kick: { bullet: "Start the Bullet", tractor: "Start the tractor" },
 }
 
 // After the hero: one line, and the figures that back it.
@@ -50,51 +46,6 @@ export const sprint = {
     { value: 2, label: "hackathon podiums", tone: "gold" },
   ],
 }
-
-/** A project on a stack in the hero: what field it is in, the tech it is known by, and where it opens. */
-export type Slab = { name: string; domain: string; icon: string; href: string }
-export type Line = { key: LineKey; name: string; makes: string; slabs: Slab[] }
-
-export const lines: Line[] = [
-  {
-    key: "streams",
-    name: "Streams",
-    makes: "Pipelines",
-    slabs: [
-      { name: "Global Freight", domain: "Supply chain", icon: "apachekafka", href: "#work-freight" },
-      { name: "ObserveRx at Bajaj", domain: "Observability", icon: "chart", href: "#experience" },
-      { name: "Topology Cartographer", domain: "Architecture", icon: "diagramsdotnet", href: "#work-topology" },
-    ],
-  },
-  {
-    key: "agents",
-    name: "Agents",
-    makes: "Copilots",
-    slabs: [
-      { name: "LegalRAG", domain: "Legal AI", icon: "qdrant", href: "#work-legalrag" },
-      { name: "DAO", domain: "Due diligence", icon: "langgraph", href: "#work-dao" },
-      { name: "AgentLatch", domain: "Agent ops", icon: "python", href: "#more" },
-    ],
-  },
-  {
-    key: "data",
-    name: "Data",
-    makes: "Insights",
-    slabs: [
-      { name: "DelayLens", domain: "Logistics", icon: "apachehadoop", href: "#work-delaylens" },
-      { name: "BlueBoxAI", domain: "Text to SQL", icon: "postgresql", href: "#experience" },
-    ],
-  },
-  {
-    key: "research",
-    name: "Research",
-    makes: "Papers",
-    slabs: [
-      { name: "AgCV", domain: "Vision AI", icon: "opencv", href: "#work-agcv" },
-      { name: "Patents", domain: "Patents", icon: "scroll", href: "#research" },
-    ],
-  },
-]
 
 // ---------- the architecture diagrams ----------
 // A diagram is laid out on a grid lying on the ground: a column runs down to the right, a row down to the
@@ -398,6 +349,7 @@ export const experience = {
       role: "SDE intern",
       period: "Jul 2026 – Nov 2026",
       line: "streams" as LineKey,
+      lead: "Shipped microservices, Kafka pipelines, workflow orchestration and a governed agent that posts a bug's root cause in 5 to 8 seconds.",
       parts: [
         {
           name: "ObserveRx, bots and observability",
@@ -436,6 +388,13 @@ export const experience = {
           stack: ["Python", "SQL", "LLMs"],
         },
       ],
+    },
+    {
+      org: "Symbiosis Institute of Technology, Pune",
+      role: "Final-year B.Tech CSE (AI/ML)",
+      period: "2023 – 2027",
+      line: "research" as LineKey,
+      parts: [],
     },
   ],
 }
@@ -482,6 +441,6 @@ export const contact = {
   title: "Let's build something that holds up",
   text: "For backend and AI engineering work, email is the fastest way to reach me.",
   graph: "Or explore everything here as a knowledge graph",
-  chat: "Click my avatar to ask it about my work, or for a tour of this page.",
+  chat: "Click my avatar and its crew of agents will answer anything about my work, or show you round this page.",
   education: "B.Tech in AI and ML, Symbiosis Institute of Technology, Pune · 2023 – 2027",
 }

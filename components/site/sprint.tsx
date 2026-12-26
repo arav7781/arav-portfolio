@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useRef } from "react"
+import SnowCap from "@/components/snow/snow-cap"
 import { sprint } from "@/content/site"
 
 /** The short version, after the hero: one line and four figures, which count up the first time they are seen. */
@@ -38,7 +39,7 @@ export default function Sprint() {
           </h2>
         </div>
         <ul ref={ref} className="p-wrap p-sprint-marks">
-          {sprint.items.map((item) => (
+          {sprint.items.map((item, i) => (
             <li key={item.label} className="p-stat" data-tone={item.tone}>
               <span className="p-stat-num">
                 {/* the figure counts up, so a screen reader gets it whole */}
@@ -49,6 +50,7 @@ export default function Sprint() {
                 {item.unit ? <i aria-hidden>{item.unit}</i> : null}
               </span>
               <span className="p-stat-label">{item.label}</span>
+              <SnowCap deep={15} seed={11 + i} />
             </li>
           ))}
         </ul>

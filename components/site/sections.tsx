@@ -1,5 +1,6 @@
 import Link from "next/link"
 import { ArrowUpRight, Award, BookOpen, FileText, Github, Linkedin, Mail, Network, ScrollText } from "lucide-react"
+import SnowCap from "@/components/snow/snow-cap"
 import { contact, experience, links, more, research, skills } from "@/content/site"
 
 function Head({ title, lede }: { title: string; lede?: string }) {
@@ -45,7 +46,7 @@ export function Experience() {
       <div className="p-wrap">
         <Head title={experience.title} />
         <ol className="p-timeline">
-          {experience.items.map((e) => (
+          {experience.items.map((e, i) => (
             <li key={e.org} className="p-job" data-line={e.line}>
               <div className="p-job-when">
                 <span className="p-job-period">{e.period}</span>
@@ -57,19 +58,23 @@ export function Experience() {
                 <h3 className="p-card-title">
                   {e.role} · <span className="p-line-text">{e.org}</span>
                 </h3>
-                <div className={e.parts.length > 1 ? "p-job-parts is-two" : "p-job-parts"}>
-                  {e.parts.map((part) => (
-                    <div key={part.name || e.org} className="p-job-part">
-                      {part.name ? <p className="p-kicker">{part.name}</p> : null}
-                      <p className="p-body-sm">{part.text}</p>
-                      <ul className="p-tags p-tags-sm" aria-label="Built with">
-                        {part.stack.map((t) => (
-                          <li key={t}>{t}</li>
-                        ))}
-                      </ul>
-                    </div>
-                  ))}
-                </div>
+                {e.lead ? <p className="p-body-sm p-job-lead">{e.lead}</p> : null}
+                {e.parts.length ? (
+                  <div className={e.parts.length > 1 ? "p-job-parts is-two" : "p-job-parts"}>
+                    {e.parts.map((part) => (
+                      <div key={part.name || e.org} className="p-job-part">
+                        {part.name ? <p className="p-kicker">{part.name}</p> : null}
+                        <p className="p-body-sm">{part.text}</p>
+                        <ul className="p-tags p-tags-sm" aria-label="Built with">
+                          {part.stack.map((t) => (
+                            <li key={t}>{t}</li>
+                          ))}
+                        </ul>
+                      </div>
+                    ))}
+                  </div>
+                ) : null}
+                <SnowCap seed={21 + i} />
               </div>
             </li>
           ))}
@@ -94,6 +99,7 @@ export function Research() {
             <span className="p-paper-go">
               Read the paper <ArrowUpRight size={14} aria-hidden />
             </span>
+            <SnowCap seed={31} />
           </a>
 
           <div className="p-card p-patents" data-line="agents">
@@ -105,16 +111,18 @@ export function Research() {
                 <li key={t}>{t}</li>
               ))}
             </ol>
+            <SnowCap seed={32} />
           </div>
 
           <div className="p-awards">
-            {research.awards.map((a) => (
+            {research.awards.map((a, i) => (
               <div key={a.title} className="p-card p-award" data-line="data">
                 <Award size={18} aria-hidden className="p-line-text" />
                 <div>
                   <h3 className="p-card-title">{a.title}</h3>
                   <p className="p-body-sm">{a.text}</p>
                 </div>
+                <SnowCap deep={11} seed={33 + i} />
               </div>
             ))}
           </div>
@@ -128,6 +136,7 @@ export function Research() {
                 <li key={c}>{c}</li>
               ))}
             </ul>
+            <SnowCap deep={11} seed={37} />
           </div>
         </div>
       </div>
@@ -168,7 +177,7 @@ export function Contact() {
           <div className="p-contact-copy">
             <h2 className="p-h2">{contact.title}</h2>
             <p className="p-lede">{contact.text}</p>
-            <div className="p-hero-ctas">
+            <div className="p-ctas">
               <a className="p-btn p-btn-primary" href={links.email}>
                 <Mail size={16} aria-hidden /> aravsaxena884@gmail.com
               </a>
@@ -201,6 +210,7 @@ export function Contact() {
           </div>
           {/* my avatar walks in here at the end of the page and waves */}
           <div className="p-closing-slot" data-avatar="closing" aria-hidden />
+          <SnowCap deep={22} seed={41} />
         </div>
       </div>
     </section>

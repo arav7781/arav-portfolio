@@ -2,10 +2,11 @@
 
 import { useEffect, useRef } from "react"
 import type { Walker } from "@/components/avatar/walker"
+import { season } from "@/content/site"
 
 /**
  * The canvas my avatar is drawn on: fixed over the whole page, under the nav, and clicks pass straight
- * through it. It stands in data-avatar="hero", walks the margin as you scroll, and ends in
+ * through it. It stands beside the Bullet in the hero (data-avatar="hero"), walks the margin as you scroll, and ends in
  * data-avatar="closing". (components/avatar/walker.ts)
  *
  * On the root element it leaves data-avatar="on" | "still" | "off": it walks; it only stands (reduced
@@ -27,7 +28,7 @@ export default function AvatarStage() {
     import("@/components/avatar/walker")
       .then(({ createWalker }) => {
         if (cancelled) return
-        walker = createWalker({ canvas, still, dark: dark(), hint: hint.current })
+        walker = createWalker({ canvas, still, dark: dark(), christmas: season === "christmas", hint: hint.current })
         root.dataset.avatar = walker ? (still ? "still" : "on") : "off"
       })
       .catch((err) => {
@@ -50,7 +51,7 @@ export default function AvatarStage() {
   return (
     <>
       <canvas ref={ref} className="p-avatar-stage" aria-hidden />
-      {/* the walker shows this over its head when it stops in the hero; it opens the chat */}
+      {/* the walker shows this beside it when it stops in the hero; it opens the window of its crew */}
       <button
         ref={hint}
         type="button"
@@ -58,8 +59,9 @@ export default function AvatarStage() {
         tabIndex={-1}
         onClick={() => window.dispatchEvent(new Event("avatar:chat"))}
       >
-        <i aria-hidden />
-        Hi! Chat with me
+        <span>Hi! Ask my crew</span>
+        {/* on a phone there is less room beside it */}
+        <i>Ask me</i>
       </button>
     </>
   )

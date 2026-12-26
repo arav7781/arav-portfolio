@@ -3,9 +3,10 @@
 import { useInView, useReducedMotion } from "framer-motion"
 import { useEffect, useId, useMemo, useRef, useState } from "react"
 import type { Diagram, DiagramNode, LineKey, NodeKind } from "@/content/site"
-import { at, onTop, onTopAcross, type Pt } from "./iso"
+import { at, onTop, onTopAcross, rounded, Slab, visible, type Pt } from "./iso"
 import { hasIcon, TechIcon } from "./tech-icon"
 import { lookAt } from "@/components/avatar/bus"
+import { SnowOnPart, SnowRoundPart } from "@/components/snow/iso-snow"
 
 // A system drawn in space, on a dark stage: its parts are thin rounded chips lying on a grid, the wires
 // between them are hairlines on the floor, and a streak of light runs along the wires in the order the
@@ -17,7 +18,7 @@ const A = 212 // a chip's footprint
 const B = 110
 const RIM = 46 // from the outermost chip to the edge of the zone
 const GRID = 98 // the floor's grid
-const R = 16 // a chip's corner
+const R = 16 // a chip's corner (the slab's own)
 const HEIGHT: Record<NodeKind, number> = { core: 16, plain: 12, store: 32, source: 0, bus: 12 }
 const STEP = 0.95 // seconds from one part to the next
 const RUN = 1.2 // seconds a streak takes along one wire
@@ -76,55 +77,6 @@ export function flowOrder(d: Diagram): string[] {
   return d.nodes.map((n, i) => ({ id: n.id, i })).sort((p, q) => depth[p.id] - depth[q.id] || p.i - q.i).map((p) => p.id)
 }
 
-/** A path through points on the floor, its corners rounded. */
-function rounded(path: Pt[], r = 26) {
-  let d = `M${path[0][0].toFixed(1)} ${path[0][1].toFixed(1)}`
-  for (let i = 1; i < path.length - 1; i++) {
-    const [px, py] = path[i - 1]
-    const [x, y] = path[i]
-    const [nx, ny] = path[i + 1]
-    const l1 = Math.hypot(x - px, y - py) || 1
-    const l2 = Math.hypot(nx - x, ny - y) || 1
-    const k = Math.min(r, l1 / 2, l2 / 2)
-    const a: Pt = [x - ((x - px) / l1) * k, y - ((y - py) / l1) * k]
-    const b: Pt = [x + ((nx - x) / l2) * k, y + ((ny - y) / l2) * k]
-    d += ` L${a[0].toFixed(1)} ${a[1].toFixed(1)} Q${x.toFixed(1)} ${y.toFixed(1)} ${b[0].toFixed(1)} ${b[1].toFixed(1)}`
-  }
-  const [lx, ly] = path[path.length - 1]
-  return `${d} L${lx.toFixed(1)} ${ly.toFixed(1)}`
-}
-
-type Rect = { x: number; y: number; a: number; b: number }
-const inside = ([px, py]: Pt, r: Rect) => px > r.x && px < r.x + r.a && py > r.y && py < r.y + r.b
-/** Where a straight run from `from` (inside r) to `to` leaves r. */
-function leave(from: Pt, to: Pt, r: Rect): Pt {
-  if (from[1] === to[1]) return [to[0] > from[0] ? r.x + r.a : r.x, from[1]]
-  return [from[0], to[1] > from[1] ? r.y + r.b : r.y]
-}
-/** The part of a wire that can be seen: from the edge of the chip it leaves to the edge of the chip it reaches. */
-function visible(path: Pt[], f: Rect, t: Rect): Pt[] {
-  let pts = [...path]
-  while (pts.length > 2 && inside(pts[1], f)) pts = pts.slice(1)
-  while (pts.length > 2 && inside(pts[pts.length - 2], t)) pts = pts.slice(0, -1)
-  const start = inside(pts[0], f) ? leave(pts[0], pts[1], f) : pts[0]
-  const n = pts.length
-  const end = inside(pts[n - 1], t) ? leave(pts[n - 1], pts[n - 2], t) : pts[n - 1]
-  return [start, ...pts.slice(1, -1), end]
-}
-
-/** A thin rounded slab: the same rounded rectangle laid down again and again, from its foot up to its top. */
-function Slab({ x, y, z, a, b, h, className }: { x: number; y: number; z: number; a: number; b: number; h: number; className?: string }) {
-  const steps = Math.max(1, Math.ceil(h / 2.5))
-  return (
-    <g className={className}>
-      {Array.from({ length: steps }, (_, i) => (
-        <rect key={i} className={i ? "slab-side" : "slab-side is-foot"} transform={onTop(x, y, z + (h * i) / steps)} width={a} height={b} rx={R} />
-      ))}
-      <rect className="slab-top" transform={onTop(x, y, z + h)} width={a} height={b} rx={R} />
-    </g>
-  )
-}
-
 /** Type that fits: shrinks for a long name rather than running off the chip. */
 const fit = (text: string, room: number, size: number, em = 0.56) => Math.min(size, room / (text.length * em))
 
@@ -135,7 +87,7 @@ export default function IsoDiagram({ diagram, line, name }: { diagram: Diagram; 
   const still = useReducedMotion()
   const [pointed, setHeld] = useState<string | null>(null)
   const [tick, setTick] = useState<string | null>(null)
-  // my avatar, teaching this drawing from the chat (components/site/tour-chat.tsx), holds the part it is explaining
+  // my avatar, teaching this drawing on a tour of the page (components/site/crew/guide.tsx), holds the part it is explaining
   const [taught, setTaught] = useState<string | null>(null)
   useEffect(() => {
     const onTeach = (e: Event) => setTaught((e as CustomEvent<string | null>).detail ?? null)
@@ -290,7 +242,7 @@ export default function IsoDiagram({ diagram, line, name }: { diagram: Diagram; 
 
           {/* the system's name, lying on the floor in front of it (no outline round it) */}
           {name ? (
-            <g transform={onTop(zone.x + 30, zone.y + zone.b - 22, 0)}>
+            <g transform={onTop(zone.x + 30, zone.y + zone.b + 32, 0)}>
               <text className="iso-zone-name" x={0} y={0}>
                 {name.toUpperCase()} ↗
               </text>
@@ -311,9 +263,10 @@ export default function IsoDiagram({ diagram, line, name }: { diagram: Diagram; 
           </g>
 
           {/* the parts */}
-          {nodes.map((n) => {
+          {nodes.map((n, i) => {
             const kind = n.kind ?? "plain"
             const across = kind === "bus"
+            const top = kind === "store" ? 32 : 8 + n.h // where the top of the chip is
             const icon = hasIcon(n.icon) ? n.icon : undefined
             const ICON = 36 // the logo on a chip, and the room it takes before the name
             const room = (across ? n.b : n.a) - 36 - (icon ? ICON + 12 : 0)
@@ -324,18 +277,20 @@ export default function IsoDiagram({ diagram, line, name }: { diagram: Diagram; 
               <g
                 key={n.id}
                 data-id={n.id}
-                className={`iso-node is-${kind} ${lit ? "is-on" : ""}`}
+                className={`iso-node is-${kind} ${lit ? "is-on" : ""} ${held === n.id ? "is-held" : ""}`}
                 tabIndex={0}
                 role="img"
                 aria-label={`${n.label}${n.sub ? `, ${n.sub}` : ""}: ${n.note}`}
-                onMouseEnter={() => setHeld(n.id)}
+                // (moved on to it: a part that is scrolled to under a mouse at rest is not pointed at)
+                onMouseMove={(e) => (e.movementX || e.movementY) && setHeld(n.id)}
                 onMouseLeave={() => setHeld(null)}
                 onFocus={() => setHeld(n.id)}
                 onBlur={() => setHeld(null)}
               >
+                {kind === "source" ? null : <SnowRoundPart x={n.x} y={n.y} z={0} a={n.a} b={n.b} seed={i * 7 + 3} />}
                 {/* what it is made with: a pill on the floor in front of it */}
                 {n.sub && !across ? (
-                  <g transform={onTop(n.x - 6, n.y + n.b + 18, 0)}>
+                  <g transform={onTop(n.x - 6, n.y + n.b + 9, 0)}>
                     <rect className="iso-pill" width={pillW} height={34} rx={17} />
                     <text className="iso-pill-text" x={17} y={23}>
                       {n.sub}
@@ -365,6 +320,7 @@ export default function IsoDiagram({ diagram, line, name }: { diagram: Diagram; 
                       <Slab className="iso-chip" x={n.x} y={n.y} z={8} a={n.a} b={n.b} h={n.h} />
                     </>
                   )}
+                  {kind === "source" ? null : <SnowOnPart x={n.x} y={n.y} z={top} a={n.a} b={n.b} r={R} long={across} seed={i * 7 + 3} />}
                   {/* its name, on top */}
                   {across ? (
                     <g transform={onTopAcross(n.cx, n.y + n.b - 30, 8 + n.h)}>
@@ -379,7 +335,7 @@ export default function IsoDiagram({ diagram, line, name }: { diagram: Diagram; 
                       ) : null}
                     </g>
                   ) : (
-                    <g transform={onTop(n.x + 18, n.y, kind === "source" ? 0 : kind === "store" ? 32 : 8 + n.h)}>
+                    <g transform={onTop(n.x + 18, n.y, kind === "source" ? 0 : top)}>
                       {icon ? (
                         <TechIcon name={icon} x={0} y={(n.b - ICON) / 2} size={ICON} />
                       ) : kind === "core" ? (
