@@ -5,9 +5,10 @@ import { ArrowRight, ArrowUpRight, Check, ChevronDown, RotateCcw, ShieldCheck } 
 import ChatMarkdown from "@/components/chat-markdown"
 import { agentById, type AgentId } from "@/lib/crew/contract"
 import { TechIcon } from "../tech-icon"
+import { Exhibits, placeAsked } from "./exhibits"
 import { Panel, type View } from "./panel"
 import { barred, drillOf, plural, took, type Run } from "./run"
-import { stopForAnswer, stopForRecord, type Stop } from "./stops"
+import { stopById, stopForAnswer, stopForRecord, type Stop } from "./stops"
 
 /** A question, the run that answers it, and as much of the answer as has been typed out. */
 export type Turn = { id: number; question: string; run: Run; shown: string; typing: boolean; drill?: boolean }
@@ -87,9 +88,11 @@ export function TurnView({ turn, last, seen, see, audit, alone, show, again }: P
   const { run, question, shown, typing } = turn
   const [open, setOpen] = useState(false)
   const [view, setView] = useState<View>(turn.drill ? "access" : "trace")
+  // the project whose drawing the reader picked under the answer: that is the one to be shown on the page then
+  const [picked, setPicked] = useState("")
   const running = run.state === "running" && !run.answer
   const listed = running || open
-  const place = !typing && run.state === "done" ? stopForAnswer(run.read, run.answer) : undefined
+  const place = !typing && run.state === "done" ? (stopById(picked || placeAsked(question)) ?? stopForAnswer(run.read, run.answer)) : undefined
 
   return (
     <article className={`cw-turn ${seen ? "is-seen" : ""}`}>
@@ -135,6 +138,7 @@ export function TurnView({ turn, last, seen, see, audit, alone, show, again }: P
           <ChatMarkdown text={shown} streaming={typing} tail={typing ? <span className="ac-caret" aria-hidden /> : null} />
         </div>
       ) : null}
+      {!typing && run.state === "done" ? <Exhibits question={question} run={run} picked={setPicked} /> : null}
       {run.state === "failed" || (run.state === "stopped" && last) ? (
         <div className="cw-failed">
           {run.error ? <p>{run.error}</p> : null}

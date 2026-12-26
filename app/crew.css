@@ -161,6 +161,12 @@ html.cw-lock {
 [data-crew="window"] .p-avatar-stage {
   z-index: 75;
 }
+/* … and stays behind it while a drawing covers the floor */
+@media (min-width: 940px) and (min-height: 480px) {
+  [data-crew="window"]:has(.cx-large) .p-avatar-stage {
+    z-index: 60;
+  }
+}
 .cw {
   position: fixed;
   top: 0;
@@ -1183,6 +1189,195 @@ html.cw-lock {
   font-size: 1rem;
   line-height: 1.62;
   overflow-wrap: anywhere;
+}
+
+/* what there is to see with it: the drawing of a project, or certificates */
+.cx {
+  margin: 20px 0 0;
+  animation: cw-fade 0.5s ease both;
+}
+.cx h4 {
+  margin: 0;
+  color: var(--p-ink);
+  font: 640 1.05rem/1.3 var(--font-display), sans-serif;
+}
+.cx-kind {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  align-items: center;
+  justify-content: space-between;
+  margin: 2px 0 0;
+  color: var(--p-ink-3);
+  font-size: 0.86rem;
+}
+.cx-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+.cx-tabs button {
+  min-height: 34px;
+  padding: 0 12px;
+  border: 1px solid var(--p-hair-2);
+  border-radius: 99px;
+  background: transparent;
+  color: var(--p-ink-2);
+  font: 600 0.84rem/1 var(--font-body), sans-serif;
+  transition: background-color 0.2s, color 0.2s;
+}
+.cx-tabs button:hover {
+  color: var(--p-ink);
+  border-color: var(--p-line-text);
+}
+.cx-tabs button[aria-pressed="true"] {
+  border-color: transparent;
+  background: var(--p-line);
+  color: #fff;
+}
+/* (the drawing has the whole width of the conversation) */
+.cx-drawings .iso-diagram {
+  margin: 0 -14px;
+}
+.cx-drawings .iso-scroll {
+  padding: 0;
+}
+.cx-drawings .iso-diagram svg {
+  min-width: 0;
+}
+.cx-drawings .iso-caption {
+  display: block;
+  min-height: 3em;
+  padding: 0 14px;
+  font-size: 0.92rem;
+}
+.cx-drawings .iso-steps {
+  display: none;
+}
+.cx-kind button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--p-line-text);
+  font: 600 0.86rem/1 var(--font-body), sans-serif;
+}
+.cx-kind button:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.cx-small {
+  cursor: zoom-in;
+}
+/* … as large as the window: the drawing stands in the middle of what is left under its name */
+.cx-large {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border-radius: inherit;
+  background: var(--p-panel);
+  container-type: size;
+  animation: cw-fade 0.25s ease both;
+}
+.cx-large > div {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+  padding: 26px 34px 20px;
+}
+.cx-large h4,
+.cx-large .cx-tabs {
+  margin: 0 48px 8px 0;
+}
+.cx-large h4 {
+  color: var(--p-ink);
+  font: 700 1.5rem/1.2 var(--font-display), sans-serif;
+  letter-spacing: -0.02em;
+}
+.cx-large .cx-kind {
+  color: var(--p-ink-2);
+  font-size: 1rem;
+}
+.cx-large .iso-diagram {
+  width: min(100%, (100cqh - 250px) * 1.9);
+  margin: auto;
+}
+/* (on a phone it is larger than the screen, to be pushed about, and what each part does is written under it) */
+@media (max-width: 640px) {
+  .cx-large > div {
+    padding: 22px 18px 20px;
+  }
+  .cx-large .iso-diagram {
+    width: 100%;
+  }
+  .cx-large .iso-scroll {
+    margin: 0 -18px;
+    padding: 0;
+    overscroll-behavior-x: contain;
+  }
+  .cx-large .iso-diagram svg {
+    width: 720px;
+    min-width: 720px;
+  }
+  .cx-large .iso-steps {
+    padding-inline: 0;
+  }
+}
+.cx-large .cx-close {
+  position: absolute;
+  top: 18px;
+  right: 18px;
+  z-index: 1;
+}
+.cx-certs {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 6px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.cx-certs li {
+  display: grid;
+}
+.cx-certs button {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-height: 54px;
+  padding: 7px 10px 7px 8px;
+  border: 1px solid var(--p-hair-2);
+  border-radius: 11px;
+  background: transparent;
+  line-height: 1.25;
+  transition: border-color 0.2s;
+}
+.cx-certs button:hover,
+.cx-certs button[aria-pressed="true"] {
+  border-color: var(--tone);
+}
+.cx-certs button[aria-pressed="true"] {
+  box-shadow: 0 0 0 1px var(--tone);
+}
+.cx-certs .cred-logo {
+  width: 32px;
+  height: 32px;
+}
+.cx-certs b {
+  display: block;
+  color: var(--p-ink);
+  font-size: 0.86rem;
+  font-weight: 600;
+}
+.cx-certs span span {
+  color: var(--p-ink-3);
+  font-size: 0.78rem;
 }
 
 .cw-failed {
