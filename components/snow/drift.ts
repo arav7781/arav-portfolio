@@ -1,6 +1,6 @@
-// Snow lying on something: a depth for every column along the top of it. Flakes add to it where they land, it
-// slumps wherever it is steeper than snow will stand, a hand can brush it off, and it fills in again while it
-// snows. It is drawn on a small canvas that is a child of the thing it lies on, so it scrolls and moves with it
+// Snow lying on something: a depth for every column along the top of it. It gathers there: flakes heap up where they
+// land, it slumps wherever it is steeper than snow will stand, and the longer it snows the deeper it lies. A hand can
+// brush it off, and a stretch of it can come away in lumps, which then fall (snowfall.ts). It is drawn on a small canvas that is a child of the thing it lies on, so it scrolls and moves with it
 // and can never lag behind it.
 
 export type Look = { snow: string; shade: string }
@@ -21,6 +21,9 @@ export type Bed = {
 /** One stretch of it, as lines: x, y, x, y ... along its surface, and along its underside. */
 export type Stretch = { upper: number[]; lower: number[] }
 
+/** A lump that has come away: its middle on the canvas, and its size. */
+export type Lump = { x: number; y: number; w: number; h: number }
+
 export type Drift = {
   /** the thing has changed size: lie on its new top (the y of the top at each column, NaN where there is nothing) */
   fit(top: Float32Array, o: Bed): void
@@ -30,13 +33,17 @@ export type Drift = {
   land(x: number, amount: number): boolean
   /** brush it off around x; how much came away */
   brush(x: number, reach: number): number
+  /** all of it from x to x comes away, in lumps */
+  shed(from: number, to: number): Lump[]
+  /** how much of it there is, 0 to about 1 */
+  full(): number
   /** the thing has been shaken: this much of it comes off everywhere, 0 to 1. How much came away */
   shake(share: number): number
   /** its outline, for whoever draws something of the same shape (the sides of the snow on the letters of the hero) */
   outline(): Stretch[]
-  /** whether there should be any: it melts away or builds up over a second or so, or at once */
-  cover(on: boolean, atOnce?: boolean): void
-  /** a moment passes: it slumps, fills in, melts, and is drawn if it has changed */
+  /** whether it snows on it. `lies` is how much of it is lying from now on, 0 to 1; without that, what is there stays */
+  cover(on: boolean, lies?: number): void
+  /** time passes (a moment, or as long as it was out of sight): it gathers, slumps, and is drawn if it has changed */
   settle(dt: number, look: Look, dpr: number): void
   /** it has to be drawn again (the theme has changed) */
   touch(): void
@@ -46,8 +53,10 @@ export type Drift = {
 const STEEP = 1.15
 /** The steepest side of a thing that any of it lies on. */
 const LEDGE = 1.7
-/** How much of the depth it could have it starts with, and fills back in to. */
+/** How much of the depth it could have it gathers to by itself; flakes heap it up over that. */
 const LIES = 0.8
+/** The seconds in which it gathers most of that: after so long it lacks a third of it, after twice as long a seventh. */
+export const GATHERS = 15
 
 /** A smooth wander between 0 and 1, always the same for the same place, on the server and in every browser. */
 export function wander(x: number, seed: number) {
@@ -62,7 +71,8 @@ export function wander(x: number, seed: number) {
   return at(i) + (at(i + 1) - at(i)) * t
 }
 
-export function createDrift(canvas: HTMLCanvasElement, seed: number): Drift {
+/** `lies` is how much of it is lying to begin with, 0 to 1. */
+export function createDrift(canvas: HTMLCanvasElement, seed: number, lies0 = 1): Drift {
   let top: Float32Array = new Float32Array(0)
   let deep: Float32Array = new Float32Array(0)
   /** the deepest it gets at each column: it varies along the thing, and is nothing where that is too steep to lie on */
@@ -75,10 +85,12 @@ export function createDrift(canvas: HTMLCanvasElement, seed: number): Drift {
   let cliff = Infinity
   let round = false
   let turn = 0
+  let ticks = 0
   let on = true
   let dirty = false
   let slumping = 0 // turns it may still need to finish slumping
-  let fill = 0 // seconds until it next fills in or melts a little
+  let passed = 0 // seconds since it last gathered a little
+  let start = lies0
 
   const lies = (i: number) => i >= 0 && i < top.length && top[i] === top[i]
   /** whether the thing goes on from column i to column j beside it, without a step in it */
@@ -117,6 +129,20 @@ export function createDrift(canvas: HTMLCanvasElement, seed: number): Drift {
       pass(n - 1 - i, n - 2 - i)
     }
     return slid
+  }
+
+  /** In a notch it lies as full at one column as at the next. */
+  const level = (hollow: Float32Array) => {
+    const full = (i: number) => (lies(i) && limit[i] > 0.1 ? deep[i] / limit[i] : -1)
+    let was = full(0)
+    for (let i = 1; i < deep.length - 1; i++) {
+      const here = full(i), next = full(i + 1)
+      if (hollow[i] > 0.5 && here >= 0) {
+        const a = was < 0 ? here : was, b = next < 0 ? here : next
+        deep[i] = limit[i] * Math.max(here, (a + here + b) / 3, Math.min(a, b))
+      }
+      was = here
+    }
   }
 
   /** One stretch of it: a soft top, and an underside that hangs over the edge in rounded lobes. */
@@ -218,7 +244,7 @@ export function createDrift(canvas: HTMLCanvasElement, seed: number): Drift {
         if (!lies(i)) continue
         const x = i * step
         // mounds and hollows along it, broad ones with small ones on them
-        const mound = (0.42 + 0.58 * wander(x / (most * 5.5), seed)) * (0.82 + 0.18 * wander(x / (most * 1.7), seed + 7))
+        const mound = (0.36 + 0.64 * wander(x / (most * 5), seed)) * (0.8 + 0.2 * wander(x / (most * 1.7), seed + 7))
         // none on a side that is too steep
         const l = joins(i, i - 2) ? top[i - 2] : top[i], r = joins(i, i + 2) ? top[i + 2] : top[i]
         const slope = Math.abs(r - l) / (4 * step)
@@ -232,7 +258,7 @@ export function createDrift(canvas: HTMLCanvasElement, seed: number): Drift {
         for (let i = n - 1, run = 0; i >= 0; i--) far[i] = Math.min(far[i], (run = limit[i] > most * 0.08 && (i === n - 1 || joins(i, i + 1)) ? run + step : 0))
         for (let i = 0; i < n; i++) limit[i] *= Math.sqrt(1 - (1 - Math.min(1, far[i] / reach)) ** 2)
       }
-      for (let i = 0; i < n; i++) if (lies(i)) deep[i] = same ? was[i] : on ? limit[i] * LIES : 0
+      for (let i = 0; i < n; i++) if (lies(i)) deep[i] = same ? was[i] : on ? limit[i] * LIES * start : 0
       for (let k = 0; k < 60 && slump(); k++);
       slumping = 6
       dirty = true
@@ -283,12 +309,48 @@ export function createDrift(canvas: HTMLCanvasElement, seed: number): Drift {
       }
       return off
     },
+    shed(from, to) {
+      const out: Lump[] = []
+      const end = Math.min(top.length, Math.ceil(to / step))
+      for (let i = Math.max(0, Math.floor(from / step)); i < end; ) {
+        if (!lies(i) || deep[i] < 0.6) {
+          if (lies(i)) deep[i] = 0
+          i++
+          continue
+        }
+        // about as long as it is deep, or twice that, and never two alike
+        const long = Math.max(3, Math.round((most * (0.8 + 1.5 * wander(i * 0.7, seed + 31))) / step))
+        const first = i
+        let sum = 0, high = Infinity
+        for (; i < Math.min(end, first + long) && lies(i) && deep[i] >= 0.6; i++) {
+          sum += deep[i]
+          high = Math.min(high, floor(i) - deep[i])
+          deep[i] = 0
+        }
+        const n = i - first, h = (sum / n) * 1.35 // (with what hung over the edge)
+        out.push({ x: (first + n / 2) * step, y: high + h / 2, w: n * step, h })
+      }
+      if (out.length) {
+        slumping = Math.max(slumping, 10)
+        dirty = true
+      }
+      return out
+    },
+    full() {
+      let sum = 0, all = 0
+      for (let i = 0; i < deep.length; i++) {
+        sum += deep[i]
+        all += limit[i]
+      }
+      return all ? sum / (all * LIES) : 0
+    },
     outline: stretches,
-    cover(want, atOnce) {
+    cover(want, share) {
       on = want
-      fill = 0
-      if (!atOnce) return
-      for (let i = 0; i < deep.length; i++) deep[i] = on ? limit[i] * LIES : 0
+      passed = 0
+      if (share === undefined) return
+      start = share
+      for (let i = 0; i < deep.length; i++) deep[i] = limit[i] * LIES * share
       slumping = 6
       dirty = true
     },
@@ -296,18 +358,22 @@ export function createDrift(canvas: HTMLCanvasElement, seed: number): Drift {
       dirty = true
     },
     settle(dt, look, dpr) {
-      fill -= dt
-      if (fill <= 0) {
-        let changed = false
-        // melting is quick and smooth; filling in is slow, and done a little at a time to save drawing it
+      passed += dt
+      // a little at a time, to save drawing it
+      if (on && passed >= 0.2) {
+        const share = 1 - Math.exp(-passed / GATHERS)
+        passed = 0
+        ticks++
         for (let i = 0; i < deep.length; i++) {
-          if (on ? deep[i] < limit[i] * LIES - 0.35 : deep[i] > 0) {
-            deep[i] = on ? deep[i] + (limit[i] * LIES - deep[i]) * 0.03 : deep[i] < 0.3 ? 0 : deep[i] * (1 - Math.min(0.5, dt * 4.5))
-            changed = true
-          }
+          const lacks = limit[i] * LIES - deep[i]
+          if (lacks < 0.12) continue
+          // more of it comes down here than there, and the next time it is the other way round (a notch fills up evenly)
+          const here = hollow && hollow[i] > 0.5 ? 1 : 2 * wander((i * step) / (most * 1.2), seed + 41 + ticks)
+          deep[i] += Math.min(lacks, lacks * share * here)
+          dirty = true
         }
-        fill = on ? 0.3 : 0
-        if (changed) dirty = true
+        if (dirty && hollow) level(hollow)
+        if (dirty) slumping = Math.max(slumping, 1)
       }
       if (slumping > 0) {
         slumping -= 1

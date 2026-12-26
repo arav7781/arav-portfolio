@@ -145,7 +145,7 @@ export function CrewWindow({ turns, busy, input, setInput, setTyping, note, voic
     <div ref={root} className={`cw ${roomy ? "" : "is-sheet"}`} onKeyDown={onKeyDown}>
       <div className="cw-shade" onClick={close} aria-hidden />
       <section ref={box} className="cw-box" role="dialog" aria-modal="true" aria-label="Ask my agents" tabIndex={-1}>
-        <SnowCap deep={16} seed={23} />
+        <SnowCap deep={20} seed={23} />
         {roomy ? (
           <div className="cw-scene">
             <div className="cw-now">

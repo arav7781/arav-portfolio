@@ -69,6 +69,7 @@
   --snow-shade: #bdd2e2;
   --snow-flake: #ffffff;
   --snow-flake-shadow: rgb(70 112 152 / 0.75);
+  --snow-lump: rgb(70 112 152 / 0.6);
   --snow-print: #a9c3d8;
   --snow-bank: #f8fbfe;
   --snow-bank-far: #d3e2ed;
@@ -127,6 +128,7 @@
   --snow-shade: #8ea6c0;
   --snow-flake: #eef5fc;
   --snow-flake-shadow: transparent;
+  --snow-lump: rgb(6 12 24 / 0.5);
   --snow-print: #2c425e;
   --snow-bank: #1d2e44;
   --snow-bank-far: #162438;
@@ -218,7 +220,8 @@
 /* and the snow on them (components/snow/iso-snow.tsx). A part that is pointed at is cleared of it */
 .iso-snow {
   pointer-events: none;
-  transition: opacity 2.4s ease 0.8s;
+  /* it gathers again slowly */
+  transition: opacity 6s ease 1s;
 }
 .iso-snow .is-lit {
   fill: var(--snow);
@@ -232,10 +235,25 @@
 .iso-snow.is-floor .is-shade {
   fill: var(--snow-bank-far);
 }
-.iso-node.is-held .iso-snow:not(.is-floor),
-[data-snow="off"] .iso-snow {
+.iso-node.is-held .iso-snow:not(.is-floor) {
   opacity: 0;
   transition: opacity 0.5s ease;
+}
+/* cleared away, it slides off as the gust gets to it, which is after --gust (components/snow/snowfall.ts) */
+[data-snow="off"] .iso-snow {
+  opacity: 0;
+  transform: translate(34px, 46px);
+  transition: opacity 0.4s ease-in var(--gust, 0s), transform 0.45s cubic-bezier(0.5, 0, 0.9, 0.6) var(--gust, 0s);
+}
+[data-snow="off"] .iso-snow.is-floor {
+  transform: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .iso-snow,
+  [data-snow="off"] .iso-snow {
+    transform: none;
+    transition: none;
+  }
 }
 
 /* ---------- the snow (components/snow) ----------
@@ -247,6 +265,10 @@
   width: 100%;
   height: 100%;
   pointer-events: none;
+}
+/* over the page and my avatar, and under the menu */
+.snow-sky.is-front {
+  z-index: 42;
 }
 [data-season="christmas"] .p-site > main,
 [data-season="christmas"] .p-footer {
@@ -272,6 +294,12 @@
 }
 [data-season="christmas"] :is(.p-nav-in, .p-card, .p-stat, .p-contact-card) {
   position: relative;
+}
+/* on a phone the dates stand over the cards, with room under them for what lies on those */
+@media (max-width: 640px) {
+  [data-season="christmas"] .p-job-when {
+    margin-bottom: 9px;
+  }
 }
 .snow-toggle.is-on {
   color: var(--p-ocean);

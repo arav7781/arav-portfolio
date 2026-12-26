@@ -50,7 +50,7 @@ export default function Sprint() {
                 {item.unit ? <i aria-hidden>{item.unit}</i> : null}
               </span>
               <span className="p-stat-label">{item.label}</span>
-              <SnowCap deep={15} seed={11 + i} />
+              <SnowCap deep={22} seed={11 + i} />
             </li>
           ))}
         </ul>

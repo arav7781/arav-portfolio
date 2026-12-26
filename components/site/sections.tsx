@@ -122,7 +122,7 @@ export function Research() {
                   <h3 className="p-card-title">{a.title}</h3>
                   <p className="p-body-sm">{a.text}</p>
                 </div>
-                <SnowCap deep={11} seed={33 + i} />
+                <SnowCap deep={18} seed={33 + i} />
               </div>
             ))}
           </div>
@@ -136,7 +136,7 @@ export function Research() {
                 <li key={c}>{c}</li>
               ))}
             </ul>
-            <SnowCap deep={11} seed={37} />
+            <SnowCap deep={18} seed={37} />
           </div>
         </div>
       </div>
@@ -210,7 +210,7 @@ export function Contact() {
           </div>
           {/* my avatar walks in here at the end of the page and waves */}
           <div className="p-closing-slot" data-avatar="closing" aria-hidden />
-          <SnowCap deep={22} seed={41} />
+          <SnowCap deep={32} seed={41} />
         </div>
       </div>
     </section>
