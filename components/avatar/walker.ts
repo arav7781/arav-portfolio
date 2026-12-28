@@ -4,7 +4,7 @@ import { createFigure, HEIGHT, HIPS, WIDTH } from "./figure"
 import { createTrail, roadAt, roadPoint, roadThrough, type Road } from "./trail"
 import { cornerOf, drawingTop, sideOf, underNav } from "./bubble"
 import { avatarAt, lookTarget, tour } from "./bus"
-import { ALIGHT, onBullet, ride, rideAt, SEAT } from "./ride"
+import { ALIGHT, MIRRORS, onBullet, ride, rideAt, SEAT } from "./ride"
 
 // My avatar at large on the page. One see-through canvas is fixed over everything, and the figure is
 // drawn on it where the page wants it:
@@ -747,12 +747,14 @@ export function createWalker(o: WalkerOptions): Walker | null {
         o.hint.classList.toggle("is-on", offer)
       }
       if (offer) {
-        const off = size * 0.92 + 10
-        const right = sx + off + o.hint.offsetWidth + 10 <= width
+        const off = size * 0.92 + 10, wide = o.hint.offsetWidth
+        const right = sx + off + wide + 10 <= width
+        // (over its mirrors, not before them)
+        const mirrors = sx - off - wide < ride.x + MIRRORS.x * ride.z ? ride.y - scrollY + MIRRORS.y * ride.z - o.hint.offsetHeight / 2 - 10 : Infinity
         o.hint.dataset.side = right ? "right" : "left"
         o.hint.style.transform = right
           ? `translate3d(${Math.round(sx + off)}px, ${Math.round(sg - size * 2.5)}px, 0) translateY(-50%)`
-          : `translate3d(${Math.round(sx - off)}px, ${Math.round(sg - size * 2.95)}px, 0) translate(-100%, -50%)`
+          : `translate3d(${Math.round(sx - off)}px, ${Math.round(Math.min(sg - size * 2.95, mirrors))}px, 0) translate(-100%, -50%)`
       }
     }
     const visible = sg > -size * HEIGHT * 0.2 && sg < height + size * figure.top
