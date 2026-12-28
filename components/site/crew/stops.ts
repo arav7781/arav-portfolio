@@ -1,5 +1,7 @@
 import { more, projects } from "@/content/site"
 import { flowOrder } from "@/components/site/iso-diagram"
+import { placeAsked } from "./asked"
+import { barred, type Run } from "./run"
 
 // The places on the page that SAITAMA can take the reader to, and what it says there.
 
@@ -52,6 +54,9 @@ export function stopForAnswer(records: { id: string; label: string; kind: string
   }
   return [...scores].sort((a, b) => b[1] - a[1])[0]?.[0]
 }
+
+/** Where on the page a run is to be seen: the project that was `picked` under it, or what the question asked for by name, or what the answer is most about. */
+export const placeOf = (question: string, run: Run, picked = "") => (barred(run) ? undefined : (stopById(picked || placeAsked(question)) ?? stopForAnswer(run.read, run.answer)))
 
 /**
  * A lesson on a project, the way a teacher takes a class through a diagram on the board: what it is, then

@@ -5,8 +5,8 @@ import { tour } from "@/components/avatar/bus"
 // a vowel, a little on a consonant (unless a voice is reading aloud, which moves it instead).
 
 export type Typer = {
-  /** say some more */
-  feed(text: string): void
+  /** say some more, in so many seconds if that matters */
+  feed(text: string, seconds?: number): void
   /** that is all of it: `then` is called when it has been typed out */
   end(then?: () => void): void
   /** stop where it is */
@@ -15,6 +15,7 @@ export type Typer = {
 
 export function createTyper(o: { still: boolean; silent: () => boolean; show: (text: string) => void; pace?: number }): Typer {
   let all = ""
+  let pace = o.pace
   let shown = 0
   let over: (() => void) | null = null
   let raf = 0
@@ -29,7 +30,7 @@ export function createTyper(o: { still: boolean; silent: () => boolean; show: (t
     if (behind > 0) {
       if (o.still) shown = all.length
       else {
-        carry += (o.pace ?? Math.min(700, Math.max(130, behind * 1.6))) * dt
+        carry += (pace ?? Math.min(700, Math.max(130, behind * 1.6))) * dt
         const step = Math.floor(carry)
         carry -= step
         shown = Math.min(all.length, shown + step)
@@ -59,8 +60,10 @@ export function createTyper(o: { still: boolean; silent: () => boolean; show: (t
     raf = requestAnimationFrame(tick)
   }
   return {
-    feed(text) {
+    feed(text, seconds) {
       all += text
+      // (a little ahead of the voice, so as not to fall behind it)
+      if (seconds) pace = ((all.length - shown) / seconds) * 1.08
       go()
     },
     end(then) {

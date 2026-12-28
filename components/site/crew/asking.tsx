@@ -30,6 +30,8 @@ const FIRST: [AgentId, string][] = [
 
 type Props = {
   asking: Questions
+  /** ask out loud, in a call; undefined where that is not possible */
+  talk?: () => void
   field: RefObject<HTMLInputElement | null>
   setTyping: (typing: boolean) => void
   /** there is no trace beside it (a small window) */
@@ -39,8 +41,8 @@ type Props = {
   startTour: () => void
 }
 
-export function Asking({ asking, field, setTyping, alone, audit, show, startTour }: Props) {
-  const { turns, seen, pick, busy, input, setInput, voice, ask, again, stop, restart, note } = asking
+export function Asking({ asking, talk, field, setTyping, alone, audit, show, startTour }: Props) {
+  const { turns, seen, pick, busy, input, setInput, ask, again, stop, restart } = asking
   const log = useRef<HTMLDivElement>(null)
   const runs = useRef<HTMLDivElement>(null)
 
@@ -77,27 +79,19 @@ export function Asking({ asking, field, setTyping, alone, audit, show, startTour
           }}
           onFocus={() => setTyping(true)}
           onBlur={() => setTyping(false)}
-          placeholder={voice.mic === "live" ? "Listening…" : voice.mic === "writing" ? "Writing down what you said…" : turns.length ? "Ask something else…" : "Ask about my work…"}
+          placeholder={turns.length ? "Ask something else…" : "Ask about my work…"}
           aria-label="Your question"
           maxLength={600}
           enterKeyHint="send"
           autoComplete="off"
         />
-        {voice.can.listen ? (
-          <button
-            type="button"
-            className={`cw-mic is-${voice.mic}`}
-            onClick={voice.toggleMic}
-            disabled={busy || voice.mic === "writing"}
-            aria-pressed={voice.mic === "live"}
-            aria-label="Ask out loud"
-            title={voice.mic === "live" ? "Stop listening" : "Ask out loud"}
-          >
+        {talk ? (
+          <button type="button" className="cw-mic" onClick={talk} disabled={busy} aria-label="Ask out loud" title="Ask out loud">
             <Mic size={18} aria-hidden />
           </button>
         ) : null}
         {busy ? (
-          <button type="button" className="cw-send is-stop" onClick={stop} aria-label="Stop the run" title="Stop">
+          <button type="button" className="cw-send is-stop" onClick={() => stop()} aria-label="Stop the run" title="Stop">
             <Square size={12} fill="currentColor" aria-hidden />
           </button>
         ) : (
@@ -151,9 +145,7 @@ export function Asking({ asking, field, setTyping, alone, audit, show, startTour
           </div>
         )}
       </div>
-      <p className="cw-foot" aria-live="polite">
-        {note ?? "They answer only from my records."}
-      </p>
+      <p className="cw-foot">They answer only from my records.</p>
     </div>
   )
 }

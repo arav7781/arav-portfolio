@@ -18,6 +18,11 @@ export function bring(el: Element | null | undefined, give = 0, below = 0): bool
   return true
 }
 
+/** … or until its end is at the foot of the window, with as much of what is over it as there is room for. */
+export function bringEnd(el: Element | null | undefined) {
+  if (el) bring(el, 40, Math.max(0, window.innerHeight - underNav() - el.getBoundingClientRect().height - 14))
+}
+
 /** What the reader wants in the lab, until it is there to give it to them (crew.tsx): its question field. */
 export const wanted = { ask: false }
 

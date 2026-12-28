@@ -5,7 +5,7 @@ import type { Voice } from "./use-voice"
 
 /** Switches SAITAMA's voice on and off, in the lab and in the bubble. `read` is called in the same click, to read something out if it is on now. */
 export default function VoiceButton({ voice, size, read }: { voice: Voice; size: number; read: () => void }) {
-  if (!voice.can.speak) return null
+  if (!voice.can) return null
   const Icon = voice.on ? Volume2 : VolumeX
   return (
     <button

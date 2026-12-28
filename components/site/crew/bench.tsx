@@ -1,23 +1,24 @@
 "use client"
 
 import type { KeyboardEvent, ReactNode } from "react"
-import { ClipboardList, MessagesSquare } from "lucide-react"
+import { ClipboardList, MessagesSquare, Mic } from "lucide-react"
 import SnowCap from "@/components/snow/snow-cap"
 
-/** What is on the bench: the assignment, or the reader's own questions. */
-export type Tab = "assignment" | "ask"
+/** What is on the bench: the assignment, or the reader's own questions, typed or spoken. */
+export type Tab = "assignment" | "ask" | "talk"
 const TABS: { id: Tab; name: string; icon: typeof ClipboardList }[] = [
   { id: "assignment", name: "Assignment", icon: ClipboardList },
-  { id: "ask", name: "Ask them anything", icon: MessagesSquare },
+  { id: "ask", name: "Ask them", icon: MessagesSquare },
+  { id: "talk", name: "Talk to them", icon: Mic },
 ]
 
 /** The bench of the lab, beside the floor. */
 export function Bench({ tab, setTab, children }: { tab: Tab; setTab: (tab: Tab) => void; children: ReactNode }) {
-  // (the arrow keys go from one tab to the other, as in any row of tabs)
+  // (the arrow keys go from one tab to the next, as in any row of tabs)
   const onKey = (e: KeyboardEvent<HTMLDivElement>) => {
     if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return
     e.preventDefault()
-    const to = tab === "ask" ? "assignment" : "ask"
+    const to = TABS.at((TABS.findIndex((t) => t.id === tab) + (e.key === "ArrowRight" ? 1 : -1)) % TABS.length)!.id
     setTab(to)
     document.getElementById(`lab-tab-${to}`)?.focus()
   }
