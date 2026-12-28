@@ -482,8 +482,8 @@ export function createFigure({ christmas = false }: { christmas?: boolean } = {}
       torso.rotation.x = m(torso.rotation.x, 0.13)
       arms.forEach(({ shoulder, elbow, side }) => {
         // (its right hand is the one on this side)
-        toward(shoulder.rotation, r, side < 0 ? -1.12 : -0.92, side * -0.12, side * 0.06)
-        toward(elbow.rotation, r, side < 0 ? -0.62 : -0.74, 0, 0)
+        toward(shoulder.rotation, r, side < 0 ? -1.2 : -1.06, side * -0.12, side * 0.06)
+        toward(elbow.rotation, r, side < 0 ? -0.42 : -0.52, 0, 0)
       })
       head.rotation.x = m(head.rotation.x, p.lookPitch - 0.08)
     }

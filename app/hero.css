@@ -7,7 +7,7 @@
    letters and what they throw on the snow, and the Bullet.
 
    Lengths are in --hg-u, a pixel of the drawing at 1440 by 900, and those of the Bullet and of me in the units that we
-   are drawn in, --hg-g (components/hero/art.ts).
+   are drawn in, --hg-g (components/hero/bullet.ts).
    ========================================================================================== */
 
 /* paints: by day, out of season */
@@ -15,35 +15,30 @@
   --hg-sky: #1f5c45; --hg-sky-2: #26684f; --hg-sky-3: #30765a; --hg-sky-4: #3d8567; --hg-sky-5: #4f9574; --hg-hill: #2f7257; --hg-hill-2: #28664d;
   --hg-palm: #0e3325; --hg-palm-2: #0a271c; --hg-lamp: transparent; --hg-mast: #ffd166; --hg-name: #fff6e4; --hg-side: #d9932a;
   --hg-snow-side: #d6e2ee; --hg-snow: #ffffff; --hg-snow-shade: #b7cde0; --hg-far: #e9dfc6; --hg-crest: #fffdf7; --hg-field: #f3ecdb;
-  --hg-ridge: #e2d7bc; --hg-near: #f8f3e7; --hg-cast: #e0d4b6; --hg-cast-2: #d0c199; --hg-pool: #dccfae; --hg-ink: #1b1430; --hg-enamel: #24213a;
-  --hg-enamel-3: #5a7898; --hg-brass: #f2b33d; --hg-brass-2: #c98722; --hg-brass-3: #ffd983; --hg-metal: #e4edf0; --hg-metal-2: #a9bdc6;
-  --hg-metal-3: #64798a; --hg-rubber: #2a2738; --hg-rubber-2: #5a5870; --hg-seat: #302a3a; --hg-seat-2: #5b5468; --hg-glass: #a5d0e2;
-  --hg-shine: #ffffff; --hg-beam: #fff6d4; --hg-beam-2: #ffeeb2; --hg-rim: #ffc562; --hg-red: #d8342f; --hg-red-2: #9d1f26; --hg-fir: #3f8f4a;
-  --hg-fir-2: #256a3b; --hg-trunk: #8a5632;
+  --hg-ridge: #e2d7bc; --hg-near: #f8f3e7; --hg-cast: #e0d4b6; --hg-cast-2: #d0c199; --hg-pool: #dccfae; --hg-shade: #8d7c55; --hg-ink: #1b1430;
+  --hg-brass: #f2b33d; --hg-brass-3: #ffd983; --hg-beam: #fff6d4; --hg-beam-2: #ffeeb2;
 }
 /* paints: by night */
 .dark {
   --hg-sky: #0c1b16; --hg-sky-2: #10231c; --hg-sky-3: #142c23; --hg-sky-4: #19362b; --hg-sky-5: #204135; --hg-hill: #15302a; --hg-hill-2: #11271f;
-  --hg-palm: #0a1712; --hg-palm-2: #08120e; --hg-lamp: #ffcf6b; --hg-mast: #ff5a4a; --hg-name: #ffc562; --hg-side: #a3421f; --hg-snow-side: #8f9bd2;
-  --hg-snow: #dfe6ff; --hg-snow-shade: #93a3dc; --hg-far: #243d33; --hg-crest: #2f5344; --hg-field: #182c24; --hg-ridge: #10201a; --hg-near: #16261f;
-  --hg-cast: #6b5a35; --hg-cast-2: #b9853f; --hg-pool: #0a1410; --hg-ink: #0b0c1c; --hg-enamel: #20203a; --hg-enamel-3: #6f7fb6; --hg-brass: #f7bd4c;
-  --hg-brass-2: #b8701f; --hg-brass-3: #ffe09a; --hg-metal: #dfe5fb; --hg-metal-2: #a3afd9; --hg-metal-3: #6b78ab; --hg-rubber: #1a1b33;
-  --hg-rubber-2: #444d80; --hg-seat: #262848; --hg-seat-2: #4a5288; --hg-glass: #ffd98c; --hg-beam: #fffad6; --hg-beam-2: #ffee9e; --hg-fir: #3d8a52;
-  --hg-fir-2: #23623f; --hg-trunk: #7d4a2c;
+  --hg-palm: #0a1712; --hg-palm-2: #08120e; --hg-lamp: #ffcf6b; --hg-mast: #ff5a4a; --hg-name: #ffc562; --hg-side: #a3421f;
+  --hg-snow-side: #8f9bd2; --hg-snow: #dfe6ff; --hg-snow-shade: #93a3dc; --hg-far: #243d33; --hg-crest: #2f5344; --hg-field: #182c24;
+  --hg-ridge: #10201a; --hg-near: #16261f; --hg-cast: #6b5a35; --hg-cast-2: #b9853f; --hg-pool: #0a1410; --hg-shade: #040a08; --hg-ink: #0b0c1c;
+  --hg-brass: #f7bd4c; --hg-brass-3: #ffe09a; --hg-beam: #fffad6; --hg-beam-2: #ffee9e;
 }
 /* paints: at Christmas */
 [data-season="christmas"] {
   --hg-sky: #8f1c2d; --hg-sky-2: #9a212f; --hg-sky-3: #a82a33; --hg-sky-4: #b93738; --hg-sky-5: #cd4b40; --hg-hill: #a22631; --hg-hill-2: #941f2d;
   --hg-palm: #5d0d1c; --hg-palm-2: #4b0915; --hg-name: #ffe6b8; --hg-side: #e39a2b; --hg-far: #c9d6ea; --hg-crest: #ffffff; --hg-field: #dbe7f2;
-  --hg-ridge: #bfd3e6; --hg-near: #eef4fa; --hg-cast: #bccfe6; --hg-cast-2: #a7bfdd; --hg-pool: #b9cce2; --hg-snow-shade: #b9cde4;
-  --hg-snow-side: #d3deef; --hg-enamel-3: #5d7590;
+  --hg-ridge: #bfd3e6; --hg-near: #eef4fa; --hg-cast: #bccfe6; --hg-cast-2: #a7bfdd; --hg-pool: #b9cce2; --hg-shade: #6f8fb8;
+  --hg-snow-shade: #b9cde4; --hg-snow-side: #d3deef;
 }
 /* paints: at Christmas, by night */
 [data-season="christmas"].dark {
   --hg-sky: #10143a; --hg-sky-2: #141944; --hg-sky-3: #1a2050; --hg-sky-4: #22295f; --hg-sky-5: #2c3572; --hg-hill: #1c2356; --hg-hill-2: #171d4a;
   --hg-palm: #0c1030; --hg-palm-2: #090c26; --hg-name: #ffc562; --hg-side: #a3421f; --hg-far: #3a4684; --hg-crest: #4a5798; --hg-field: #1a2852;
-  --hg-ridge: #131d40; --hg-near: #1a2750; --hg-cast: #7a5a72; --hg-cast-2: #c78d58; --hg-pool: #0d1535; --hg-snow-shade: #93a3dc;
-  --hg-snow-side: #8f9bd2; --hg-enamel-3: #6f7fb6;
+  --hg-ridge: #131d40; --hg-near: #1a2750; --hg-cast: #7a5a72; --hg-cast-2: #c78d58; --hg-pool: #0d1535; --hg-shade: #040817;
+  --hg-snow-shade: #93a3dc; --hg-snow-side: #8f9bd2;
 }
 
 /* the words on the snow, the buttons, and what those are outlined with */
@@ -385,7 +380,7 @@ html body:has(.p-home) {
   transform-origin: calc(261 * var(--hg-g)) 100%;
   will-change: transform;
 }
-.hg[data-live] .hg-group[data-ride] .hg-kick {
+.hg[data-live] .hg-group:is([data-ride], [data-bare]) .hg-kick {
   display: none;
 }
 .is-coming .hg-puff {
@@ -413,8 +408,8 @@ html body:has(.p-home) {
 }
 .hg-puff {
   position: absolute;
-  bottom: calc(31 * var(--hg-g));
-  left: calc(12 * var(--hg-g));
+  bottom: calc(28.4 * var(--hg-g));
+  left: calc(3 * var(--hg-g));
   width: calc(12 * var(--hg-g));
   height: calc(12 * var(--hg-g));
   border-radius: 50%;

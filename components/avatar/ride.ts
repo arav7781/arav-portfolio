@@ -20,9 +20,10 @@ export const ride = {
   far: 0,
 }
 
-/** In units of the Bullet, from its back wheel: where I sit, where I come down when I hop off, and where its front wheel stands. */
-export const SEAT = { x: 57, y: -120 }
+/** In units of the Bullet, from its back wheel: where I sit, where I come down when I hop off, how far its mirrors go forwards and up, and where its front wheel stands. */
+export const SEAT = { x: 61, y: -119 }
 export const ALIGHT = 92
+export const MIRRORS = { x: 138, y: -197 }
 const FRONT = 192
 
 const STAND = 0.26 // seconds that the stand takes to come down, once it has stopped

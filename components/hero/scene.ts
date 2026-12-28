@@ -3,7 +3,8 @@ import { shelves, type Shelf } from "@/components/snow/tops"
 import { flurry, loose, lying, weather, type Piece } from "@/components/snow/weather"
 import { onBullet, ride, rideAt } from "@/components/avatar/ride"
 import { tour } from "@/components/avatar/bus"
-import { beam, bow, bullet, fort, GROUP, lamps, palm, PAINTS, WHEEL, type Paint, type Shape } from "./art"
+import { beam, fort, lamps, palm, PAINTS, type Paint, type Shape } from "./art"
+import { createBullet, GROUP, WHEEL } from "./bullet"
 import { drawn, outline } from "./letters"
 
 // The hero is one winter scene. My name stands in the snow with a low light behind it: the letters throw their shadow
@@ -92,7 +93,7 @@ export function createScene(o: { hero: HTMLElement; sky: HTMLElement; still: boo
   const thrown = createSheet(sky)
   const lip = createSheet(hero, 21)
   const machine = createSheet(bike)
-  const tied = createSheet(bike, 2)
+  const tied = createSheet(bike, 2) // the snow on the fir that is tied to it
 
   const paint = {} as Paint
   let night = false
@@ -104,6 +105,23 @@ export function createScene(o: { hero: HTMLElement; sky: HTMLElement; still: boo
   let ready = false
   /** The place of the Bullet on the page: its back wheel, and the pixels to a unit of it. */
   const at = { x: 0, y: 0, z: 1 }
+  let bare = false // there is no picture of it, so no snow is to lie on it either
+  const bullet = createBullet({
+    christmas,
+    loaded(first) {
+      if (!ready) return
+      if (bullet.missing !== bare) return layout()
+      drawFrost()
+      if (riding) return // (it is drawn in every frame)
+      drawBike()
+      drawUnder()
+      // it was not there yet when all the rest came in
+      if (first && !still) for (const { canvas } of [machine, tied]) canvas.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 400, easing: "ease-out" })
+    },
+  })
+  /** Its picture is asked for as early as can be: the stylesheet has already given it its place. */
+  const fetchBike = () => bullet.want(root.classList.contains("dark"), (group.getBoundingClientRect().width / GROUP.width) * Math.min(window.devicePixelRatio || 1, 2))
+  fetchBike()
   /** Where the light is, where it belongs, and where the pointer would have it. It is `high` over the feet of the letters. */
   const light = { x: 0, rest: 0, to: 0, high: 0 }
 
@@ -435,34 +453,9 @@ export function createScene(o: { hero: HTMLElement; sky: HTMLElement; still: boo
     draw(c)
     c.restore()
   }
-  /** By night the light is behind it, and shows along the top of it, `wide` pixels of it. While it moves that is not drawn anew. */
-  let rimmed: HTMLCanvasElement | null = null
-  const rim = ({ canvas, ctx }: Sheet, draw: (c: CanvasRenderingContext2D) => void, wide: number, again: boolean) => {
-    if (!night) return void (rimmed = null)
-    if (!again || !rimmed || rimmed.width !== canvas.width || rimmed.height !== canvas.height) rimmed = lit(canvas, ctx, draw)
-    ctx.save()
-    ctx.setTransform(1, 0, 0, 1, 0, 0)
-    ctx.drawImage(rimmed, -0.76 * wide * dpr, -wide * dpr)
-    ctx.restore()
-  }
-  const lit = (canvas: HTMLCanvasElement, ctx: CanvasRenderingContext2D, draw: (c: CanvasRenderingContext2D) => void) => {
-    const shape = document.createElement("canvas")
-    shape.width = canvas.width
-    shape.height = canvas.height
-    const c = shape.getContext("2d")!
-    c.setTransform(ctx.getTransform())
-    draw(c)
-    c.setTransform(1, 0, 0, 1, 0, 0)
-    c.globalCompositeOperation = "source-in"
-    c.fillStyle = paint.rim
-    c.fillRect(0, 0, shape.width, shape.height)
-    return shape
-  }
-  const drawBike = (o: { turn?: number; blur?: number; stand?: number } = {}) => {
-    const draw = put((c) => bullet(c, paint, { christmas, ...o }))
+  const drawBike = (o?: { turn: number; stand: number }) => {
     machine.clear()
-    rim(machine, draw, 1.7, o.turn !== undefined)
-    draw(machine.ctx)
+    put((c) => bullet.draw(c, o))(machine.ctx)
   }
   /** What it throws on the snow, `off` pixels before its place: its shadow, and the light of its lamp. */
   const drawUnder = (off = 0) => {
@@ -475,17 +468,12 @@ export function createScene(o: { hero: HTMLElement; sky: HTMLElement; still: boo
     for (let x = -8; x < wide + 14; x += 6) ctx.lineTo(x, hem(x) - 3.4 * u)
     ctx.lineTo(wide + 14, at.y - 400 * at.z)
     ctx.clip()
-    if (night) {
-      ctx.save()
+    if (bullet.here) {
       ctx.translate(x, at.y)
       ctx.scale(at.z, at.z)
-      beam(ctx, paint, (wide - x) / at.z + 40)
-      ctx.restore()
+      if (night) beam(ctx, paint, (wide - x) / at.z + 40)
+      bullet.shadow(ctx, paint.shade)
     }
-    ctx.fillStyle = paint.pool
-    ctx.beginPath()
-    ctx.ellipse(x + 95 * at.z, at.y + 5 * at.z, 162 * at.z, 10 * at.z, 0, 0, TAU)
-    ctx.fill()
     ctx.restore()
   }
 
@@ -550,15 +538,15 @@ export function createScene(o: { hero: HTMLElement; sky: HTMLElement; still: boo
       waits ||= now
       // (it does not wait for ever)
       if (root.dataset.avatar === "off" || now - waits > 6000) return park()
-      if (!ride.rider) return
+      if (bullet.missing) return park()
+      if (!ride.rider || !bullet.here) return
       ride.stage = "coming"
       ride.from = now
-      rimmed = null // (that was drawn with its stand down)
       bike.classList.add("is-coming")
     }
     const r = rideAt(now)
     bike.style.transform = `translate(${(-r.off).toFixed(2)}px, ${(-r.bump).toFixed(2)}px) rotate(${r.lean.toFixed(4)}rad)`
-    drawBike({ turn: -r.off / (WHEEL * at.z), blur: clamp((r.going - 150) / 500, 0, 1), stand: r.stand })
+    drawBike({ turn: -r.off / (WHEEL * at.z), stand: r.stand })
     drawUnder(r.off)
     drawTrack(r.off)
     if (r.going > 40) {
@@ -586,17 +574,16 @@ export function createScene(o: { hero: HTMLElement; sky: HTMLElement; still: boo
         })
     }
   }
-  /** The bow, and the snow on the branches of the fir, which is gone when it does not snow. */
-  const drawBow = () => {
+  /** The snow on the branches of the fir, which is gone when it does not snow. */
+  const drawFrost = () => {
     tied.clear()
-    if (!christmas) return
-    put((c) => bow(c, paint, frosted))(tied.ctx)
+    put((c) => bullet.snow(c, frosted))(tied.ctx)
   }
-  /** How deep the snow on the fir is: it gathers there with the rest, and goes when the gust that clears it gets there. */
+  /** How much of it there is, 0 to 1: it gathers there with the rest, and goes when the gust that clears it gets there. */
   let frosted = 0
   const frost = () => {
-    const deep = still ? (weather.snowing() ? 6 : 0) : 6 * weather.gathered()
-    if (Math.abs(deep - frosted) < 0.35 && !(deep < 0.1 && frosted)) return false
+    const deep = still ? (weather.snowing() ? 1 : 0) : weather.gathered()
+    if (Math.abs(deep - frosted) < 0.05 && !(deep < 0.02 && frosted)) return false
     frosted = deep
     return true
   }
@@ -659,7 +646,7 @@ export function createScene(o: { hero: HTMLElement; sky: HTMLElement; still: boo
 
     land.cover(0, 0, 0, 0, wide, foot + 40, dpr)
     track.cover(0, 0, 0, at.y - 8 * at.z, wide, at.y + 12 * at.z, dpr)
-    under.cover(0, 0, 0, at.y - 215 * at.z, wide, at.y + 18 * at.z, dpr)
+    under.cover(0, 0, 0, at.y - 215 * at.z, wide, at.y + 20 * at.z, dpr)
     const aside = hero.querySelector<HTMLElement>(".hg-aside")
     clear = two || !aside ? 0 : rect(aside).right + 26 * u
     Object.assign(ride, { x: at.x, y: at.y, z: at.z, far: at.x + 285 * at.z })
@@ -671,9 +658,13 @@ export function createScene(o: { hero: HTMLElement; sky: HTMLElement; still: boo
       row.crest.cover(0, head, 0, row.base - 60 * u, wide, row === last ? row.base + 34 * u : last.base + 2, dpr)
     }
     const bx = g // (it may be on its way there)
-    const cover = (s: Sheet) => s.cover(bx.left, bx.top, at.x - 76 * at.z, at.y - 270 * at.z, at.x + 270 * at.z, at.y + 6 * at.z, dpr)
-    cover(machine)
-    cover(tied)
+    const cover = (s: Sheet, x0: number, y0: number, x1: number, y1: number) =>
+      s.cover(bx.left, bx.top, at.x + x0 * at.z, at.y + y0 * at.z, at.x + x1 * at.z, at.y + y1 * at.z, dpr)
+    cover(machine, -76, -250, 250, 14)
+    cover(tied, -48, -250, 48, -112)
+    bullet.want(night, at.z * dpr)
+    bare = bullet.missing
+    group.toggleAttribute("data-bare", bare)
 
     if (christmas) {
       rows.forEach((row, r) => row.letters.forEach((letter, i) => onLetter(row, letter, r * 5 + i)))
@@ -683,11 +674,11 @@ export function createScene(o: { hero: HTMLElement; sky: HTMLElement; still: boo
       })
       // on the Bullet: not on the bars and the lamps, or it would not be known for one
       const on = above(
-        put((c) => bullet(c, paint, { christmas, bare: true })),
+        put(bullet.ledges),
         [at.x - 40 * at.z, at.y - 150 * at.z, at.x + 262 * at.z, at.y - 60 * at.z],
         { step: 2, ball: 3 },
       )
-      if (on.found[0]) lay(bike, bx.left, bx.top, on.left, on.top, on.found[0], { most: 8 * at.z, seed: 3, cliff: 12 * at.z })
+      if (on.found[0] && !bare) lay(bike, bx.left, bx.top, on.left, on.top, on.found[0], { most: 8 * at.z, seed: 3, cliff: 12 * at.z })
     }
     Object.assign(flurry, { until: christmas ? foot : 0, horizon: first.base - 20 * u })
     if (still) frost()
@@ -703,9 +694,8 @@ export function createScene(o: { hero: HTMLElement; sky: HTMLElement; still: boo
     drawUnder()
     redrawTrack()
     drawBike()
-    drawBow()
+    drawFrost()
     drawLip()
-    if (riding) rimmed = null
   }
 
   // ---- the light goes where the pointer goes ----
@@ -747,7 +737,7 @@ export function createScene(o: { hero: HTMLElement; sky: HTMLElement; still: boo
       had = much
       rows.forEach(drawSides)
     }
-    if (weather.snowing() && frost()) drawBow()
+    if (weather.snowing() && frost()) drawFrost()
   }
   let sweeping = 0
   const unhear = weather.subscribe(() => {
@@ -757,7 +747,7 @@ export function createScene(o: { hero: HTMLElement; sky: HTMLElement; still: boo
       // (once the snowfall has seen to what is lying)
       sweeping = requestAnimationFrame(() => {
         frost()
-        drawBow()
+        drawFrost()
         rows.forEach(drawSides)
       })
       return
@@ -769,7 +759,7 @@ export function createScene(o: { hero: HTMLElement; sky: HTMLElement; still: boo
       keep()
       if (frosted && now - from > bows) {
         frosted = 0
-        drawBow()
+        drawFrost()
         spray(at.x, at.y - 200 * at.z, 26, 260, -160, 7)
       }
       if (now - from < 2200) sweeping = requestAnimationFrame(go)
@@ -811,8 +801,9 @@ export function createScene(o: { hero: HTMLElement; sky: HTMLElement; still: boo
   }
   return {
     look() {
-      if (!ready) return
+      if (!ready) return fetchBike()
       readPaint()
+      bullet.want(night, at.z * dpr)
       for (const { piece } of laid) {
         piece.look = look()
         piece.drift.touch()
