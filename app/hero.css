@@ -61,7 +61,7 @@
   --hg-line: var(--p-outline);
 }
 /* the page is see-through here, and its ground is the body's: which stays behind the sky, also when the root is given a
-   ground of its own (as it is while the crew's window is open) */
+   ground of its own */
 html body:has(.p-home) {
   isolation: isolate;
   background: var(--p-ground);
@@ -74,7 +74,9 @@ html body:has(.p-home) {
   --hg-vh: 100vh;
   /* the menu, which the page begins with */
   --hg-top: calc(var(--p-nav) + 10px);
-  --hg-high: calc(var(--hg-vh) - var(--hg-top));
+  /* and what comes after it, which is to be seen from the start (my lab) */
+  --hg-peek: 0px;
+  --hg-high: calc(var(--hg-vh) - var(--hg-top) - var(--hg-peek));
   --hg-u: min(
     min(100vw - 2 * var(--p-gutter), max(var(--p-page), min(77.5vw, 1720px))) / 1240,
     max(var(--hg-high) / 560, 0.6px)
@@ -100,6 +102,11 @@ html body:has(.p-home) {
     --hg-vh: 100svh;
   }
 }
+@media (min-width: 1080px) and (min-aspect-ratio: 1/1) {
+  .p-home {
+    --hg-peek: clamp(76px, 13vh, 132px);
+  }
+}
 
 /* ---------- the sky and the ground ----------
    In flat level bands, until the engine has drawn them, and without it. */
@@ -111,7 +118,7 @@ html body:has(.p-home) {
   top: 0;
   right: 0;
   left: 0;
-  height: var(--hg-vh);
+  height: calc(var(--hg-top) + var(--hg-high));
   /* (what is drawn in it goes on as far down as the hero does) */
   overflow-x: clip;
   background: linear-gradient(
