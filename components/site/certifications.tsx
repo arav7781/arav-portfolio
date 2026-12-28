@@ -108,7 +108,7 @@ export default function Certificates() {
   )
 }
 
-/** One certificate, engraved. `small` is for the crew's window, where it lies in an answer. */
+/** One certificate, engraved. `small` is for the lab, where it lies in an answer. */
 export function Certificate({ c, small }: { c: Certification; small?: boolean }) {
   const uid = useId().replace(/[:]/g, "")
   const card = useRef<HTMLDivElement>(null)

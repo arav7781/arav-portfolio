@@ -8,6 +8,7 @@ import { NONE_BEFORE, written, type Entry, type Seal } from "@/lib/crew/contract
 export type Proof = { state: "whole" } | { state: "broken"; at: number } | { state: "unknown" }
 
 const hex = (bytes: ArrayBuffer) => Array.from(new Uint8Array(bytes), (b) => b.toString(16).padStart(2, "0")).join("")
+const digest = async (line: Omit<Entry, "hash">) => hex(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(written(line))))
 const bytes = (base64url: string) => Uint8Array.from(atob(base64url.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0))
 
 export async function prove(log: Entry[], { head, signature, key }: Seal): Promise<Proof> {
@@ -17,7 +18,7 @@ export async function prove(log: Entry[], { head, signature, key }: Seal): Promi
   try {
     let last = NONE_BEFORE
     for (const [i, line] of log.entries()) {
-      if (line.n !== i + 1 || line.prev !== last || hex(await subtle.digest("SHA-256", text.encode(written(line)))) !== line.hash) return { state: "broken", at: i + 1 }
+      if (line.n !== i + 1 || line.prev !== last || (await digest(line)) !== line.hash) return { state: "broken", at: i + 1 }
       last = line.hash
     }
     const publicKey = await subtle.importKey("jwk", key, { name: "ECDSA", namedCurve: "P-256" }, false, ["verify"])
@@ -26,4 +27,14 @@ export async function prove(log: Entry[], { head, signature, key }: Seal): Promi
   } catch {
     return { state: "unknown" }
   }
+}
+
+/** The log with all its hashes taken again, as somebody would who has changed a line of it: they fit each other, whatever it says now. */
+export async function rehash(log: Entry[]): Promise<Entry[]> {
+  const out: Entry[] = []
+  for (const line of log) {
+    const next = { ...line, prev: out.at(-1)?.hash ?? NONE_BEFORE }
+    out.push({ ...next, hash: await digest(next) })
+  }
+  return out
 }

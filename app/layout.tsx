@@ -7,7 +7,7 @@ import "./crew.css"
 import "./hero.css"
 import "./christmas.css"
 import { ThemeProvider } from "@/components/theme-provider"
-import CrewLayer from "@/components/site/crew/crew-layer"
+import WaysIn from "@/components/site/crew/ways-in"
 import { IssuerLogos } from "@/components/site/issuer-logos"
 import Snow from "@/components/snow/snow"
 import { AppProvider } from "@/components/providers"
@@ -41,7 +41,7 @@ export default function RootLayout({
             <Snow />
             {children}
             <IssuerLogos />
-            <CrewLayer />
+            <WaysIn />
           </AppProvider>
         </ThemeProvider>
       </body>

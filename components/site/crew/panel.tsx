@@ -1,8 +1,8 @@
 "use client"
 
-import { Access } from "./access"
+import { Access, type Forgery } from "./access"
 import type { Run } from "./run"
-import { Trace } from "./trace"
+import { Trace, type Pick } from "./trace"
 
 /** What a run can be looked at as: what was done when, or who was allowed to. */
 export type View = "trace" | "access"
@@ -11,7 +11,19 @@ const VIEWS: [View, string][] = [
   ["access", "Access"],
 ]
 
-export function Panel({ run, id, view, setView }: { run: Run | null; id: number; view: View; setView: (view: View) => void }) {
+type Props = {
+  run: Run | null
+  view: View
+  setView: (view: View) => void
+  /** what the reader has done to the log */
+  forgery: Forgery
+  forge: (to: Forgery) => void
+  /** a task asks for a step of the trace, or for the line of the log that tells on them */
+  pick?: Pick
+  asked?: boolean
+}
+
+export function Panel({ run, view, setView, forgery, forge, pick, asked }: Props) {
   const refused = run?.log.filter((e) => e.ruling === "refused").length ?? 0
   const tabs = (
     <div className="ct-tabs" role="group" aria-label="What to look at">
@@ -23,5 +35,5 @@ export function Panel({ run, id, view, setView }: { run: Run | null; id: number;
       ))}
     </div>
   )
-  return view === "access" ? <Access key={id} run={run} tabs={tabs} /> : <Trace run={run} tabs={tabs} />
+  return view === "access" ? <Access run={run} tabs={tabs} forgery={forgery} forge={forge} asked={asked} /> : <Trace run={run} tabs={tabs} pick={pick} />
 }

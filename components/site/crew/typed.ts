@@ -1,6 +1,6 @@
 import { tour } from "@/components/avatar/bus"
 
-// What SAITAMA says is typed out, about 130 characters a second, faster when there is a lot of it, and never
+// What SAITAMA says is typed out, about 130 characters a second (or at the `pace` it is given), faster when there is a lot of it, and never
 // stopping on a half-typed Markdown mark. Every so often the letter that was just typed opens its mouth: wide on
 // a vowel, a little on a consonant (unless a voice is reading aloud, which moves it instead).
 
@@ -13,7 +13,7 @@ export type Typer = {
   stop(): void
 }
 
-export function createTyper(o: { still: boolean; silent: () => boolean; show: (text: string) => void }): Typer {
+export function createTyper(o: { still: boolean; silent: () => boolean; show: (text: string) => void; pace?: number }): Typer {
   let all = ""
   let shown = 0
   let over: (() => void) | null = null
@@ -29,7 +29,7 @@ export function createTyper(o: { still: boolean; silent: () => boolean; show: (t
     if (behind > 0) {
       if (o.still) shown = all.length
       else {
-        carry += Math.min(700, Math.max(130, behind * 1.6)) * dt
+        carry += (o.pace ?? Math.min(700, Math.max(130, behind * 1.6))) * dt
         const step = Math.floor(carry)
         carry -= step
         shown = Math.min(all.length, shown + step)

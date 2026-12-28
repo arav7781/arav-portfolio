@@ -48,7 +48,7 @@ export type Pose = {
   ride?: number
   /** 0..1, the wind of the ride, in what hangs loose */
   wind?: number
-  // ---- in conversation (the crew's window acts through the avatar: walker.ts, components/site/crew) ----
+  // ---- at work with its crew, and showing the reader round (walker.ts, components/site/crew) ----
   /** 0..1, the mouth open, as it talks */
   mouth?: number
   /** 0..1, its right hand to its chin and the other folded under it: thinking */
@@ -371,7 +371,7 @@ export function createFigure({ christmas = false }: { christmas?: boolean } = {}
     head.rotation.z = (1 - w) * 0.03 * Math.sin(p.t * 0.7)
     eyes.forEach((lid) => (lid.scale.y = Math.max(0.08, 1 - p.blink)))
 
-    // ---- in conversation: each gesture is a pose the arms are drawn towards, by how far into it it is ----
+    // ---- at work with its crew: each gesture is a pose the arms are drawn towards, by how far into it it is ----
     const toward = (e: THREE.Euler, w: number, x: number, y: number, z: number) => {
       if (w <= 0) return
       e.x += (x - e.x) * w

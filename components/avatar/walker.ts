@@ -7,24 +7,24 @@ import { avatarAt, lookTarget, tour } from "./bus"
 import { ALIGHT, onBullet, ride, rideAt, SEAT } from "./ride"
 
 // My avatar at large on the page. One see-through canvas is fixed over everything, and the figure is
-// drawn on it where the page wants it. It walks one path, the way the cheetah ran its road on the
-// AI Cortex landing page:
+// drawn on it where the page wants it:
 //
 //   in the hero       it comes in on its Bullet (ride.ts, components/hero), hops off, walks to its place beside that,
 //                     waves, and stands watching the pointer. (Back from another page, with the Bullet there already, it
 //                     walks in from the right edge of the window.)
-//   then              as the page is scrolled it walks out to the right, along the snow to the margin, down the margin beside the column, and in along the contact card's ground to
-//                     its last place, where it waves again
+//   in the lab        when the lab under the hero comes on the window (components/site/crew) it leaps in, onto its plate
+//                     among its crew, and acts out what they are doing: it thinks as it plans, points at whoever is at work,
+//                     and talks as the answer is written
+//   then              it leaps out into the margin beside the column, and walks down that as the page is scrolled, the way
+//                     the cheetah ran its road on the AI Cortex landing page, and in along the contact card's ground to its
+//                     last place, where it waves again
 //
-// Where it is on that path is a smooth function of the scroll (trail.ts), so it walks evenly; it can
-// only walk so fast, so a reader who leaps down the page is caught up with, not kept up with. The path
+// Where it is on that road is a smooth function of the scroll (trail.ts), so it walks evenly; it can
+// only walk so fast, so a reader who leaps down the page is caught up with, not kept up with. The road
 // is drawn into the page, dotted ahead of it and solid behind.
 //
-// The page marks its two places with data-avatar="hero" | "closing". On a window with no margin to walk
-// in, there is no path: it stands in the hero, and is waiting in the contact card at the end.
-//
-// While the window of its crew is open (components/site/crew) it is in there: it leaps in, to the place marked
-// data-avatar="crew", and out again when that closes.
+// The page marks its places with data-avatar="hero" | "crew" | "closing". On a window with no margin to walk
+// in, there is no road: it stays on its plate, and is waiting in the contact card at the end.
 
 export type WalkerOptions = {
   canvas: HTMLCanvasElement
@@ -33,7 +33,7 @@ export type WalkerOptions = {
   dark: boolean
   /** it is dressed for Christmas */
   christmas?: boolean
-  /** what it says over its head when it stops in the hero; the page opens the crew's window when it is clicked */
+  /** what it says beside its head when it stops in the hero; the page takes the reader to the lab when it is clicked */
   hint?: HTMLElement | null
 }
 export type Walker = { setDark(dark: boolean): void; dispose(): void }
@@ -41,7 +41,7 @@ export type Walker = { setDark(dark: boolean): void; dispose(): void }
 const TILT = 0.2 // it is seen a little from above
 const STRIDE = 1.25 // the ground one stride covers, in its own units
 const WAVE = 2.2 // seconds a wave lasts
-const LEAP = 0.62 // seconds a leap lasts
+const HOP = 0.62 // seconds it takes to hop off its Bullet; a leap across the window takes longer
 const clamp = (x: number, a: number, b: number) => (x < a ? a : x > b ? b : x)
 const clamp01 = (x: number) => clamp(x, 0, 1)
 const mix = (a: number, b: number, t: number) => a + (b - a) * t
@@ -110,10 +110,12 @@ export function createWalker(o: WalkerOptions): Walker | null {
   let heroSlot: HTMLElement | null = null
   let closeSlot: HTMLElement | null = null
   let column: HTMLElement | null = null
+  let lab: HTMLElement | null = null
   const find = () => {
     heroSlot = document.querySelector('[data-avatar="hero"]')
     closeSlot = document.querySelector('[data-avatar="closing"]')
     column = document.querySelector("#work .p-wrap") ?? document.querySelector("main .p-wrap")
+    lab = document.getElementById("lab")
   }
   let width = 1, height = 1
   let roadDue = true
@@ -137,13 +139,13 @@ export function createWalker(o: WalkerOptions): Walker | null {
   }
   const closeSize = (box: DOMRect) => Math.min((box.height * 0.86) / HEIGHT, (box.width * 0.7) / WIDTH)
 
-  // ---- the path ----
+  // ---- the road ----
   // (at Christmas it leaves footprints in the snow)
   const trail = o.still ? null : createTrail({ prints: o.christmas })
   let road: Road | null = null
   let roadKey = ""
   let plannedAt = -1
-  const planned = { x: 0, y: 0 } // the place in the hero that the path was planned from
+  const planned = { x: 0, y: 0 } // the place in the hero when it was planned
   let wall = 0
   const sizes = { hero: 50, margin: 40, close: 50 }
   const plan = () => {
@@ -153,9 +155,10 @@ export function createWalker(o: WalkerOptions): Walker | null {
     const home = heroPlace(scrollY)
     const closeBox = closeSlot?.getBoundingClientRect()
     const colBox = column?.getBoundingClientRect()
+    const labBox = lab?.getBoundingClientRect()
     planned.x = home?.x ?? 0
     planned.y = home?.y ?? 0
-    if (!trail || !home || !closeBox || !colBox || !column) {
+    if (!trail || !home || !closeBox || !colBox || !labBox || !column) {
       road = null
       return
     }
@@ -163,7 +166,7 @@ export function createWalker(o: WalkerOptions): Walker | null {
     sizes.hero = home.size
     sizes.close = closeSize(closeBox)
     sizes.margin = Math.min((inset * 0.6) / WIDTH, (height * 0.2) / HEIGHT)
-    // with no margin to walk in, there is no path
+    // with no margin to walk in, there is no road
     if (inset < 64) {
       if (road) trail.layout({ parts: [], keys: [[0, 0, 0]], total: 0, finale: 0, d: "", marks: [0] }, width, 1, () => ({ step: 1, size: 1 }))
       road = null
@@ -176,31 +179,28 @@ export function createWalker(o: WalkerOptions): Walker | null {
     const view = height
     const tallest = document.documentElement.scrollHeight
     const maxScroll = Math.max(0, tallest - height)
-    // where it is at each corner: it leaves its place as the hero goes (not at the first touch of the wheel), is in
-    // the margin while the hero's ground is still on the window, and comes in to the contact card as that comes up
-    const leaves = Math.max(70, a.y - view * 0.82)
+    // where it is at each corner: it comes down in the margin beside the foot of the lab as that goes, and comes in to
+    // the contact card as that comes up
+    const foot = Math.round(labBox.bottom + scrollY)
     const corners = [
-      { x: a.x, y: a.y, at: leaves },
-      { x: lane, y: a.y, at: Math.max(leaves + 160, a.y - view * 0.42) },
+      { x: lane, y: foot, at: foot - view * 0.66 },
       { x: lane, y: d.y, at: d.y - view * 0.66 },
       { x: d.x, y: d.y, at: d.y - view * 0.5 },
     ]
-    const key = [width, height, lane, a.x, a.y, d.x, d.y, maxScroll].join(",")
+    const key = [width, height, lane, foot, a.x, a.y, d.x, d.y, maxScroll].join(",")
     if (road && key === roadKey) return
     roadKey = key
     road = roadThrough(corners, { radius: clamp(height * 0.06, 28, 64), view, maxScroll, ride: 0.62 })
-    trail.layout(road, width, Math.min(tallest, Math.ceil(d.y + 24)), (at) => ({ step: (STRIDE * sizeAt(at)) / 2, size: sizeAt(at) }), rode ? alight() : undefined)
+    const strideOf = (size: number) => ({ step: (STRIDE * size) / 2, size })
+    trail.layout(road, width, Math.min(tallest, Math.ceil(d.y + 24)), (at) => strideOf(sizeAt(at)), { ...a, ...strideOf(sizes.hero), from: rode ? alight() : undefined })
   }
   /** Where it comes down when it hops off its Bullet: before it, a little nearer than that stands. */
   const alight = () => ({ x: ride.x + ALIGHT * ride.z, y: ride.y + sizes.hero * 0.12 })
-  /** How big it is at a distance along its path: it shrinks on the way to the margin, and grows again on the way in to the contact card. */
+  /** How big it is at a distance along the road: it grows on the way in to the contact card. */
   const sizeAt = (at: number) => {
-    if (!road) return sizes.hero
-    const b = road.marks[1] ?? 0
-    const c = road.marks[2] ?? road.total
-    if (at <= b) return Math.exp(mix(Math.log(sizes.hero), Math.log(sizes.margin), ease(clamp01(at / Math.max(1, b)))))
-    if (at >= c) return Math.exp(mix(Math.log(sizes.margin), Math.log(sizes.close), ease(clamp01((at - c) / Math.max(1, road.total - c)))))
-    return sizes.margin
+    const c = road?.marks[1]
+    if (!road || c === undefined || at <= c) return sizes.margin
+    return Math.exp(mix(Math.log(sizes.margin), Math.log(sizes.close), ease(clamp01((at - c) / Math.max(1, road.total - c)))))
   }
   // the page changes height as fonts and pictures arrive
   const pageWatcher = typeof ResizeObserver !== "undefined" ? new ResizeObserver(() => (roadDue = true)) : null
@@ -208,20 +208,21 @@ export function createWalker(o: WalkerOptions): Walker | null {
 
   // ---- state ----
   // Where it is is ONE point on the page (not the window), and it only ever walks towards ONE target at a
-  // time: a point on its path, or a place it has gone to look at something. Which way it faces and how its
+  // time: a point on its road, one of its places, or a place it has gone to look at something. Which way it faces and how its
   // legs move are worked out from how far it actually moved this frame, so it can never face one way and
   // slide another, and nothing moves it that it did not walk.
   const atTop = window.scrollY < 80
   const pos = { x: 0, y: 0 }
   let placed = false
-  let attached = false // on its path, following it exactly
+  let attached = false // at its place, or on its road and following that exactly
+  let leg: "home" | "road" | "close" = "home" // what it is at when it is not visiting anything: its place in the hero, the road, or, without one, its last place
   let size = 0
   let yaw = 0
   let walk = 0
   let phase = 0
   const vel = { x: 0, y: 0 } // how fast it is going, smoothed, in pixels a second on the page
-  let flow = window.scrollY // the scroll, eased: what the path follows
-  let along = 0 // how far along its path the page wants it, in pixels
+  let flow = window.scrollY // the scroll, eased: what the road follows
+  let along = 0 // how far along its road the page wants it, in pixels
   let rested = 0 // seconds it has stood still
   let waveAt = -100
   let blinkAt = 2.5
@@ -233,22 +234,22 @@ export function createWalker(o: WalkerOptions): Walker | null {
   const pointer = { x: 0, y: 0, active: false }
   let hintOn = false
   let over = false
-  // ---- a leap: where from, and how far into it (0..1); and when it last landed ----
-  let leap: { x: number; y: number; size: number; t: number } | null = null
+  // ---- a leap: where from, how far into it (0..1), how many seconds it takes and how high it goes; and when it last landed ----
+  let leap: { x: number; y: number; size: number; t: number; takes: number; rise: number } | null = null
   // ---- the ride in ----
   let rode = false // it came on its Bullet
+  let walkedIn = false // or it walked in from the edge of the window
   let getsOff = false // it is on its way down from it
   let strolls = false // and then to its place, with all the time in the world
   let seated = 0
   let landedAt = -100
-  // ---- in conversation (the crew's window and guide, through the bus): how far into each gesture it is ----
+  // ---- at work with its crew, or showing the reader round (through the bus): how far into each gesture it is ----
   const cv = { think: 0, talk: 0, shrug: 0, ear: 0, brow: 0, tilt: 0, point: 0 }
   let mouth = 0
   let pointLift = 0
-  let waveAsked = -1
   const pt = { x: 0, y: 0, dx: 0, dy: 1 }
 
-  // ---- the places it goes off its path to look at something ----
+  // ---- the places it goes off its road to ----
   // Each is worked out once for a layout and kept, in page coordinates, so it never shifts under it while
   // it stands there (a lit part of a drawing lifts a little, and must not move it).
   // a "guide" spot is where it was asked to take the reader; aim is what it points at there
@@ -359,15 +360,39 @@ export function createWalker(o: WalkerOptions): Walker | null {
     return guideSpot
   }
 
-  /** Its place in the crew's window, while that is open: on the lower edge of it, and as tall as it is. */
+  /** Its place in the lab, among its crew: on the lower edge of the mark there, and as tall as that is. */
   const crewSpot: Spot = { x: 0, y: 0, size: 0, kind: "crew" }
-  const crewWanted = (scrollY: number): Spot | null => {
-    const r = tour.open ? document.querySelector('[data-avatar="crew"]')?.getBoundingClientRect() : null
-    if (!r || r.height < 4) return null
+  let crewSlot: Element | null = null
+  let crewIn = false // it is on the window, and so is my avatar
+  let past = false // the reader is further down the page than that
+  const watchLab = (scrollY: number) => {
+    // (the lab is drawn in another way when the window becomes a narrow one)
+    if (!crewSlot?.isConnected) crewSlot = document.querySelector('[data-avatar="crew"]')
+    const r = crewSlot?.getBoundingClientRect()
+    if (!r || r.height < 4) {
+      crewIn = false
+      return
+    }
     crewSpot.x = r.left + r.width / 2
     crewSpot.y = r.bottom + scrollY
     crewSpot.size = r.height / figure.top
-    return crewSpot
+    past = r.top + r.height / 2 < height / 2
+    // once in it stays a little longer; and it does not leap in for somebody who is only rushing past
+    const give = crewIn ? r.height / 2 : 0
+    crewIn = r.top > 40 - give && r.bottom < height - 6 + give && (crewIn || o.still || Math.abs(scrollY - flow) < height * 0.12)
+  }
+
+  /** Off to somewhere else in one leap, from where it is; what takes it out of the window and in again is not seen. */
+  const leapTo = (x: number, y: number, scrollY: number): typeof leap => {
+    const off = (at: number, s: number) => at < scrollY || at - s * figure.top > scrollY + height
+    const from = { x: pos.x, y: pos.y, size }
+    if (off(pos.y, size)) {
+      if (off(y, size)) return null
+      // it drops in from the top of the window
+      Object.assign(from, { x, y: scrollY - 10 })
+    }
+    const far = Math.hypot(x - from.x, y - from.y)
+    return { ...from, t: 0, takes: clamp(0.5 + far / 2400, 0.58, 0.95), rise: Math.min(200, 50 + far * 0.16) }
   }
 
   const draw = (dt: number, now = performance.now()) => {
@@ -389,23 +414,30 @@ export function createWalker(o: WalkerOptions): Walker | null {
     if (Math.abs(scrollY - flow) < 0.05) flow = scrollY
     const home = heroPlace(scrollY)
     const closeBox = closeSlot?.getBoundingClientRect()
+    const closing = !!closeBox && closeBox.top < height * 0.8 && closeBox.bottom > 0
+    watchLab(scrollY)
     if (home && (Math.abs(home.x - planned.x) > 1 || Math.abs(home.y - planned.y) > 1)) roadDue = true
 
-    // -- where its path wants it: a point on the page, and how big it is there --
+    // -- where it belongs: a point on the page, and how big it is there --
     let tx = pos.x, ty = pos.y, tsize = size || sizes.hero
-    if (road && !o.still) {
-      // the page says where along the path it should be; along that it can only go so fast
+    const where_ = road && past && !o.still ? "road" : closing ? "close" : "home"
+    const turned = where_ !== leg
+    if (turned) {
+      leg = where_
+      attached = false
+    }
+    if (road && leg === "road") {
+      // the page says where along the road it should be; along that it can only go so fast
       const want = roadAt(road, flow)
       const fastest = Math.max(1000, width * 1.1) // a brisk walk at most: it is a person, not a cheetah
-      if (!placed) along = want
+      if (!placed || turned) along = want
       if (Math.abs(want - along) > fastest * 0.75) along = want - Math.sign(want - along) * fastest * 0.75
       along += clamp(want - along, -fastest * dt, fastest * dt)
       roadPoint(road, along, pt)
       tx = pt.x
       ty = pt.y
       tsize = sizeAt(along)
-      trail?.draw(along, placed && !riding && !getsOff ? pos.x : null)
-    } else if (closeBox && closeBox.top < height * 0.8 && closeBox.bottom > 0) {
+    } else if (leg === "close" && closeBox) {
       tx = closeBox.left + closeBox.width / 2
       ty = closeBox.bottom - closeBox.height * 0.04 + scrollY
       tsize = closeSize(closeBox)
@@ -414,20 +446,20 @@ export function createWalker(o: WalkerOptions): Walker | null {
       ty = home.y
       tsize = home.size
     }
+    trail?.draw(leg === "road" ? along : 0, leg === "home" && (rode || walkedIn) && !riding && !getsOff && !leap && !visiting ? pos.x : null)
 
-    // -- a place to go and look at something: an architecture drawing that fills the window --
-    // in conversation it goes where that takes it, and otherwise does not wander off to the drawings
-    const want = crewWanted(scrollY) ?? guideWanted(scrollY) ?? (wide() && !tour.open ? diagramWanted(scrollY) : null)
+    // -- somewhere else to be: where it takes the reader, its plate in the lab, or an architecture drawing that fills the
+    //    window; and without a road it waits on its plate for the end of the page --
+    const want =
+      guideWanted(scrollY) ??
+      (tour.open ? null : crewIn ? crewSpot : ((wide() ? diagramWanted(scrollY) : null) ?? (!road && past && !closing ? crewSpot : null)))
+    let hops = false
     // down on one knee, it gets up before it goes anywhere else
     if (want !== visiting && !(visiting && kneel > 0.12)) {
       const inside = visiting?.kind === "crew"
       visiting = want
       if (visiting?.kind === "guide") leap = null
-      else if (placed && !o.still && (visiting?.kind === "crew" || inside)) {
-        leap = { x: pos.x, y: pos.y, size, t: 0 }
-        // from somewhere off the window, it drops in from the top of it
-        if (visiting && (pos.y < scrollY || pos.y - size * figure.top > scrollY + height)) leap = { x: visiting.x, y: scrollY - 10, size: visiting.size, t: 0 }
-      }
+      else hops = placed && !o.still && (visiting?.kind === "crew" || inside)
     }
     if (visiting) {
       tx = visiting.x
@@ -436,12 +468,24 @@ export function createWalker(o: WalkerOptions): Walker | null {
       attached = false
     }
 
-    // -- where it is: on its path it is exactly where its path is; anywhere else it walks there --
+    // -- where it is: on its road it is exactly where that wants it; anywhere else it walks there, or leaps --
     if (on?.stands) {
       // it has stopped: it hops off, on the side of the reader
       ride.stage = "over"
-      leap = { x: pos.x, y: pos.y, size, t: 0 }
-      getsOff = strolls = true
+      getsOff = strolls = !visiting
+      if (visiting) hops = true
+      else leap = { x: pos.x, y: pos.y, size, t: 0, takes: HOP, rise: size * 0.75 }
+    }
+    if (hops && !(on && !on.stands)) {
+      leap = leapTo(tx, ty, scrollY)
+      getsOff = strolls = false
+      if (!leap && (visiting || leg !== "road")) {
+        // (nobody sees it go)
+        pos.x = tx
+        pos.y = ty
+        size = tsize
+        attached = !visiting
+      }
     }
     if (getsOff && !visiting) {
       const to = alight()
@@ -465,6 +509,7 @@ export function createWalker(o: WalkerOptions): Walker | null {
       size = tsize
       if (atTop && !o.still) {
         // it walks in from the right edge of the window
+        walkedIn = true
         pos.x = width + WIDTH * tsize * 1.2
         pos.y = home ? home.y : height * 0.8 + scrollY
         was.x = pos.x
@@ -478,22 +523,21 @@ export function createWalker(o: WalkerOptions): Walker | null {
     if (on && !on.stands) {
       // (it goes where the Bullet goes)
     } else if (leap) {
-      leap.t = Math.min(1, leap.t + dt / LEAP)
+      leap.t = Math.min(1, leap.t + dt / leap.takes)
       const k = ease(leap.t)
-      const rise = getsOff ? size * 0.75 : Math.min(170, 50 + Math.hypot(tx - leap.x, ty - leap.y) * 0.16)
       pos.x = mix(leap.x, tx, k)
-      pos.y = mix(leap.y, ty, k) - Math.sin(leap.t * Math.PI) * rise
+      pos.y = mix(leap.y, ty, k) - Math.sin(leap.t * Math.PI) * leap.rise
     } else if (attached || (visiting?.kind === "crew" && !o.still && placed && Math.hypot(tx - pos.x, ty - pos.y) < height * 0.5)) {
-      // (in the crew's window it moves with the window)
+      // (on its plate it moves with that)
       pos.x = tx
       pos.y = ty
     } else {
       const dx = tx - pos.x, dy = ty - pos.y
       const far = Math.hypot(dx, dy)
       const pace = Math.max(240, size * 6.5) // a walk, in pixels a second
-      // Catching up with its path, which moves as the page is scrolled, it goes faster the further behind
-      // it is, so it closes in smoothly and is on its path again a moment after the page stops; never
-      // faster than the path itself can go.
+      // Catching up with its road, which moves as the page is scrolled, it goes faster the further behind
+      // it is, so it closes in smoothly and is on its road again a moment after the page stops; never
+      // faster than the road itself can go.
       const fastest = Math.max(1000, width * 1.1)
       // taking the reader somewhere it hurries, as the page scrolls along with it
       const speed =
@@ -529,7 +573,7 @@ export function createWalker(o: WalkerOptions): Walker | null {
       leap = null
       landedAt = wall
       attached = !visiting && !getsOff
-      if (getsOff && weather.snowing())
+      if (weather.snowing())
         for (let i = 0; i < 14; i++) loose.push({ x: pos.x + (Math.random() - 0.5) * size * 0.7, y: pos.y - scrollY - 3, vx: (Math.random() - 0.5) * 260, vy: -50 - Math.random() * 130, size: 2 + Math.random() * 5 })
       getsOff = false
     }
@@ -555,9 +599,11 @@ export function createWalker(o: WalkerOptions): Walker | null {
     const sx = pos.x, sg = pos.y - scrollY // where it stands on the window
     const seen = o.still ? null : lookTarget()
     const watching = !!seen && !going
-    const mood = tour.open ? tour.mood : "idle"
-    // what it is showing: the part it is explaining, else the place it was brought to (both on the window)
-    const partEl = tour.open && tour.point ? document.querySelector(tour.point) : null
+    // at work with its crew, or showing the reader round, it does as it is told
+    const acts = tour.open || (visiting?.kind === "crew" && !leap)
+    const mood = acts ? tour.mood : "idle"
+    // what it is showing: the agent at work, the part it is explaining, else the place it was brought to (on the window)
+    const partEl = acts && tour.point ? document.querySelector(tour.point) : null
     const partBox = partEl?.getBoundingClientRect()
     const guideAim = visiting?.kind === "guide" && visiting.aim ? { x: visiting.aim.x, y: visiting.aim.y - scrollY } : null
     const aim = partBox && partBox.width > 0 ? { x: partBox.left + partBox.width / 2, y: partBox.top + partBox.height / 2 } : guideAim
@@ -568,10 +614,10 @@ export function createWalker(o: WalkerOptions): Walker | null {
     // a teacher at the board stands open to the class: turned only a little towards what it shows
     else if (aim) yawTo = Math.sign(aim.x - sx || 1) * 0.3
     else if (watching && seen) yawTo = Math.sign(seen.x - sx || -1) * 0.75
-    else if (tour.open) yawTo = mood === "thinking" ? 0.25 : 0.08
+    else if (acts) yawTo = mood === "thinking" ? 0.25 : 0.08
     else {
       const toPointer = pointer.active ? clamp((pointer.x - sx) / (width * 0.5), -1, 1) : 0
-      const inMargin = !!road && !visiting && along > (road.marks[1] ?? 0) + 1 && along < (road.marks[2] ?? 0) - 1
+      const inMargin = !!road && !visiting && leg === "road" && along < (road.marks[1] ?? 0) - 1
       yawTo = inMargin ? -0.35 + toPointer * 0.25 : toPointer * 0.45
     }
     yaw = on && !on.stands ? yawTo : wrap(yaw + wrap(yawTo - yaw) * (1 - Math.exp(-9 * dt)))
@@ -581,42 +627,41 @@ export function createWalker(o: WalkerOptions): Walker | null {
     kneel = damp(kneel, settled > 0.35 ? 1 : 0, 5, dt)
 
     // -- it waves when it gets to its place in the hero the first time, and when it gets to the contact card --
-    const inHero = !visiting && (road ? along < 2 : !!home && home.y - scrollY > height * 0.4)
+    const inHero = !visiting && !leap && leg === "home"
     if (!o.still && !greeted && inHero && arrived && attached && !going) {
       greeted = true
       waveAt = wall + 0.2
     }
-    const atEnd = !visiting && (road ? along > road.total - 2 && attached : !!closeBox && closeBox.top < height * 0.8 && closeBox.bottom > 0)
+    const atEnd = !visiting && (leg === "road" ? !!road && along > road.total - 2 && attached : leg === "close")
     if (atEnd && !closed) {
       closed = true
       if (!o.still) waveAt = wall + 0.15
     }
     if (!atEnd) closed = false
-    // the crew's window opening waves it hello, once it is in it
-    if (tour.open && tour.waveAt !== waveAsked) {
-      waveAsked = tour.waveAt
-      if (!o.still) waveAt = wall + 0.1 + LEAP
-    }
     const ws = wall - waveAt
     const wave = ws > 0 && ws < WAVE ? Math.min(1, ws / 0.3, (WAVE - ws) / 0.35) : 0
 
     // -- where it looks: at what it was brought to see, else at the pointer; and it blinks --
     const headY = sg - size * HEIGHT * (0.8 - 0.14 * kneel)
-    // (in conversation that decides where it looks, not the drawing's light)
+    // (at work with its crew that decides where it looks, not a drawing's light)
     if (on) {
       // it looks where it is going, and as it stops, at you
       lookYaw = damp(lookYaw, on.off > 60 * ride.z ? -0.32 : -0.85, 7, dt)
       lookPitch = damp(lookPitch, 0.02, 7, dt)
-    } else if (watching && seen && !(tour.open && !going)) {
+    } else if (watching && seen && !acts) {
       const dx = clamp((seen.x - sx) / (width * 0.3), -1, 1)
       const dy = clamp((seen.y - headY) / (height * 0.45), -1, 1)
       lookYaw = damp(lookYaw, dx * 0.5, 5, dt)
       lookPitch = damp(lookPitch, dy * 0.32, 5, dt)
-    } else if (tour.open && !going) {
-      // in conversation: up at its thoughts, at the question as it is typed, at you as it talks, at what it shows
+    } else if (acts && !going) {
+      // up at its thoughts, at the question as it is typed, at you as it talks, at what it shows
       let ly = 0, lp = 0.04
+      const field = mood === "listening" ? document.querySelector(".lab .cw-ask")?.getBoundingClientRect() : null
       if (mood === "thinking") (ly = 0.4), (lp = -0.26)
-      else if (mood === "listening") (ly = width >= 940 ? 0.45 : 0.05), (lp = 0.3)
+      else if (field) {
+        ly = clamp((field.left + 60 - sx) / (width * 0.3), -1, 1) * 0.5
+        lp = clamp((field.top + field.height / 2 - headY) / (height * 0.35), -1, 1) * 0.3
+      }
       else if (mood === "recording") (ly = -0.1), (lp = 0.06)
       else if (aim && (mood !== "talking" || wall % 3.4 < 1.5)) {
         // it looks at what it points at, and while it explains, glances back at you between times
@@ -644,29 +689,29 @@ export function createWalker(o: WalkerOptions): Walker | null {
     stage.position.set(sx, -sg, 0)
     stage.scale.setScalar(size)
     figure.root.rotation.y = yaw
-    // -- in conversation: the gestures it is drawn towards, its mouth, and a nod now and then --
+    // -- the gestures it is drawn towards, its mouth, and a nod now and then --
     const target = {
       think: mood === "thinking" ? 1 : 0,
       talk: mood === "talking" ? 0.85 : 0,
       shrug: mood === "confused" ? 1 : 0,
       ear: mood === "recording" ? 1 : 0,
-      brow: mood === "listening" || mood === "recording" ? 0.6 : mood === "thinking" ? -0.4 : mood === "hello" ? 0.5 : 0,
+      brow: mood === "listening" || mood === "recording" ? 0.6 : mood === "thinking" ? -0.4 : 0,
       tilt: mood === "listening" ? 0.1 : mood === "recording" ? -0.06 : 0,
       point: aim && (visiting?.kind === "guide" ? arrived : true) && !going && mood !== "thinking" ? Math.sign(aim.x - sx || 1) : 0,
     }
     for (const k of Object.keys(cv) as (keyof typeof cv)[]) cv[k] = o.still ? target[k] : damp(cv[k], target[k], 7, dt)
     const clock = performance.now()
     const fall = (clock - tour.syllAt) / 1000
-    const fromSyllable = tour.open && fall >= 0 && fall < 0.14 ? tour.syll * (1 - fall / 0.14) : 0
+    const fromSyllable = acts && fall >= 0 && fall < 0.14 ? tour.syll * (1 - fall / 0.14) : 0
     // a voice opens it as loud as it is; the browser's own cannot be measured, so for that one it just moves
-    const loud = tour.open && tour.speaking ? tour.loud() : 0
+    const loud = acts && tour.speaking ? tour.loud() : 0
     const fromVoice = loud ?? clamp(0.35 + 0.35 * Math.sin(wall * 17) + 0.25 * Math.sin(wall * 9.3 + 1), 0, 1)
     const opened = Math.max(fromSyllable, fromVoice)
     // (quick to open, and a little slower to close)
     mouth = o.still ? 0 : damp(mouth, opened, !loud ? 28 : opened > mouth ? 40 : 22, dt)
     const landed = (wall - landedAt) / 0.3 // it gives at the knees as it lands
     const ns = (clock - tour.nodAt) / 1000
-    const nod = tour.open && ns > 0 && ns < 0.42 ? Math.sin((ns / 0.42) * Math.PI) * 0.16 : 0
+    const nod = acts && ns > 0 && ns < 0.42 ? Math.sin((ns / 0.42) * Math.PI) * 0.16 : 0
     const still = 1 - walk // it does not talk with its hands while it walks
     // the arm is raised to the height of what it points at: the angle from its shoulder
     const shoulderY = sg - size * 2.05
@@ -725,7 +770,7 @@ export function createWalker(o: WalkerOptions): Walker | null {
     avatarAt.half = WIDTH * size * 0.5
     // in development it leaves what it is doing on window.__avatar, for the checks in the browser
     if (process.env.NODE_ENV !== "production")
-      (window as unknown as { __avatar?: object }).__avatar = { x: sx, y: sg, px: pos.x, py: pos.y, lag: Math.hypot(tx - pos.x, ty - pos.y), yaw, walk, kneel, mouth, visiting: visiting?.kind ?? "", attached, seated }
+      (window as unknown as { __avatar?: object }).__avatar = { x: sx, y: sg, px: pos.x, py: pos.y, lag: Math.hypot(tx - pos.x, ty - pos.y), yaw, walk, kneel, mouth, visiting: visiting?.kind ?? "", leg, leaps: !!leap, attached, seated }
     return { x: sx, headY, size }
   }
 
@@ -775,13 +820,14 @@ export function createWalker(o: WalkerOptions): Walker | null {
     }
   }
   const onLeave = () => (pointer.active = false)
-  // clicked, it waves, and opens the window of its crew (components/site/crew)
+  // clicked, it waves, and takes the reader to the lab (components/site/crew)
   const onClick = (e: MouseEvent) => {
     if ((e.target as Element | null)?.closest?.("a, button, input, textarea, select, label, [role=button], [role=tab]")) return
     if (!onFigure(e.clientX, e.clientY)) return
     if (wall - waveAt > WAVE) waveAt = wall
     if (!tour.open) window.dispatchEvent(new Event("avatar:chat"))
   }
+  const onWave = () => (waveAt = wall)
   const onResize = () => {
     layout()
     redraw()
@@ -797,6 +843,7 @@ export function createWalker(o: WalkerOptions): Walker | null {
   document.addEventListener("visibilitychange", onVisibility)
   window.addEventListener("pointermove", onPointer, { passive: true })
   window.addEventListener("click", onClick)
+  window.addEventListener("avatar:wave", onWave)
   if (o.still) {
     window.addEventListener("scroll", redraw, { passive: true })
     window.addEventListener("avatar:pose", redraw)
@@ -825,6 +872,7 @@ export function createWalker(o: WalkerOptions): Walker | null {
       window.removeEventListener("pointermove", onPointer)
       document.documentElement.removeEventListener("pointerleave", onLeave)
       window.removeEventListener("click", onClick)
+      window.removeEventListener("avatar:wave", onWave)
       delete document.documentElement.dataset.avatarOver
       avatarAt.live = false
       avatarAt.shown = false

@@ -36,18 +36,18 @@ export const avatarAt = {
   half: 0,
 }
 
-// ---- the conversation ----
-// Written by the crew's window and guide (components/site/crew) and acted out by the avatar (walker.ts): how it
-// should look, its mouth, and where it should take the reader. With motion reduced it is drawn only when something
-// changes, so whoever changes any of this also sends "avatar:pose" to the window.
+// ---- the crew ----
+// Written by the crew and its guide (components/site/crew) and acted out by the avatar (walker.ts) when it is in the
+// lab, or shows the reader round: how it should look, its mouth, and where it should take the reader. With motion reduced
+// it is drawn only when something changes, so whoever changes any of this also sends "avatar:pose" to the window.
 
-export type Mood = "hello" | "idle" | "listening" | "recording" | "thinking" | "talking" | "confused"
+export type Mood = "idle" | "listening" | "recording" | "thinking" | "talking" | "confused"
 
 /** Somewhere on the page to walk the reader to (a selector, so a drawing redrawn for another project is still found): an architecture drawing, or a section's heading. */
 export type Guide = { sel: string; kind: "diagram" | "heading" }
 
 export const tour = {
-  /** the crew's window is open, or it is showing the reader round: it stops wandering off and acts out the conversation */
+  /** it is showing the reader round: it goes where that takes it, and nowhere else */
   open: false,
   mood: "idle" as Mood,
   /** a syllable just typed (0..1, how far the mouth opens) and when, in performance.now() */
@@ -57,8 +57,6 @@ export const tour = {
   speaking: false,
   /** how loud that voice is at this moment, 0 to 1, or null if that cannot be told */
   loud: (): number | null => null,
-  /** when it last asked to be waved at (the window opening) */
-  waveAt: -1,
   /** when it last asked for a nod (a key typed) */
   nodAt: -1,
   /** where to take the reader, if anywhere */

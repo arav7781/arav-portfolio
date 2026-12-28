@@ -51,7 +51,7 @@ export default function AvatarStage() {
   return (
     <>
       <canvas ref={ref} className="p-avatar-stage" aria-hidden />
-      {/* the walker shows this beside it when it stops in the hero; it opens the window of its crew */}
+      {/* the walker shows this beside it when it stops in the hero; it leads to the lab under that */}
       <button
         ref={hint}
         type="button"
@@ -59,9 +59,9 @@ export default function AvatarStage() {
         tabIndex={-1}
         onClick={() => window.dispatchEvent(new Event("avatar:chat"))}
       >
-        <span>Hi! Ask my crew</span>
+        <span>Hi! Step into my lab</span>
         {/* on a phone there is less room beside it */}
-        <i>Ask me</i>
+        <i>My lab</i>
       </button>
     </>
   )

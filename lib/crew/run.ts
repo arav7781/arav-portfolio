@@ -7,6 +7,7 @@ import { createGate, type Gate, type Ruling, type Token } from "./gate"
 import { clean, REFUSAL } from "./guard"
 import { CREW_MODEL, models, NoAnswer, WRITER_MODEL, type Message, type Tool } from "./llm"
 import { NAMES, recordById, RECORDS, searchRecords, type CrewRecord } from "./records"
+import { retrace } from "./retrace"
 
 // One run of the crew. SAITAMA plans who looks what up, the specialists look it up with their tools, SAITAMA
 // writes the answer from the records they opened, and the checker traces it before the visitor sees a word of it.
@@ -40,7 +41,7 @@ const GRACE = 3000
 /** How many records are opened when there is no model to choose them. */
 const READ_BY_CODE = 3
 
-export async function runCrew({ question, history, drill, signal, emit }: RunRequest & { signal: AbortSignal; emit: (event: RunEvent) => void }): Promise<void> {
+export async function runCrew({ question, history, drill, trace, signal, emit }: RunRequest & { signal: AbortSignal; emit: (event: RunEvent) => void }): Promise<void> {
   const began = performance.now()
   const at = () => Math.round(performance.now() - began)
   let over = false
@@ -63,7 +64,7 @@ export async function runCrew({ question, history, drill, signal, emit }: RunReq
 
   try {
     tell({ t: "start", run: id })
-    const text = drill ? await breakIn({ gate, open, signal }) : await answer()
+    const text = drill ? await breakIn(drill, { gate, open, signal }) : trace ? await retrace(trace, { gate, open, tell, signal }) : await answer()
     gate.close()
     tell({ t: "text", text })
     tell({ t: "done", at: at(), ...used })

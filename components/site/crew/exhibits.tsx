@@ -7,7 +7,7 @@ import { issuers, projects, type Certification, type IssuerId, type Project } fr
 import { ALL as CERTIFICATES, Certificate, CertName } from "../certifications"
 import IsoDiagram from "../iso-diagram"
 import { IssuerLogo } from "../issuer-logo"
-import { barred, drillOf, type Run } from "./run"
+import { barred, type Run } from "./run"
 
 // What there is to see with an answer: the architecture of the projects that it is about, drawn as it is on the page,
 // and the certificates, with the logos of whoever issued them. Code picks them, from the question, from what the crew
@@ -66,7 +66,7 @@ type Props = {
 
 export const Exhibits = memo(function Exhibits({ question, run, picked }: Props) {
   const { drawings, certificates } = useMemo(() => {
-    if (!run.read.length || barred(run) || drillOf(run)) return { drawings: [], certificates: [] }
+    if (!run.read.length || barred(run)) return { drawings: [], certificates: [] }
     return { drawings: drawingsFor(question, run), certificates: certificatesFor(question, run) }
   }, [question, run])
   return (
@@ -130,13 +130,17 @@ function Drawings({ of, picked }: { of: Project[]; picked: Props["picked"] }) {
   )
 }
 
-/** A sheet over the whole of the crew's window. The keyboard stays in it, and Escape puts it away. */
+/** A sheet over the whole page. The keyboard stays in it, and Escape or a press beside it puts it away. */
 function Large({ name, close, children }: { name: string; close: () => void; children: ReactNode }) {
   const sheet = useRef<HTMLDivElement>(null)
   useEffect(() => {
     const before = document.activeElement as HTMLElement | null
+    document.documentElement.classList.add("cx-lock")
     sheet.current?.querySelector<HTMLElement>(".cx-close")?.focus({ preventScroll: true })
-    return () => before?.focus?.({ preventScroll: true })
+    return () => {
+      document.documentElement.classList.remove("cx-lock")
+      before?.focus?.({ preventScroll: true })
+    }
   }, [])
   const onKeyDown = (e: KeyboardEvent) => {
     e.stopPropagation()
@@ -148,18 +152,19 @@ function Large({ name, close, children }: { name: string; close: () => void; chi
     e.preventDefault()
     all.at(e.shiftKey ? -1 : 0)?.focus()
   }
-  const box = document.querySelector(".cw-box")
-  return box
-    ? createPortal(
-        <div ref={sheet} className="cx-large" role="dialog" aria-modal="true" aria-label={`Architecture of ${name}`} onKeyDown={onKeyDown}>
-          <button type="button" className="cw-tool cx-close" onClick={close} aria-label="Close the drawing" title="Close (Esc)">
-            <X size={18} aria-hidden />
-          </button>
-          {children}
-        </div>,
-        box,
-      )
-    : null
+  return createPortal(
+    // (what is pressed in here is not pressed in the answer that it came out of)
+    <div className="cx-over" onKeyDown={onKeyDown} onClick={(e) => e.stopPropagation()}>
+      <div className="cx-shade" onClick={close} />
+      <div ref={sheet} className="cx-large" role="dialog" aria-modal="true" aria-label={`Architecture of ${name}`}>
+        <button type="button" className="cw-tool cx-close" onClick={close} aria-label="Close the drawing" title="Close (Esc)">
+          <X size={18} aria-hidden />
+        </button>
+        {children}
+      </div>
+    </div>,
+    document.body,
+  )
 }
 
 /** The certificate that is chosen, engraved, and the others to choose from. */

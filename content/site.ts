@@ -36,6 +36,11 @@ export const hero = {
   kick: "Start the Bullet",
 }
 
+// Under the hero: my agents, at work (components/site/lab.tsx).
+export const lab = {
+  title: "Step into my lab",
+}
+
 // ---------- the architecture diagrams ----------
 // A diagram is laid out on a grid lying on the ground: a column runs down to the right, a row down to the
 // left. A node is a box on a cell; an edge is a wire on the ground from one box to another, along the
@@ -544,6 +549,6 @@ export const contact = {
   title: "Let's build something that holds up",
   text: "For backend and AI engineering work, email is the fastest way to reach me.",
   graph: "Or explore everything here as a knowledge graph",
-  chat: "Click my avatar and its crew of agents will answer anything about my work, or show you round this page.",
+  chat: "Click my avatar to step into my lab. Its agents will answer anything about my work, or show you round this page.",
   education: "B.Tech in AI and ML, Symbiosis Institute of Technology, Pune · 2023 – 2027",
 }
