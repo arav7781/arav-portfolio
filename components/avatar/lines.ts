@@ -12,6 +12,24 @@ export function plain(md: string) {
     .trim()
 }
 
+/** … and as a voice has to be given it: names in the words that they are made of, and signs as what they are called. */
+export function spoken(text: string) {
+  return text
+    .replace(/([a-z])([A-Z])/g, "$1 $2")
+    .replace(/\bB\.\s?Tech\b/g, "B Tech")
+    .replace(/\be\.g\.,?/g, "for example")
+    .replace(/\bi\.e\.,?/g, "that is")
+    .replace(/(\d)\s?ms\b/g, "$1 milliseconds")
+    .replace(/(\d)\s?s\b/g, "$1 seconds")
+    .replace(/(\d)\+/g, "$1 plus")
+    .replace(/\s?%/g, " percent")
+    .replace(/\s?&\s?/g, " and ")
+    .replace(/\s?(?:→|->)\s?/g, " to ")
+    .replace(/(?<=[A-Za-z])\/(?=[A-Za-z])/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+}
+
 /**
  * What the recording of a line is called. The name is made from the words (cyrb53), so a line that has been
  * rewritten has no recording any more, and is read out live until it has one again: it never says the old words.
