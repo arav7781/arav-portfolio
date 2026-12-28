@@ -15,6 +15,18 @@ export const ALL: Certification[] = certifications.groups
   .map(({ c }) => c)
 const WHO = (Object.keys(issuers) as IssuerId[]).map((id) => ({ id, name: issuers[id], count: ALL.filter((c) => c.issuer === id).length }))
 
+/** Its name. (An exam's code at the end of it is not broken in two.) */
+export function CertName({ c }: { c: Certification }) {
+  const [name, code] = c.name.split(/ (?=\([^)]+\)$)/)
+  return code ? (
+    <>
+      {name} <span className="cred-code">{code}</span>
+    </>
+  ) : (
+    name
+  )
+}
+
 /**
  * The certificates: the chosen one large, with whoever issued it, and all of them under it. Its engraving is drawn from
  * its credential ID, as the pattern on a banknote belongs to that note, so that no two are alike.
@@ -81,7 +93,9 @@ export default function Certificates() {
               <span className="cred-logo">
                 <IssuerLogo id={c.issuer} size={21} />
               </span>
-              <span className="cred-tile-name">{c.name}</span>
+              <span className="cred-tile-name">
+                <CertName c={c} />
+              </span>
               <span className="cred-tile-when">
                 <span className="cred-unseen">{c.by}, </span>
                 {c.issued}
@@ -94,7 +108,7 @@ export default function Certificates() {
   )
 }
 
-/** One certificate, engraved. `small` is for the crew's window, where it lies in an answer. */
+/** One certificate, engraved. `small` is for the lab, where it lies in an answer. */
 export function Certificate({ c, small }: { c: Certification; small?: boolean }) {
   const uid = useId().replace(/[:]/g, "")
   const card = useRef<HTMLDivElement>(null)
@@ -173,7 +187,9 @@ export function Certificate({ c, small }: { c: Certification; small?: boolean })
 
           <div className="cred-words">
             <p className="cred-by">{c.by}</p>
-            <h3>{c.name}</h3>
+            <h3>
+              <CertName c={c} />
+            </h3>
             <p className="cred-to">Awarded to Arav Saxena</p>
             {c.skills ? (
               <ul className="p-tags">

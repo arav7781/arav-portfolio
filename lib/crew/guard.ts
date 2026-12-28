@@ -78,21 +78,25 @@ export function refuses(question: string): "input" | "topic" | null {
 
 const MINUTE = 60_000
 const DAY = 24 * 60 * MINUTE
-/** How often one address may ask: in a minute, and in a day, as every question costs a part of what all visitors share. */
-const RUNS = 12
-const RUNS_A_DAY = 100
+/**
+ * How often one address may ask, in a minute and in a day: a question costs a part of what all visitors share. What
+ * the lab has them try on the gate and the checker asks no model, and there may be more of it.
+ */
+const LIMITS = { question: { minute: 12, day: 100 }, trial: { minute: 40, day: 400 } }
 const REMEMBERED = 2000
 const runs = new Map<string, number[]>()
 
 /** Counts a run against an address: 0 if it may go ahead, else the seconds until it may. */
-export function throttle(address: string, now = Date.now()): number {
-  const recent = (runs.get(address) ?? []).filter((at) => now - at < DAY)
+export function throttle(address: string, kind: keyof typeof LIMITS, now = Date.now()): number {
+  const { minute, day } = LIMITS[kind]
+  const key = `${kind} ${address}`
+  const recent = (runs.get(key) ?? []).filter((at) => now - at < DAY)
   // as many runs back as it may make, and the time that has to have passed since
-  const next = Math.max((recent.at(-RUNS) ?? -Infinity) + MINUTE, (recent.at(-RUNS_A_DAY) ?? -Infinity) + DAY)
+  const next = Math.max((recent.at(-minute) ?? -Infinity) + MINUTE, (recent.at(-day) ?? -Infinity) + DAY)
   if (next > now) return Math.ceil((next - now) / 1000)
   // put back at the end, so that the first in the map is the one not seen for longest, and the one to forget
-  runs.delete(address)
-  runs.set(address, [...recent, now])
+  runs.delete(key)
+  runs.set(key, [...recent, now])
   if (runs.size > REMEMBERED) runs.delete(runs.keys().next().value as string)
   return 0
 }

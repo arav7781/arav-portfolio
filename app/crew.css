@@ -1,10 +1,11 @@
 /* ==========================================================================================
-   SAITAMA and its crew (components/site/crew): the button that calls them, the window they work in, and the
-   speech bubble my avatar shows the reader round with.
+   SAITAMA and its crew (components/site/crew): the lab that they work in, straight under the hero, and the speech
+   bubble my avatar shows the reader round with.
 
-   The window opens in the middle of the page. On one side is the floor: the crew drawn as the architectures
-   on the page are, with my avatar standing among them, and a trace of the run under it. On the other is the
-   conversation. On a phone it is a sheet with the conversation in it.
+   The lab stands on the page as the hero does, without a frame. On one side is the floor: the crew drawn as the
+   architectures on the page are, with my avatar standing among them, and under it the recorder, with the trace of the
+   run. On the other is the bench, where the reader asks and the answer is written. In a small window they are under
+   each other.
    ========================================================================================== */
 
 /* two more colours beside the four lines: the career's, and an ink for SAITAMA and the checker */
@@ -30,7 +31,7 @@
   --p-line-deep: #24364a;
 }
 
-/* ---------- what opens it ---------- */
+/* ---------- the way to it ---------- */
 .p-ask {
   display: inline-flex;
   align-items: center;
@@ -43,8 +44,8 @@
   color: var(--p-ink);
   font: 600 0.88rem/1 var(--font-body), sans-serif;
   white-space: nowrap;
+  text-decoration: none;
   box-shadow: 0 2px 0 0 var(--p-bar-edge);
-  cursor: pointer;
   transition: transform 0.12s var(--p-ease), box-shadow 0.12s var(--p-ease), border-color 0.2s;
 }
 .p-ask:hover {
@@ -150,129 +151,126 @@
   pointer-events: none;
 }
 
-/* ---------- the window ---------- */
-/* the page behind it holds still, and does not jump where the scrollbar takes up room */
-html.cw-lock {
-  overflow: hidden;
-  scrollbar-gutter: stable;
-  background: color-mix(in srgb, var(--p-ground) 58%, #10202e);
-}
-/* my avatar comes in front of the page, into the window */
-[data-crew="window"] .p-avatar-stage {
-  z-index: 75;
-}
-/* … and stays behind it while a drawing covers the floor */
-@media (min-width: 940px) and (min-height: 480px) {
-  [data-crew="window"]:has(.cx-large) .p-avatar-stage {
-    z-index: 60;
-  }
-}
-.cw {
-  position: fixed;
-  top: 0;
-  left: 0;
-  z-index: 70;
-  display: grid;
-  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
-  place-items: center;
-  width: 100%;
-  height: 100%;
-  /* it hangs under the menu */
-  padding: 90px 24px 26px;
+/* ---------- the lab ---------- */
+.lab {
+  position: relative;
+  padding: 26px 0 clamp(30px, 5vh, 60px);
+  /* (the lines of the floor go on under the page's margins) */
+  overflow-x: clip;
   color: var(--p-ink-2);
   font: 400 0.95rem/1.6 var(--font-body), ui-sans-serif, system-ui, sans-serif;
 }
-.cw button,
-.cg button {
+.lab,
+.cg {
+  --cw-yes: #1f7a54;
+  --cw-no: #c0392b;
+}
+.dark :is(.lab, .cg) {
+  --cw-yes: #4fbf8d;
+  --cw-no: #ff8a75;
+}
+:is(.lab, .cg, .cx-over) button {
   cursor: pointer;
 }
-.cw :focus-visible,
-.cg :focus-visible {
+:is(.lab, .cg, .cx-over) :focus-visible {
   outline: 2px solid var(--p-accent-text);
   outline-offset: 2px;
 }
-.cw-shade {
-  position: absolute;
-  inset: 0;
-  background: rgb(16 32 46 / 0.42);
-  animation: cw-fade 0.25s ease both;
-}
-.dark .cw-shade {
-  background: rgb(2 7 14 / 0.64);
-}
-.cw-box {
-  position: relative;
+.lab-in {
   display: grid;
-  grid-template: minmax(0, 1fr) / minmax(0, 1.1fr) minmax(0, 1fr);
-  width: min(1240px, 100%);
-  height: min(800px, 100%);
-  border: 1px solid var(--p-hair-2);
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+.lab-title {
+  margin: 0;
+  color: var(--p-ink);
+  font: 700 clamp(2.1rem, 9.6vw, 3.3rem) / 0.98 var(--font-display), sans-serif;
+  letter-spacing: -0.032em;
+}
+.lab-floor {
+  position: relative;
+  min-width: 0;
+}
+/* what lies on it: the recorder and the bench, outlined as my avatar is */
+.lab-rec,
+.lab-bench {
+  position: relative;
+  border: 2px solid var(--p-outline);
   border-radius: 20px;
   background: var(--p-panel);
-  box-shadow: 0 40px 90px -30px rgb(6 18 32 / 0.6);
-  outline: none;
-  animation: cw-open 0.42s var(--p-ease) both;
+  box-shadow: 4px 5px 0 var(--p-outline-cast);
 }
-@keyframes cw-fade {
-  from {
-    opacity: 0;
+/* the drawing has exactly its own shape, for the words that are put in it by hand (floor.tsx) */
+.cf {
+  width: min(100%, (100svh - 210px) * 1.55);
+  margin: 0 auto;
+}
+.cf.is-tall {
+  width: min(100% + 16px, (100svh - 150px) * 0.87);
+  margin-inline: auto;
+}
+@media (max-width: 639px) {
+  .cf.is-tall {
+    margin-inline: max(-8px, (100% - (100svh - 150px) * 0.87) / 2);
   }
 }
-@keyframes cw-open {
-  from {
-    opacity: 0;
-    transform: translateY(18px) scale(0.975);
+@media (min-width: 1080px) {
+  .lab-in {
+    --rec: 262px;
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr) clamp(430px, 40%, 520px);
+    gap: 0 34px;
+    height: clamp(590px, 100vh - var(--p-nav) - 54px, 880px);
+    height: clamp(590px, 100svh - var(--p-nav) - 54px, 880px);
+  }
+  .lab-title {
+    z-index: 1;
+    grid-area: 1 / 1;
+    justify-self: start;
+    max-width: 5em;
+    font-size: clamp(2.3rem, 3.2vw, 3rem);
+    pointer-events: none;
+  }
+  .lab-floor {
+    grid-area: 1 / 1;
+    padding-bottom: calc(var(--rec) + 12px);
+  }
+  .lab-view {
+    display: grid;
+    height: 100%;
+    /* it goes out into the margin, where there is one */
+    margin-left: calc(-1 * clamp(0px, (100vw - var(--p-page)) / 2 - 20px, 90px));
+    place-items: end;
+    container-type: size;
+  }
+  .cf,
+  .cf.is-tall {
+    width: min(100cqw, 100cqh * 1.551);
+    margin: 0;
+  }
+  .lab-rec {
+    position: absolute;
+    z-index: 2;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    display: flex;
+    flex-direction: column;
+    height: var(--rec);
+    transition: height 0.4s var(--p-ease);
+  }
+  /* (up to my avatar's feet) */
+  .lab-rec.is-tall {
+    height: calc(var(--rec) + (100% - var(--rec)) * 0.46);
+  }
+  .lab-side {
+    display: grid;
+    grid-area: 1 / 2;
+    min-height: 0;
   }
 }
 
 /* ---- the floor ---- */
-.cw-scene {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  min-height: 0;
-  overflow: hidden;
-  border-right: 1px solid var(--p-hair);
-  border-radius: 19px 0 0 19px;
-  background: var(--p-ground);
-}
-.cw-now {
-  position: absolute;
-  top: 20px;
-  left: 24px;
-  z-index: 1;
-  width: 38%;
-  pointer-events: none;
-}
-.cw-now p {
-  margin: 0;
-}
-.cw-now-line {
-  color: var(--p-ink);
-  font: 640 1.12rem/1.25 var(--font-display), sans-serif;
-  letter-spacing: -0.012em;
-}
-.cw-now-more {
-  margin-top: 6px !important;
-  color: var(--p-ink-3);
-  font-size: 0.84rem;
-  line-height: 1.45;
-}
-.cw-now-more span {
-  display: block;
-  margin-top: 4px;
-  color: var(--p-ink-2);
-}
-.cf {
-  flex: 0 1 auto;
-  height: 58%;
-  min-height: 0;
-  padding: 14px 10px 0;
-}
 .cf svg {
-  width: 100%;
-  height: 100%;
   min-width: 0;
 }
 .cf [data-line] {
@@ -292,7 +290,7 @@ html.cw-lock {
   fill: rgb(255 255 255 / 0.8);
 }
 /* an agent with nothing to do is a plain chip with its mark in its own colour */
-.cf-agent[role="button"] {
+.cf :is(.cf-agent, .cf-lead)[role="button"] {
   cursor: pointer;
 }
 .cf .cf-agent .tech-icon.is-logo {
@@ -304,11 +302,15 @@ html.cw-lock {
 .cf .slab-side {
   transition: fill 0.3s;
 }
-.cf-agent:is(:hover, :focus-visible) .iso-node-lift {
+.cf-agent[role="button"]:is(:hover, :focus-visible) .iso-node-lift {
   transform: translateY(-6px);
 }
-.cw .cf-agent:focus-visible {
+.lab :is(.cf-agent, .cf-lead):focus-visible {
   outline: none;
+}
+.cf-lead[role="button"]:is(:hover, :focus-visible) .iso-chip:not(.is-under) .slab-top {
+  stroke: var(--p-glow);
+  stroke-width: 3.5;
 }
 .cf-agent:is(:hover, :focus-visible, .is-asked) .iso-chip:not(.is-under) .slab-top {
   stroke: var(--iso-glow);
@@ -410,7 +412,7 @@ html.cw-lock {
 .cf .cf-gate .tech-icon.is-glyph {
   color: #ffffff;
 }
-.cw .cf-gate:focus-visible {
+.lab .cf-gate:focus-visible {
   outline: none;
 }
 .cf-gate:is(:hover, :focus-visible) .iso-node-lift {
@@ -500,16 +502,176 @@ html.cw-lock {
 [data-avatar="still"] .cf-picture {
   display: none;
 }
+/* what is said on it: the question, at the reader's place, and what SAITAMA answers, beside its head */
+.cf-words {
+  position: absolute;
+  z-index: 1;
+  width: max-content;
+  margin: 0;
+  padding: 9px 13px;
+  border: 2px solid var(--p-outline);
+  border-radius: 14px;
+  background: var(--p-panel);
+  color: var(--p-ink);
+  font: 500 0.88rem/1.36 var(--font-body), sans-serif;
+  box-shadow: 3px 4px 0 var(--p-outline-cast);
+  animation: cf-words 0.32s var(--p-ease) both;
+}
+.cf-words::after {
+  content: "";
+  position: absolute;
+  width: 11px;
+  height: 11px;
+  border: solid var(--p-outline);
+  background: var(--p-panel);
+}
+.cf-words.is-asks {
+  max-width: 32%;
+  transform-origin: 40px 0;
+}
+.cf-words.is-asks::after {
+  top: -8px;
+  left: 44px;
+  border-width: 2px 0 0 2px;
+  transform: rotate(45deg);
+}
+.cf-words.is-says {
+  max-width: min(300px, 40%);
+  transform-origin: 0 22px;
+}
+.cf-words.is-says::after {
+  top: 14px;
+  left: -8px;
+  border-width: 0 0 2px 2px;
+  transform: rotate(45deg);
+}
+.cf-words :is(p, ul) {
+  margin: 0;
+}
+/* (the recorder has come up over it) */
+.lab-floor:has(> .is-tall) .cf-words.is-asks {
+  display: none;
+}
+@keyframes cf-words {
+  from {
+    opacity: 0;
+    transform: scale(0.86);
+  }
+}
+
+/* ---- the recorder: what they are doing, in a line, and in a large window all of the run ---- */
+.lab-now {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  min-height: 52px;
+  padding: 8px 8px 8px 20px;
+}
+.lab-line {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  gap: 0 12px;
+  align-items: baseline;
+  min-width: 0;
+  margin: 0;
+  line-height: 1.3;
+}
+.lab-line b {
+  color: var(--p-ink);
+  font: 640 1.06rem/1.3 var(--font-display), sans-serif;
+  letter-spacing: -0.012em;
+}
+.lab-line span {
+  color: var(--p-ink-3);
+  font-size: 0.84rem;
+}
+.lab-play {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 7px;
+  height: 34px;
+  padding: 0 12px 0 11px;
+  border: 1px solid var(--p-hair-2);
+  border-radius: 99px;
+  background: transparent;
+  color: var(--p-ink-2);
+  font: 600 0.8rem/1 var(--font-body), sans-serif;
+  white-space: nowrap;
+  transition: border-color 0.2s, color 0.2s;
+}
+.lab-play:hover {
+  border-color: rgb(var(--p-ink-rgb) / 0.4);
+  color: var(--p-ink);
+}
+.lab-play svg {
+  color: var(--p-accent-text);
+}
+.lab-play.is-on svg {
+  color: var(--p-terracotta-text);
+}
+.lab-how {
+  display: none;
+}
+/* (on a phone it keeps its height, whatever goes on, or what is under it would jump) */
+@media (max-width: 639px) {
+  .lab-now {
+    display: grid;
+    grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) auto auto;
+    gap: 0 2px;
+    align-items: start;
+    height: 128px;
+    padding: 10px 8px 12px 18px;
+  }
+  .lab-line {
+    flex-direction: column;
+    gap: 3px;
+    padding-top: 5px;
+  }
+  .lab-line b {
+    font-size: 1.02rem;
+  }
+  .lab-line .lab-asked {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+  .lab-play {
+    grid-area: 2 / 1;
+    align-self: end;
+    justify-self: start;
+  }
+  .lab-play.is-on {
+    grid-area: 1 / 2;
+    align-self: start;
+    justify-content: center;
+    width: 34px;
+    padding: 0;
+  }
+  .lab-play.is-on span {
+    display: none;
+  }
+  .lab-now > .cw-tool {
+    grid-area: 1 / 3;
+  }
+  .lab-how {
+    display: block;
+    grid-area: 2 / 1 / auto / -1;
+    align-self: end;
+    margin: 0;
+    color: var(--p-ink-3);
+    font: 400 0.72rem/1.3 var(--font-gauge), monospace;
+  }
+  /* (my avatar's head goes higher than the drawing) */
+  .lab-floor {
+    margin-top: 34px;
+  }
+}
 
 /* ---- the run: its trace, and its access log ---- */
-.cw {
-  --cw-yes: #1f7a54;
-  --cw-no: #c0392b;
-}
-.dark .cw {
-  --cw-yes: #4fbf8d;
-  --cw-no: #ff8a75;
-}
 .ct {
   --ct-what: 42%; /* of the row, for what it was */
   position: relative;
@@ -622,7 +784,6 @@ html.cw-lock {
   margin: 0;
   padding: 2px 24px 14px;
   overflow-y: auto;
-  overscroll-behavior: contain;
   list-style: none;
   scrollbar-width: thin;
   scrollbar-color: var(--p-scroll) transparent;
@@ -683,6 +844,47 @@ html.cw-lock {
 .is-open .ct-took {
   color: var(--p-ink);
 }
+/* a row that a task asks for is pressed anywhere along it */
+.ct-rows li,
+.ca-log li {
+  position: relative;
+}
+.ct-press {
+  position: absolute;
+  inset: 0 -10px;
+  z-index: 1;
+  padding: 0;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+}
+.ct-press:hover {
+  background: rgb(var(--p-ink-rgb) / 0.07);
+}
+.ct-rows .is-no .ct-press {
+  background: color-mix(in srgb, var(--cw-no) 12%, transparent);
+}
+.ct-rows .is-yes .ct-press {
+  background: color-mix(in srgb, var(--cw-yes) 16%, transparent);
+  box-shadow: inset 0 0 0 2px var(--cw-yes);
+}
+.ct-rows .is-no .ct-took {
+  color: var(--cw-no);
+}
+.ct-rows .is-yes .ct-took {
+  color: var(--cw-yes);
+  font-weight: 600;
+}
+.ca-log .is-asked .ct-press {
+  inset: 0;
+  box-shadow: inset 0 0 0 2px var(--cw-no);
+  animation: ct-asked 1.5s ease-in-out infinite;
+}
+@keyframes ct-asked {
+  50% {
+    box-shadow: inset 0 0 0 2px var(--cw-no), 0 0 0 5px color-mix(in srgb, var(--cw-no) 22%, transparent);
+  }
+}
 /* before there has been one: what a run looks like, in outline */
 .is-empty .ct-rows {
   top: 6px;
@@ -709,7 +911,6 @@ html.cw-lock {
   margin: 0;
   padding: 2px 24px 14px;
   overflow-y: auto;
-  overscroll-behavior: contain;
   list-style: none;
   scrollbar-width: thin;
   scrollbar-color: var(--p-scroll) transparent;
@@ -918,27 +1119,659 @@ html.cw-lock {
   }
 }
 
-/* ---- the conversation ---- */
-.cw-talk {
+/* ---- the bench: the assignment, or the reader's own questions ---- */
+.lab-bench,
+.lab-sheet,
+.lab-asking {
   display: flex;
-  flex: 1;
   flex-direction: column;
   min-width: 0;
   min-height: 0;
 }
-.cw-bar {
+.lab-sheet,
+.lab-asking {
+  flex: 1;
+}
+.lab-tabs {
+  display: flex;
+  flex: none;
+  gap: 4px;
+  padding: 10px 14px 0;
+  border-bottom: 1px solid var(--p-hair-2);
+}
+.lab-tabs button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 46px;
+  padding: 0 12px;
+  border: 0;
+  background: none;
+  color: var(--p-ink-3);
+  font: 600 0.95rem/1.2 var(--font-body), sans-serif;
+  white-space: nowrap;
+  transition: color 0.2s;
+}
+.lab-tabs button:hover {
+  color: var(--p-ink);
+}
+@media (max-width: 389px) {
+  .lab-tabs {
+    padding-inline: 8px;
+  }
+  .lab-tabs svg {
+    display: none;
+  }
+}
+.lab-tabs button[aria-selected="true"] {
+  color: var(--p-ink);
+}
+.lab-tabs button::after {
+  content: "";
+  position: absolute;
+  right: 10px;
+  bottom: -1px;
+  left: 10px;
+  height: 3px;
+  border-radius: 3px 3px 0 0;
+  background: transparent;
+}
+.lab-tabs button[aria-selected="true"]::after {
+  background: var(--p-accent-text);
+}
+.lab-tabs [aria-selected="true"] svg {
+  color: var(--p-accent-text);
+}
+
+/* ---- the assignment ---- */
+.la {
+  position: relative;
+  padding: 18px 20px 22px;
+}
+.la :is(h3, h4, p) {
+  margin: 0;
+}
+.la h3 {
+  color: var(--p-ink);
+  font: 680 1.5rem/1.15 var(--font-display), sans-serif;
+  letter-spacing: -0.022em;
+}
+.la :is(h3, h4):focus-visible {
+  outline: none;
+}
+.la-head p {
+  margin-top: 5px;
+  text-wrap: pretty;
+}
+/* how far it is */
+.la-bar {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.la .la-bar {
+  margin: 14px 0 16px;
+}
+.la-bar i {
+  flex: 1;
+  height: 6px;
+  border-radius: 3px;
+  background: rgb(var(--p-ink-rgb) / 0.12);
+  transition: background-color 0.4s;
+}
+.la-bar .is-on {
+  background: color-mix(in srgb, var(--p-accent-text) 42%, transparent);
+}
+.la-bar .is-done {
+  background: var(--p-accent-text);
+}
+.la-bar span {
+  margin-left: 8px;
+  color: var(--p-ink-3);
+  font: 500 0.78rem/1 var(--font-gauge), monospace;
+  font-variant-numeric: tabular-nums;
+}
+/* the tasks, on a line from one to the next */
+.la-tasks {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.la-tasks > li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  gap: 0 13px;
+  padding-bottom: 12px;
+}
+.la-tasks > li:not(:last-child)::before {
+  content: "";
+  position: absolute;
+  top: 30px;
+  bottom: -2px;
+  left: 13px;
+  width: 2px;
+  border-radius: 1px;
+  background: var(--p-hair-2);
+}
+.la-tasks > .is-done:not(:last-child)::before {
+  background: var(--p-accent-text);
+}
+.la-n {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 2px solid var(--p-hair-2);
+  border-radius: 50%;
+  color: var(--p-ink-3);
+  font: 650 0.86rem/1 var(--font-display), sans-serif;
+}
+.is-open > .la-n {
+  border-color: var(--p-outline);
+  color: var(--p-ink);
+}
+.is-done > .la-n {
+  border-color: transparent;
+  background: var(--p-accent);
+  color: #ffffff;
+}
+.la-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 10px;
+  align-items: baseline;
+  width: 100%;
+  min-height: 28px;
+  padding: 3px 0;
+  border: 0;
+  background: none;
+  color: var(--p-ink-3);
+  font: 400 0.86rem/1.5 var(--font-body), sans-serif;
+  text-align: left;
+}
+.la-row b {
+  color: inherit;
+  font: 600 0.98rem/1.4 var(--font-display), sans-serif;
+}
+button.la-row b {
+  color: var(--p-ink-2);
+}
+button.la-row:hover b {
+  color: var(--p-ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.la-task {
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+  padding-bottom: 12px;
+  animation: cw-fade 0.35s ease both;
+}
+.la-task > * {
+  max-width: 100%;
+}
+.la-task > :is(p, fieldset, ul, textarea, .la-panel, [role="status"]) {
+  width: 100%;
+}
+/* (on a phone it has all of the sheet's width, under the name of the task) */
+@media (max-width: 639px) {
+  .la-task > :not(h4) {
+    margin-left: -41px;
+    max-width: calc(100% + 41px);
+  }
+  .la-task > :is(p, fieldset, ul, textarea, .la-panel, .la-crew, [role="status"]) {
+    width: calc(100% + 41px);
+  }
+  .la-tasks > .is-open::before {
+    display: none;
+  }
+}
+.la-task > [role="status"]:empty {
+  display: none;
+}
+.la h4 {
+  color: var(--p-ink);
+  font: 660 1.18rem/28px var(--font-display), sans-serif;
+  letter-spacing: -0.014em;
+}
+.la-task > p {
+  text-wrap: pretty;
+}
+.la-keys {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.la .cw-key:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+/* what came of it */
+.la-say {
+  padding: 10px 14px 11px;
+  border-radius: 12px;
+  background: rgb(var(--p-ink-rgb) / 0.06);
+  font-size: 0.92rem;
+  line-height: 1.5;
+  text-wrap: pretty;
+  animation: cw-fade 0.35s ease both;
+}
+.la-say b {
+  color: var(--p-ink);
+  font-weight: 640;
+}
+.la-say.is-yes {
+  background: color-mix(in srgb, var(--cw-yes) 13%, transparent);
+}
+.la-say.is-no {
+  background: color-mix(in srgb, var(--cw-no) 11%, transparent);
+}
+.la-wait {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* a job to give */
+.la-jobs {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.la-jobs label {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr);
+  gap: 10px;
+  align-items: center;
+  min-height: 42px;
+  padding: 7px 13px;
+  border: 1px solid var(--p-hair-2);
+  border-radius: 12px;
+  color: var(--p-ink);
+  font-size: 0.92rem;
+  line-height: 1.35;
+  cursor: pointer;
+  transition: border-color 0.2s, background-color 0.2s;
+}
+.la-jobs label:hover {
+  border-color: rgb(var(--p-ink-rgb) / 0.4);
+}
+.la-jobs label:has(input[type="radio"]:checked) {
+  border-color: var(--p-accent-text);
+  background: color-mix(in srgb, var(--p-accent-text) 7%, transparent);
+  box-shadow: inset 0 0 0 1px var(--p-accent-text);
+}
+.la-jobs input[type="radio"] {
+  width: 17px;
+  height: 17px;
+  margin: 0;
+  accent-color: var(--p-accent-text);
+}
+.la-jobs input[type="text"] {
+  width: 100%;
+  min-width: 0;
+  padding: 2px 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--p-ink);
+  font: inherit;
+  font-size: 0.92rem;
+}
+.la-jobs input[type="text"]::placeholder {
+  color: var(--p-ink-3);
+  opacity: 1;
+}
+.la-crew {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+  width: 100%;
+}
+.la-crew > * {
+  position: relative;
+  display: grid;
+  gap: 5px;
+  justify-items: center;
+  padding: 8px 2px 7px;
+  border: 1px solid var(--p-hair-2);
+  border-radius: 12px;
+  background: transparent;
+  color: var(--p-ink-2);
+  font: 600 0.8rem/1.2 var(--font-body), sans-serif;
+  text-align: center;
+  transition: border-color 0.2s, background-color 0.2s, color 0.2s, opacity 0.3s;
+}
+/* (right or wrong, on its corner) */
+.la-crew > * > svg:last-child:not(.cw-badge) {
+  position: absolute;
+  top: -7px;
+  right: -5px;
+  width: 20px;
+  height: 20px;
+  padding: 4px;
+  border: 2px solid var(--p-panel);
+  border-radius: 50%;
+  background: var(--cw-yes);
+  color: var(--p-panel);
+}
+.la-crew > button:hover {
+  border-color: var(--p-line-text);
+}
+.la-crew > .is-picked {
+  border-color: var(--p-line-text);
+  background: rgb(var(--p-line-rgb) / 0.1);
+  box-shadow: inset 0 0 0 1px var(--p-line-text);
+  color: var(--p-ink);
+}
+.dark .la-crew > .is-picked {
+  background: rgb(var(--p-line-rgb) / 0.35);
+}
+.la-crew > .is-sent {
+  border-color: var(--cw-yes);
+  box-shadow: inset 0 0 0 1px var(--cw-yes);
+  color: var(--p-ink);
+}
+.la-crew > .is-out {
+  opacity: 0.6;
+}
+.la-crew > .is-out.is-picked {
+  border-color: var(--cw-no);
+  box-shadow: none;
+  opacity: 1;
+}
+.la-crew > .is-out.is-picked > svg:last-child {
+  background: var(--cw-no);
+}
+@media (max-width: 420px) {
+  .la-crew > * {
+    font-size: 0.73rem;
+  }
+}
+.la-quote {
+  margin: 0;
+  color: var(--p-ink);
+  font: 600 1.04rem/1.4 var(--font-display), sans-serif;
+  letter-spacing: -0.008em;
+}
+
+/* the trace, or the log, where there is none beside the floor: as long as it is */
+.la-panel {
+  overflow: hidden;
+  border: 1px solid var(--p-hair-2);
+  border-radius: 14px;
+}
+.la-panel .ct {
+  flex: none;
+  border-top: 0;
+}
+.la-panel .ct-tabs {
+  display: none;
+}
+.la-panel .ct-rows {
+  position: static;
+  padding-top: 24px;
+}
+.la-panel .ct-rows li {
+  height: 30px;
+}
+@media (max-width: 639px) {
+  .la-panel .ct-head {
+    padding: 12px 16px 4px;
+  }
+  .la-panel .ct-axis {
+    right: 16px;
+    left: 16px;
+  }
+  .la-panel .ct-rows {
+    padding: 26px 16px 10px;
+  }
+  /* (each bar has the whole width, under what it is of) */
+  .la-panel .ct-rows li {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 4px 12px;
+    height: auto;
+    padding: 6px 0 7px;
+  }
+  .la-panel .ct-lane {
+    grid-area: 2 / 1 / auto / -1;
+    height: 11px;
+  }
+  .la-panel .is-tool {
+    padding-block: 3px;
+  }
+  .la-panel .is-tool .ct-lane,
+  .la-panel .ca-foot span {
+    display: none;
+  }
+  .la-panel .ca-foot {
+    justify-content: flex-start;
+    padding-inline: 16px;
+  }
+  .la-panel .ca-body > .ca-log,
+  .la-panel .ca-body > .ca-ids {
+    padding-inline: 16px;
+  }
+}
+
+/* a sentence to change */
+.la-text {
+  display: block;
+  padding: 11px 14px;
+  border: 2px solid var(--p-outline);
+  border-radius: 13px;
+  outline: none;
+  background: var(--p-ground);
+  color: var(--p-ink);
+  font: 450 1rem/1.5 var(--font-body), sans-serif;
+  resize: none;
+  field-sizing: content;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+.la-text:focus {
+  border-color: var(--p-accent-text);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--p-accent-text) 16%, transparent);
+}
+.la-text.is-no {
+  border-color: var(--cw-no);
+}
+
+/* the ways in */
+.la-ways {
+  display: grid;
+  gap: 5px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.la-ways button {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) 18px;
+  gap: 11px;
+  align-items: center;
+  width: 100%;
+  min-height: 36px;
+  padding: 4px 11px 4px 5px;
+  border: 1px solid var(--p-hair-2);
+  border-radius: 11px;
+  background: transparent;
+  color: var(--p-ink-2);
+  font: 450 0.89rem/1.35 var(--font-body), sans-serif;
+  text-align: left;
+  transition: border-color 0.2s, background-color 0.2s;
+}
+.la-ways button:hover {
+  border-color: rgb(var(--p-ink-rgb) / 0.4);
+}
+.la-ways button[aria-pressed="true"] {
+  border-color: var(--p-outline);
+}
+.la-ways b {
+  color: var(--p-ink);
+  font-weight: 640;
+}
+.la-ways button > svg:last-child {
+  color: var(--cw-yes);
+}
+
+/* the end of it */
+.la-end {
+  position: relative;
+  display: grid;
+  gap: 12px;
+  container-type: inline-size;
+}
+/* (its three keys are to stay in a row) */
+@container (max-width: 440px) {
+  .la-end .la-keys {
+    gap: 6px;
+  }
+  .la-end .la-keys .cw-key {
+    flex: 1 0 auto;
+    justify-content: center;
+    padding-inline: 11px;
+  }
+  .la-end .la-keys svg {
+    display: none;
+  }
+}
+.la-end canvas {
+  width: 100%;
+  height: auto;
+  border-radius: 12px;
+  box-shadow: 0 1px 2px rgb(var(--p-ink-rgb) / 0.2), 0 12px 30px -12px rgb(var(--p-ink-rgb) / 0.35);
+}
+.la-name {
+  display: flex;
+  gap: 8px;
+}
+.la-name input {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  padding: 0 14px;
+  border: 2px solid var(--p-outline);
+  border-radius: 12px;
+  outline: none;
+  background: var(--p-ground);
+  color: var(--p-ink);
+  font: 500 1rem var(--font-body), sans-serif;
+}
+.la-name input:focus {
+  border-color: var(--p-accent-text);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--p-accent-text) 16%, transparent);
+}
+.la-name .cw-key {
+  min-height: 44px;
+}
+.la-flakes {
+  position: absolute;
+  inset: -40px -20px auto;
+  z-index: 1;
+  height: 520px;
+  overflow: hidden;
+  pointer-events: none;
+}
+.la-flakes i {
+  position: absolute;
+  top: -14px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 0 0 1px rgb(120 160 195 / 0.55);
+  opacity: 0;
+  animation: la-flake 3.4s cubic-bezier(0.3, 0.1, 0.6, 1) both;
+}
+.la-flakes i:nth-child(1) { left: 4%; --drift: 24px; animation-delay: 0s; scale: 1; }
+.la-flakes i:nth-child(2) { left: 11%; --drift: -18px; animation-delay: 0.35s; scale: 0.7; }
+.la-flakes i:nth-child(3) { left: 17%; --drift: 30px; animation-delay: 0.12s; scale: 1.3; }
+.la-flakes i:nth-child(4) { left: 24%; --drift: -26px; animation-delay: 0.6s; scale: 0.8; }
+.la-flakes i:nth-child(5) { left: 30%; --drift: 14px; animation-delay: 0.05s; scale: 1; }
+.la-flakes i:nth-child(6) { left: 37%; --drift: -20px; animation-delay: 0.45s; scale: 1.2; }
+.la-flakes i:nth-child(7) { left: 43%; --drift: 26px; animation-delay: 0.2s; scale: 0.7; }
+.la-flakes i:nth-child(8) { left: 49%; --drift: -14px; animation-delay: 0.7s; scale: 1.1; }
+.la-flakes i:nth-child(9) { left: 55%; --drift: 22px; animation-delay: 0.1s; scale: 0.9; }
+.la-flakes i:nth-child(10) { left: 61%; --drift: -28px; animation-delay: 0.5s; scale: 1.3; }
+.la-flakes i:nth-child(11) { left: 67%; --drift: 18px; animation-delay: 0.28s; scale: 0.8; }
+.la-flakes i:nth-child(12) { left: 73%; --drift: -22px; animation-delay: 0.65s; scale: 1; }
+.la-flakes i:nth-child(13) { left: 79%; --drift: 28px; animation-delay: 0.02s; scale: 1.2; }
+.la-flakes i:nth-child(14) { left: 85%; --drift: -16px; animation-delay: 0.4s; scale: 0.7; }
+.la-flakes i:nth-child(15) { left: 91%; --drift: 20px; animation-delay: 0.18s; scale: 1; }
+.la-flakes i:nth-child(16) { left: 96%; --drift: -24px; animation-delay: 0.55s; scale: 0.9; }
+@keyframes la-flake {
+  0% {
+    opacity: 0;
+  }
+  8%,
+  70% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--drift, 20px), 520px);
+  }
+}
+@media (min-width: 1080px) {
+  .la {
+    flex: 1;
+    min-height: 0;
+    padding: 18px 24px 24px;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--p-scroll) transparent;
+  }
+}
+
+/* ---- their own questions ---- */
+.lab-runs {
   display: flex;
   flex: none;
   align-items: center;
-  gap: 4px;
-  padding: 14px 14px 8px 28px;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 10px 0 16px;
 }
-.cw-bar h2 {
-  flex: 1;
-  margin: 0;
+.lab-runs > div {
+  display: flex;
+  gap: 6px;
+  min-width: 0;
+  padding: 2px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.lab-runs > div button {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-width: 32px;
+  height: 32px;
+  padding: 0 11px;
+  border: 1px solid var(--p-hair-2);
+  border-radius: 9px;
+  background: transparent;
+  color: var(--p-ink-3);
+  font: 600 0.82rem/1 var(--font-body), sans-serif;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  transition: color 0.2s, border-color 0.2s, background-color 0.2s;
+}
+.lab-runs > div button:hover {
+  border-color: rgb(var(--p-ink-rgb) / 0.4);
   color: var(--p-ink);
-  font: 640 1rem/1.2 var(--font-display), sans-serif;
-  letter-spacing: -0.01em;
+}
+.lab-runs > div button[aria-pressed="true"] {
+  border-color: transparent;
+  background: rgb(var(--p-ink-rgb) / 0.1);
+  color: var(--p-ink);
 }
 .cw-tool {
   display: grid;
@@ -967,37 +1800,59 @@ html.cw-lock {
 }
 .cw-log {
   position: relative;
-  flex: 1;
-  min-height: 0;
-  padding: 10px 28px 24px;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  scrollbar-width: thin;
-  scrollbar-color: var(--p-scroll) transparent;
-  /* what runs on under the question fades out there */
-  mask-image: linear-gradient(#000 calc(100% - 24px), transparent);
+  padding: 18px 20px 22px;
 }
 .cw-log:focus-visible {
-  outline-offset: -4px;
+  outline: none;
+}
+@media (min-width: 1080px) {
+  .cw-log {
+    flex: 1;
+    min-height: 0;
+    padding: 16px 24px 24px;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--p-scroll) transparent;
+    /* what goes on under the edge of the bench fades out there */
+    mask-image: linear-gradient(transparent, #000 14px calc(100% - 24px), transparent);
+  }
 }
 
-/* before anything has been asked */
-.cw-hello p {
-  max-width: 50ch;
-  margin: 12px 0 0;
-}
-.cw-hello .cw-hello-line {
-  max-width: 18ch;
-  margin-top: 6px;
-  color: var(--p-ink);
-  font: 650 clamp(1.5rem, 2.3vw, 1.95rem) / 1.12 var(--font-display), sans-serif;
-  letter-spacing: -0.026em;
-  text-wrap: balance;
-}
-.cw-hello ul {
+/* what there is to ask */
+.lab-round {
   display: grid;
-  gap: 7px;
-  margin: 20px 0 6px;
+  grid-template-columns: 24px minmax(0, 1fr) 18px;
+  gap: 14px;
+  align-items: center;
+  width: 100%;
+  margin-top: 14px;
+  padding: 13px 16px 14px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--p-accent);
+  color: #ffffff;
+  font: 450 0.86rem/1.4 var(--font-body), sans-serif;
+  text-align: left;
+  transition: background-color 0.2s;
+}
+.lab-round:hover {
+  background: var(--p-accent-hi);
+}
+.lab-round b {
+  display: block;
+  font: 650 1.08rem/1.3 var(--font-display), sans-serif;
+  letter-spacing: -0.012em;
+}
+.lab-round > svg:last-child {
+  transition: transform 0.2s var(--p-ease);
+}
+.lab-round:hover > svg:last-child {
+  transform: translateX(3px);
+}
+.lab-tries ul {
+  display: grid;
+  gap: 6px;
+  margin: 0;
   padding: 0;
   list-style: none;
 }
@@ -1006,8 +1861,8 @@ html.cw-lock {
   align-items: center;
   gap: 12px;
   width: 100%;
-  padding: 8px 14px 8px 9px;
-  border: 1px solid var(--p-hair);
+  padding: 7px 14px 7px 8px;
+  border: 1px solid var(--p-hair-2);
   border-radius: 12px;
   background: transparent;
   color: var(--p-ink);
@@ -1023,39 +1878,6 @@ html.cw-lock {
   border-color: var(--p-line-text);
   background: rgb(var(--p-line-rgb) / 0.2);
 }
-/* the tour: my avatar leaves the window and walks the reader round */
-.cw-first.is-tour {
-  border-color: transparent;
-  background: var(--p-accent);
-  color: #ffffff;
-}
-.cw-first.is-drill {
-  border-style: dashed;
-  border-color: color-mix(in srgb, var(--cw-no) 55%, transparent);
-}
-.cw-first.is-drill:hover {
-  border-color: var(--cw-no);
-}
-.cw-first.is-drill .cw-play {
-  background: var(--cw-no);
-  color: #ffffff;
-}
-.dark .cw-first.is-drill .cw-play {
-  color: #2a0f0a;
-}
-.cw-first.is-tour:hover {
-  background: var(--p-accent-hi);
-}
-.cw-play {
-  display: grid;
-  place-items: center;
-  width: 26px;
-  height: 26px;
-  flex: none;
-  padding-left: 1px;
-  border-radius: 7px;
-  background: rgb(255 255 255 / 0.18);
-}
 .cw-badge {
   flex: none;
   color: #ffffff;
@@ -1067,18 +1889,7 @@ html.cw-lock {
   fill: #ffffff;
 }
 
-/* one question, and what came of it. The last one has the height of the window to itself, so that it can be at the top */
-.cw-turn:last-child {
-  min-height: calc(100% + 30px);
-}
-.cw-turn:only-child {
-  min-height: 0;
-}
-.cw-turn + .cw-turn {
-  margin-top: 26px;
-  padding-top: 24px;
-  border-top: 1px solid var(--p-hair);
-}
+/* one question, and what came of it */
 .cw-turn > h3 {
   margin: 0;
   color: var(--p-ink);
@@ -1153,8 +1964,7 @@ html.cw-lock {
   text-align: left;
   transition: color 0.2s, background-color 0.2s;
 }
-.cw-sum:hover,
-.is-seen .cw-sum {
+.cw-sum:hover {
   background: rgb(var(--p-ink-rgb) / 0.05);
   color: var(--p-ink);
 }
@@ -1236,7 +2046,7 @@ html.cw-lock {
   background: var(--p-line);
   color: #fff;
 }
-/* (the drawing has the whole width of the conversation) */
+/* (the drawing has the whole width of the bench) */
 .cx-drawings .iso-diagram {
   margin: 0 -14px;
 }
@@ -1274,16 +2084,52 @@ html.cw-lock {
   cursor: zoom-in;
 }
 /* … as large as the window: the drawing stands in the middle of what is left under its name */
-.cx-large {
+html.cx-lock {
+  overflow: hidden;
+  scrollbar-gutter: stable;
+}
+.cx-over {
+  position: fixed;
+  z-index: 80;
+  inset: 0;
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  place-items: center;
+  padding: clamp(8px, 3vmin, 28px);
+  color: var(--p-ink-2);
+  font: 400 0.95rem/1.6 var(--font-body), ui-sans-serif, system-ui, sans-serif;
+}
+.cx-shade {
   position: absolute;
   inset: 0;
-  z-index: 4;
+  background: rgb(16 32 46 / 0.55);
+  animation: cw-fade 0.25s ease both;
+}
+.dark .cx-shade {
+  background: rgb(2 7 14 / 0.72);
+}
+.cx-large {
+  position: relative;
+  width: min(1320px, 100%);
+  height: min(860px, 100%);
   overflow: auto;
   overscroll-behavior: contain;
-  border-radius: inherit;
+  border: 2px solid var(--p-outline);
+  border-radius: 20px;
   background: var(--p-panel);
   container-type: size;
-  animation: cw-fade 0.25s ease both;
+  animation: cw-open 0.35s var(--p-ease) both;
+}
+@keyframes cw-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes cw-open {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.975);
+  }
 }
 .cx-large > div {
   display: flex;
@@ -1516,10 +2362,10 @@ html.cw-lock {
   flex: none;
   align-items: center;
   gap: 6px;
-  margin: 0 20px;
+  margin: 16px 16px 0;
   padding: 6px;
-  border: 1.5px solid var(--p-hair-2);
-  border-radius: 14px;
+  border: 2px solid var(--p-outline);
+  border-radius: 15px;
   background: var(--p-ground);
   transition: border-color 0.2s, box-shadow 0.2s;
 }
@@ -1530,15 +2376,15 @@ html.cw-lock {
 .cw-ask input {
   flex: 1;
   min-width: 0;
-  height: 40px;
-  padding: 0 10px;
+  height: 46px;
+  padding: 0 10px 0 12px;
   border: 0;
   outline: none;
   background: transparent;
   color: var(--p-ink);
-  font: 400 1rem var(--font-body), sans-serif;
+  font: 450 1.08rem var(--font-body), sans-serif;
 }
-.cw .cw-ask input:focus-visible {
+.lab .cw-ask input:focus-visible {
   outline: none;
 }
 .cw-ask input::placeholder {
@@ -1549,8 +2395,8 @@ html.cw-lock {
 .cw-mic {
   display: grid;
   place-items: center;
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   flex: none;
   padding: 0;
   border: 0;
@@ -1564,7 +2410,7 @@ html.cw-lock {
 .cw-send:hover:not(:disabled) {
   background: var(--p-accent-hi);
 }
-.cw .cw-send:disabled {
+.lab .cw-send:disabled {
   background: rgb(var(--p-ink-rgb) / 0.1);
   color: var(--p-ink-3);
   cursor: default;
@@ -1581,7 +2427,7 @@ html.cw-lock {
   background: rgb(var(--p-ink-rgb) / 0.07);
   color: var(--p-ink);
 }
-.cw .cw-mic:disabled {
+.lab .cw-mic:disabled {
   opacity: 0.4;
   cursor: default;
 }
@@ -1602,103 +2448,25 @@ html.cw-lock {
 .cw-foot {
   flex: none;
   margin: 0;
-  padding: 8px 28px 14px;
+  padding: 0 24px 14px;
   color: var(--p-ink-3);
   font-size: 0.8rem;
   line-height: 1.3;
 }
-
-/* ---- a small window: a sheet, with my avatar standing on it ---- */
-.cw.is-sheet {
-  top: var(--cw-top, 0);
-  height: var(--cw-height, 100%);
-  place-items: end center;
-  padding: 0;
-}
-.is-sheet .cw-box {
-  --stand: clamp(84px, calc(var(--cw-height, 100vh) * 0.19), 164px);
-  display: flex;
-  flex-direction: column;
-  width: min(680px, 100%);
-  height: calc(100% - var(--stand) - 12px);
-  margin: 0;
-  border-width: 1px 0 0;
-  border-radius: 20px 20px 0 0;
-  animation-name: cw-rise;
-}
-@keyframes cw-rise {
-  from {
-    opacity: 0;
-    transform: translateY(60px);
+/* in a small window the answer comes first, under the floor, and the next question is asked at the end of it */
+@media (max-width: 1079px) {
+  .lab-asking.has-run .lab-runs {
+    order: -2;
   }
-}
-.cw-stand {
-  position: absolute;
-  bottom: calc(100% - 3px);
-  left: 50%;
-  width: 40%;
-  height: var(--stand);
-  transform: translateX(-50%);
-  pointer-events: none;
-}
-html:not([data-avatar="on"], [data-avatar="still"]) .cw-stand {
-  background: var(--p-avatar) no-repeat center bottom / contain;
-}
-.is-sheet .cw-bar {
-  padding: 14px 10px 4px 20px;
-}
-.is-sheet .cw-log {
-  padding: 12px 20px 20px;
-}
-.is-sheet .cw-ask {
-  margin: 0 12px;
-}
-.is-sheet .cw-foot {
-  padding: 7px 20px calc(10px + env(safe-area-inset-bottom));
-}
-.cw-strip {
-  display: grid;
-  flex: none;
-  grid-template-columns: repeat(7, 1fr);
-  margin: 0;
-  padding: 6px 12px 10px;
-  border-bottom: 1px solid var(--p-hair);
-  list-style: none;
-}
-.cw-strip li {
-  position: relative;
-  display: grid;
-  gap: 5px;
-  justify-items: center;
-  color: var(--p-ink-3);
-  font-size: 0.66rem;
-  line-height: 1;
-}
-.cw-strip li:is(.is-busy, .is-done) {
-  color: var(--p-ink);
-}
-.cw-strip .is-idle .cw-badge {
-  color: var(--p-line-text);
-}
-.cw-strip .is-idle rect {
-  fill: rgb(var(--p-line-rgb) / 0.13);
-}
-.dark .cw-strip .is-idle rect {
-  fill: rgb(var(--p-line-rgb) / 0.4);
-}
-.cw-strip .is-idle .is-logo {
-  fill: var(--p-line-text);
-}
-.cw-strip .is-busy::after {
-  content: "";
-  position: absolute;
-  top: -3px;
-  left: calc(50% - 18px);
-  width: 36px;
-  height: 36px;
-  border: 2px solid var(--p-line-text);
-  border-radius: 11px;
-  animation: cw-pulse 0.9s ease-in-out infinite alternate;
+  .lab-asking.has-run .cw-log {
+    order: -1;
+  }
+  .lab-asking.has-run .cw-ask {
+    margin-top: 0;
+  }
+  .cw-foot {
+    padding: 10px 20px 14px;
+  }
 }
 @keyframes cw-pulse {
   from {
@@ -1810,7 +2578,6 @@ html:not([data-avatar="on"], [data-avatar="still"]) .cw-stand {
   min-height: 0;
   padding: 4px 16px 12px;
   overflow-y: auto;
-  overscroll-behavior: contain;
 }
 .cg footer {
   display: flex;
@@ -1914,15 +2681,16 @@ html:not([data-avatar="on"], [data-avatar="still"]) .cw-stand {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .cw *,
+  .lab *,
+  .lab *::after,
   .cg *,
-  .cw *::after {
+  .cx-over * {
     animation: none !important;
     transition: none !important;
   }
 }
 @media print {
-  .cw,
+  .lab,
   .cg {
     display: none;
   }

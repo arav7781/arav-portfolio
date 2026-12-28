@@ -1,5 +1,5 @@
 /**
- * The logos of whoever issued a certificate, in their own colours. OpenAI, Anthropic, Udemy and Nutanix are from Simple
+ * The logos of whoever issued a certificate, in their own colours. OpenAI, Anthropic, Oracle, Udemy and Nutanix are from Simple
  * Icons (CC0-1.0), Stanford's block S from Wikimedia Commons, Activeloop's loop is the picture of its GitHub account
  * (public/issuers). The marks belong to their owners and only say who issued what.
  */
@@ -15,6 +15,10 @@ const MARKS: Record<IssuerId, Mark> = {
   anthropic: {
     box: [24, 24],
     draw: <path fill="#191919" d="M17.3041 3.541h-3.6718l6.696 16.918H24Zm-10.6082 0L0 20.459h3.7442l1.3693-3.5527h7.0052l1.3693 3.5528h3.7442L10.5363 3.5409Zm-.3712 10.2232 2.2914-5.9456 2.2914 5.9456Z" />,
+  },
+  oracle: {
+    box: [24, 24],
+    draw: <path fill="#c74634" d="M16.412 4.412h-8.82a7.588 7.588 0 0 0-.008 15.176h8.828a7.588 7.588 0 0 0 0-15.176zm-.193 12.502H7.786a4.915 4.915 0 0 1 0-9.828h8.433a4.914 4.914 0 1 1 0 9.828z" />,
   },
   microsoft: {
     box: [24, 24],

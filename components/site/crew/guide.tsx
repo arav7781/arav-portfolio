@@ -1,7 +1,7 @@
 "use client"
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react"
-import { ArrowDown, ArrowRight, MessageSquareText, Pause, Play, X } from "lucide-react"
+import { ArrowDown, ArrowRight, CornerUpLeft, Pause, Play, X } from "lucide-react"
 import { usePathname, useRouter } from "next/navigation"
 import ChatMarkdown from "@/components/chat-markdown"
 import { cornerOf, drawingTop, sideOf, underNav, type Side } from "@/components/avatar/bubble"
@@ -32,7 +32,18 @@ type Lesson = { beats: Beat[]; i: number; timer: number; paused: boolean; typed:
 const DRAWING = "#work .iso-diagram svg"
 const selOf = (stop: Stop) => (stop.tab ? DRAWING : `${stop.section} h2`)
 
-export function Guide({ start, reduce, voice, back, close }: { start: Start; reduce: boolean; voice: Voice; back: () => void; close: () => void }) {
+type Props = {
+  start: Start
+  reduce: boolean
+  voice: Voice
+  /** to the question field; and to where it began in the lab, by name */
+  ask: () => void
+  back: () => void
+  from: string
+  close: () => void
+}
+
+export function Guide({ start, reduce, voice, ask, back, from, close }: Props) {
   const router = useRouter()
   const path = usePathname()
   const [text, setText] = useState("")
@@ -183,7 +194,7 @@ export function Guide({ start, reduce, voice, back, close }: { start: Start; red
 
   const acts = useRef({ show, goTo })
   acts.current = { show, goTo }
-  // (before the next frame, so that my avatar walks straight from the window to where it is needed)
+  // (before the next frame, so that my avatar walks straight from the lab to where it is needed)
   useLayoutEffect(() => {
     const stop = "stop" in start ? stopById(start.stop) : null
     if (stop) acts.current.show(stop)
@@ -302,10 +313,16 @@ export function Guide({ start, reduce, voice, back, close }: { start: Start; red
               <ArrowDown size={14} aria-hidden />
             </button>
           ) : null}
-          <button type="button" className="cw-key" onClick={back}>
-            {here ? null : <MessageSquareText size={14} aria-hidden />}
-            {here ? "Ask" : "Back to the answer"}
-          </button>
+          {here ? (
+            <button type="button" className="cw-key" onClick={ask}>
+              Ask
+            </button>
+          ) : (
+            <button type="button" className="cw-key" onClick={back}>
+              <CornerUpLeft size={14} aria-hidden />
+              {from}
+            </button>
+          )}
         </footer>
       </div>
     </section>

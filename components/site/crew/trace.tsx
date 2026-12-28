@@ -11,16 +11,16 @@ import { plural, took, type Run, type Span } from "./run"
 /** The time since a run began, for as long as it is going. */
 function useClock(run: Run | null) {
   const [now, setNow] = useState(0)
-  const since = run?.since
+  const { since = 0, clock } = run ?? {}
   const going = run?.state === "running"
   useEffect(() => {
-    if (!going || since === undefined) return
+    if (!going) return
     let raf = requestAnimationFrame(function tick() {
-      setNow(performance.now() - since)
+      setNow(clock ? clock() : performance.now() - since)
       raf = requestAnimationFrame(tick)
     })
     return () => cancelAnimationFrame(raf)
-  }, [going, since])
+  }, [going, since, clock])
   return going ? now : (run?.ms ?? 0)
 }
 
@@ -33,9 +33,12 @@ const TO_COME: { who: AgentId; does: string; from: number; to: number }[] = [
   { who: "checker", does: "traces every figure", from: 0.9, to: 0.97 },
 ]
 
+/** One of the rows is asked for: what a press on one does, and what has been pressed, right or wrong. */
+export type Pick = { press: (span: Span) => void; marks: Record<string, "yes" | "no"> }
+
 const inOrder = (spans: Span[]) => spans.filter((s) => !s.parent).flatMap((s) => [s, ...spans.filter((t) => t.parent === s.id)])
 
-export const Trace = memo(function Trace({ run, tabs }: { run: Run | null; tabs: ReactNode }) {
+export const Trace = memo(function Trace({ run, tabs, pick }: { run: Run | null; tabs: ReactNode; pick?: Pick }) {
   const now = useClock(run)
   const spans = run?.spans
   const rows = useMemo(() => inOrder(spans ?? []), [spans])
@@ -87,8 +90,10 @@ export const Trace = memo(function Trace({ run, tabs }: { run: Run | null; tabs:
             {rows.map((s) => {
               const a = agentById[s.agent]
               const stop = s.end ?? Math.max(s.at, now)
+              const mark = pick?.marks[s.id]
               return (
-                <li key={s.id} className={`${s.parent ? "is-tool" : ""} ${s.end === undefined ? "is-open" : ""}`} data-line={a.line}>
+                <li key={s.id} className={`${s.parent ? "is-tool" : ""} ${s.end === undefined ? "is-open" : ""} ${mark ? `is-${mark}` : ""}`} data-line={a.line}>
+                  {pick ? <button type="button" className="ct-press" onClick={() => pick.press(s)} aria-label={`${a.name}: ${s.label}, ${took(stop - s.at)}`} /> : null}
                   <span className="ct-what" title={s.note ? `${s.label} (${s.note})` : s.label}>
                     {s.parent ? null : <b>{a.name}</b>}
                     <span>{s.label}</span>

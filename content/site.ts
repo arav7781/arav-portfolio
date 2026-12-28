@@ -36,15 +36,9 @@ export const hero = {
   kick: "Start the Bullet",
 }
 
-// After the hero: one line, and the figures that back it.
-export const sprint = {
-  title: ["Built, published", "and patented."],
-  items: [
-    { value: 2, label: "published Indian patents", tone: "forest" },
-    { value: 1, label: "first-author paper, Elsevier MethodsX", tone: "terracotta" },
-    { value: 340, unit: "+", label: "LeetCode problems solved", tone: "ocean" },
-    { value: 2, label: "hackathon podiums", tone: "gold" },
-  ],
+// Under the hero: my agents, at work (components/site/lab.tsx).
+export const lab = {
+  title: "Step into my lab",
 }
 
 // ---------- the architecture diagrams ----------
@@ -417,7 +411,7 @@ export const research = {
   ],
 }
 
-export type IssuerId = "openai" | "anthropic" | "microsoft" | "stanford" | "udemy" | "nutanix" | "activeloop"
+export type IssuerId = "openai" | "anthropic" | "oracle" | "microsoft" | "stanford" | "udemy" | "nutanix" | "activeloop"
 
 export type Certification = {
   name: string
@@ -438,6 +432,7 @@ export type Certification = {
 export const issuers: Record<IssuerId, string> = {
   openai: "OpenAI",
   anthropic: "Anthropic",
+  oracle: "Oracle",
   microsoft: "Microsoft",
   stanford: "Stanford Online",
   udemy: "Udemy",
@@ -452,6 +447,7 @@ export const certifications: { title: string; groups: { name: string; line: Line
       name: "AI agents and language models",
       line: "agents",
       items: [
+        { name: "Agentic AI Foundations Associate (1Z0-1157-26)", issuer: "oracle", by: "Oracle", skills: ["Oracle Cloud Infrastructure for agents", "OpenAI SDK", "JSON-RPC 2.0"], issued: "Dec 2026", id: "103599433AAI26OFA" },
         { name: "Design and Build Agentic Systems", issuer: "openai", by: "OpenAI", skills: ["Multi-agent handoff", "Agent as a tool"], issued: "Dec 2026", expires: "Jun 2027", id: "204802666" },
         { name: "Claude Code 101", issuer: "anthropic", by: "Anthropic, Claude Academy", skills: ["Claude Code"], issued: "Dec 2026", id: "076fb5a67fee53521278137c3b58be47" },
         { name: "Claude with Amazon Bedrock", issuer: "anthropic", by: "Anthropic, Claude Academy", skills: ["Amazon Bedrock", "API integration", "Multi-turn conversation"], issued: "Dec 2026", id: "687a0a9a7cd40c3b1d1dfbb047c05123" },
@@ -553,6 +549,6 @@ export const contact = {
   title: "Let's build something that holds up",
   text: "For backend and AI engineering work, email is the fastest way to reach me.",
   graph: "Or explore everything here as a knowledge graph",
-  chat: "Click my avatar and its crew of agents will answer anything about my work, or show you round this page.",
+  chat: "Click my avatar to step into my lab. Its agents will answer anything about my work, or show you round this page.",
   education: "B.Tech in AI and ML, Symbiosis Institute of Technology, Pune · 2023 – 2027",
 }

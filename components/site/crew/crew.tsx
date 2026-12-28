@@ -1,210 +1,345 @@
 "use client"
 
-import { useCallback, useEffect, useRef, useState } from "react"
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion"
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react"
+import { useReducedMotion } from "framer-motion"
+import { FastForward, Gauge, Pause, Play } from "lucide-react"
+import { createPortal } from "react-dom"
 import { tour, type Mood } from "@/components/avatar/bus"
+import { pause, perform, type Act, type Piece } from "./act"
+import { Asking, ONE_FOR } from "./asking"
+import { Assignment } from "./assignment"
+import { Bench, type Tab } from "./bench"
+import type { Tap } from "./floor"
 import { Guide, type Start } from "./guide"
-import { askCrew, atWork, cut, FAILED, follow, newRun, Refused, stageOf } from "./run"
-import type { Stop } from "./stops"
-import type { Turn } from "./turn"
-import { createTyper, type Typer } from "./typed"
-import { useVoice } from "./use-voice"
-import { CrewWindow } from "./window"
+import { atWork, stageOf } from "./run"
+import { Stage, type Control, type Focus } from "./stage"
+import { DEMOS } from "./tasks"
+import { bring, NARROW, ROOMY, toLab, wanted } from "./to-lab"
+import { useAsking } from "./use-asking"
+import { useAssignment } from "./use-assignment"
 
 /*
- * SAITAMA and its crew. A question goes to the server, where SAITAMA plans, specialists look things up with tools,
- * SAITAMA writes and a checker traces every figure (lib/crew); what they do is drawn here as they do it. My avatar
- * acts it out: it leaps into the window, thinks as it plans, points at whoever is at work, and talks as the answer is typed.
+ * SAITAMA and its crew, at work in the lab under the hero (components/site/lab.tsx). A question goes to the server, where
+ * SAITAMA plans, specialists look things up with tools, SAITAMA writes and a checker traces every figure (lib/crew); what
+ * they do is drawn here as they do it. My avatar acts it out: it leaps onto its plate when the lab is on the window, thinks
+ * as it plans, points at whoever is at work, and talks as the answer is typed.
  *
- * From an answer, or on the tour, it leaves the window and walks the reader to the thing on the page (guide.tsx).
- * The conversation is kept while the window is closed.
+ * On the bench is an assignment, as in a course: five tasks, done on the crew itself (use-assignment.ts). Beside it the
+ * reader can ask them anything (use-asking.ts). Until somebody touches something, recorded runs are played on the floor.
+ *
+ * From an answer, or on the tour, my avatar leaves the lab and walks the reader to the thing on the page (guide.tsx).
  */
 
-export type Mode = "closed" | "window" | "guide"
+const watch = (query: string) => (tell: () => void) => {
+  const q = window.matchMedia(query)
+  q.addEventListener("change", tell)
+  return () => q.removeEventListener("change", tell)
+}
+const [watchRoomy, watchNarrow] = [watch(ROOMY), watch(NARROW)]
 
-export default function Crew({ mode, setMode }: { mode: Mode; setMode: (mode: Mode) => void }) {
-  const reduce = !!useReducedMotion()
-  const [turns, setTurns] = useState<Turn[]>([])
-  const [input, setInput] = useState("")
+export default function Crew() {
+  const still = !!useReducedMotion()
+  const roomy = useSyncExternalStore(watchRoomy, () => window.matchMedia(ROOMY).matches, () => true)
+  const narrow = useSyncExternalStore(watchNarrow, () => window.matchMedia(NARROW).matches, () => false)
+  const [tab, setTab] = useState<Tab>("assignment")
   const [focused, setFocused] = useState(false)
-  const [note, setNote] = useState<string | null>(null)
   const [puzzled, setPuzzled] = useState(false)
-  const [start, setStart] = useState<Start>({ tour: true })
-  /** the question that is being answered; `said` once all of the answer is here, and only being typed out */
-  const live = useRef<{ id: number; ctrl: AbortController; typer: Typer; said?: string } | null>(null)
-  const ids = useRef(0)
-  const timers = useRef({ note: 0, puzzled: 0 })
-
-  const last = turns.at(-1)
-  const busy = !!last?.typing
-  const change = (id: number, to: (t: Turn) => Turn) => setTurns((all) => all.map((t) => (t.id === id ? to(t) : t)))
+  /** where my avatar begins to show the reader round, while it does */
+  const [start, setStart] = useState<Start | null>(null)
+  /** a run that is played on the floor: a recorded one, or, `own`, one of the reader's questions once more */
+  const [show, setShow] = useState<{ act: Act; own: boolean } | null>(null)
+  /** the recorded runs play by themselves until the reader has seen them all, or had enough */
+  const [plays, setPlays] = useState(true)
+  const [here, setHere] = useState(false)
+  /** how often the reader has asked for the access log */
+  const [audits, setAudits] = useState(0)
+  const playing = useRef<AbortController | null>(null)
+  const next = useRef(0) // the recorded run that is due
+  const shrugged = useRef(0)
+  const floor = useRef<HTMLDivElement>(null)
+  const bench = useRef<HTMLDivElement>(null)
+  const field = useRef<HTMLInputElement>(null)
+  const away = useRef(false) // a small window was taken up to the floor, and is to come back
+  const onTab = useRef(tab)
+  onTab.current = tab
 
   const shrug = useCallback(() => {
     setPuzzled(true)
-    clearTimeout(timers.current.puzzled)
-    timers.current.puzzled = window.setTimeout(() => setPuzzled(false), 2600)
+    clearTimeout(shrugged.current)
+    shrugged.current = window.setTimeout(() => setPuzzled(false), 2600)
   }, [])
-  const voice = useVoice({
-    partial: setInput,
-    heard: (text) => {
-      setInput("")
-      ask(text)
+
+  // ---- a run played again ----
+  const clear = useCallback(() => {
+    playing.current?.abort()
+    playing.current = null
+    setShow(null)
+  }, [])
+  /** True if it was played to its end. */
+  const play = useCallback(
+    async (piece: Piece, own: boolean) => {
+      playing.current?.abort()
+      const mine = new AbortController()
+      playing.current = mine
+      const stop = mine.signal
+      const over = await perform(piece, { stop, skip: new AbortController().signal, still }, (act) => setShow({ act, own }))
+      await over?.told
+      await pause(piece.says ? 4200 : 900, { stop })
+      if (stop.aborted) return false
+      clear()
+      return true
     },
-    trouble: (message) => {
-      setNote(message)
-      clearTimeout(timers.current.note)
-      timers.current.note = window.setTimeout(() => setNote(null), 4000)
-      shrug()
+    [still, clear],
+  )
+
+  /** Something begins on the floor: that is what is to be seen, all of the lab in a large window, and the floor first in a small one. */
+  const begin = useCallback(() => {
+    clear()
+    setPlays(false)
+    const all = window.matchMedia(ROOMY).matches
+    away.current = bring(all ? floor.current?.closest(".lab-in") : floor.current, all ? 70 : 24) && !all
+  }, [clear])
+  const asking = useAsking({ still, begin, shrug })
+  const work = useAssignment({
+    still,
+    begin,
+    // … and in a small one it goes back to the task, when there has been a moment to see how it ended
+    end: () => {
+      if (!away.current) return
+      window.setTimeout(() => {
+        if (onTab.current === "assignment" && away.current) bring(bench.current?.querySelector(".is-open"), 60, 20)
+        away.current = false
+      }, 1100)
     },
+    shrug,
   })
+  const { turns, seen, busy, input, voice } = asking
 
-  const ask = async (text: string, before = turns, drill = false) => {
-    const question = text.trim().slice(0, 600)
-    const l = live.current
-    if (!question || (l && !l.said)) return
-    if (l) {
-      // the last answer was still being typed: there it is
-      l.typer.stop()
-      before = before.map((t) => (t.id === l.id ? { ...t, typing: false, shown: l.said! } : t))
+  // the lab is on the window, and so is the reader
+  useEffect(() => {
+    const el = floor.current
+    if (!el) return
+    let on = false
+    const tell = () => setHere(on && !document.hidden)
+    const watcher = new IntersectionObserver(([e]) => ((on = e.isIntersecting), tell()), { threshold: 0.5 })
+    watcher.observe(el)
+    document.addEventListener("visibilitychange", tell)
+    return () => {
+      watcher.disconnect()
+      document.removeEventListener("visibilitychange", tell)
     }
-    voice.hush()
-    const id = ids.current++
-    const history = before
-      .filter((t) => t.run.answer && !t.drill)
-      .flatMap((t) => [{ role: "user" as const, content: t.question }, { role: "assistant" as const, content: t.run.answer }])
-      .slice(-8)
-      .map((m) => ({ ...m, content: m.content.slice(0, 700) }))
-    const ctrl = new AbortController()
-    const typer = createTyper({ still: reduce, silent: () => !voice.aloud.current, show: (shown) => change(id, (t) => ({ ...t, shown })) })
-    const mine: NonNullable<typeof live.current> = { id, ctrl, typer }
-    live.current = mine
-    setTurns([...before, { id, question, run: newRun(), shown: "", typing: true, drill }])
-    setInput("")
-    const over = () => {
-      live.current = null
-      change(id, (t) => ({ ...t, typing: false }))
-    }
-    let answer = ""
-    let failed = false
-    try {
-      await askCrew({ question, history, drill }, ctrl.signal, (e) => {
-        change(id, (t) => ({ ...t, run: follow(t.run, e) }))
-        if (e.t === "text") {
-          answer += e.text
-          typer.feed(e.text)
-        } else if (e.t === "fail") failed = true
-      })
-      if (ctrl.signal.aborted) return
-      if (!failed) {
-        mine.said = answer
-        voice.read(answer)
-        return typer.end(over)
+  }, [roomy, narrow])
+  // … and has not begun anything: the recorded runs, one after the other, each once
+  const untouched = tab === "ask" ? !seen && !busy && !input && voice.mic === "off" : work.at === 0 && !work.act && !work.guess.size && !work.own
+  const free = here && !start && untouched
+  useEffect(() => {
+    if (!free || !plays || still) return
+    const over = new AbortController()
+    const stop = over.signal
+    ;(async () => {
+      // (my avatar needs a moment to get there)
+      await pause(1300, { stop })
+      while (!stop.aborted) {
+        if (!(await play(DEMOS[next.current % DEMOS.length], false))) return
+        if (++next.current % DEMOS.length === 0) return setPlays(false)
+        await pause(700, { stop })
       }
-    } catch (error) {
-      if (ctrl.signal.aborted) return // stop() has settled it already
-      if (!(error instanceof Refused)) console.error("The crew could not answer:", error)
-      change(id, (t) => ({ ...t, run: cut(t.run, "failed", error instanceof Refused ? error.message : FAILED) }))
+    })()
+    return () => {
+      over.abort()
+      clear()
     }
-    typer.stop()
-    over()
-    shrug()
-  }
+  }, [free, plays, still, play, clear])
 
-  /** Stop where it is: what has been typed stays. */
-  const stop = useCallback(() => {
-    voice.hush()
-    const l = live.current
-    if (!l) return
-    live.current = null
-    l.ctrl.abort()
-    l.typer.stop()
-    setTurns((all) => all.map((t) => (t.id === l.id ? { ...t, typing: false, run: { ...(t.run.state === "running" ? cut(t.run, "stopped") : t.run), answer: t.shown } } : t)))
-  }, [voice.hush])
+  // ---- the ways in and out ----
+  const { stop } = asking
+  const { halt, skip } = work
   const quiet = useCallback(() => {
     stop()
+    halt()
+    clear()
     voice.deaf()
-  }, [stop, voice.deaf])
-  const close = useCallback(() => {
-    quiet()
-    setMode("closed")
-  }, [quiet, setMode])
+  }, [stop, halt, clear, voice.deaf])
   const lead = (to: Start) => {
     quiet()
     setStart(to)
-    setMode("guide")
   }
-
-  // the window can also be closed from outside (⌘K)
-  useEffect(() => {
-    if (mode !== "closed") return
-    quiet()
-    voice.rest()
-  }, [mode, quiet, voice.rest])
+  const turnTo = useCallback(
+    (to: Tab) => {
+      setTab(to)
+      clear()
+      skip()
+      away.current = false
+    },
+    [clear, skip],
+  )
+  const closeGuide = useCallback(() => setStart(null), [])
   useEffect(() => quiet, [quiet])
+  /** The question field is wanted, as soon as it is there. */
+  const [due, setDue] = useState(0)
+  useEffect(() => {
+    // (on a touch screen that would bring up the keyboard)
+    if (due && window.matchMedia("(pointer: fine)").matches) field.current?.focus({ preventScroll: true })
+  }, [due])
+  useEffect(() => {
+    // asked for from anywhere, my avatar stops showing the reader round
+    const enter = () => {
+      closeGuide()
+      if (!wanted.ask) return
+      wanted.ask = false
+      turnTo("ask")
+      setDue((n) => n + 1)
+    }
+    window.addEventListener("lab:enter", enter)
+    // … and from another page, this is where they come in
+    if (wanted.ask || location.hash === "#ask") toLab(true)
+    else if (location.hash === "#lab") toLab()
+    return () => window.removeEventListener("lab:enter", enter)
+  }, [closeGuide, turnTo])
+
+  // ---- what is on the floor, and what can be done with it ----
+  const { ask } = asking
+  const askNow = useRef(ask)
+  askNow.current = ask
+  const asks = tab === "ask"
+  const act = asks ? show?.act : (work.act ?? show?.act)
+  const run = act?.run ?? (asks ? (seen?.run ?? null) : null)
+  const live = act ? act.live : asks && !!seen?.typing
+  const askTap = useMemo(
+    (): Tap => ({ act: (id) => askNow.current(ONE_FOR[id]!), says: Object.fromEntries(Object.entries(ONE_FOR).map(([id, q]) => [id, `Press to ask: ${q.replace(/\?$/, "")}`])) }),
+    [],
+  )
+  const tap = asks ? (busy ? undefined : askTap) : work.tap
+  const slower = act && act.slower > 1 ? `, ${act.slower}× slower` : ""
+  const control: Control | null = asks || !work.act
+    ? show
+      ? {
+          icon: Pause,
+          filled: true,
+          on: true,
+          label: show.own ? "Stop the replay" : "Stop the recorded runs",
+          text: `${show.own ? "Your run" : "Recorded"}${slower}`,
+          act: () => {
+            if (!show.own) setPlays(false)
+            clear()
+          },
+        }
+      : asks && asking.sent && !still
+        ? { icon: Gauge, label: "Watch this run again, slowly", text: "Watch it slowly", act: () => play({ question: seen!.question, events: asking.sent! }, true) }
+        : !run && !busy && (asks || work.at === 0)
+          ? {
+              icon: Play,
+              filled: true,
+              label: "Play a recorded run",
+              text: "Play a recorded run",
+              act: () => {
+                setPlays(true)
+                if (still || !free) play(DEMOS[next.current++ % DEMOS.length], false)
+              },
+            }
+          : null
+    : work.act.live && slower
+      ? { icon: FastForward, filled: true, on: true, label: "Skip to the end", text: `${work.job < 3 ? "Recorded" : "Your run"}${slower}`, act: skip }
+      : null
+  // (in the assignment what there is to see goes with the task)
+  const focus: Focus = asks
+    ? { key: `ask ${audits} ${seen?.id}`, view: audits ? "access" : "trace", tall: !!audits }
+    : { key: `${work.at}`, view: work.at === 3 || work.at === 4 ? "access" : "trace", tall: work.at === 1 || (work.at === 4 && (run?.log.length ?? 0) > 5) }
 
   // ---- my avatar acts out what is happening ----
-  const run = busy ? last.run : null
-  const stage = run ? stageOf(run) : null
+  const acted = act?.live ? act.run : asks && busy ? turns.at(-1)!.run : null
+  const talks = !!act?.talking
+  const stage = acted && !talks && (acted.state === "running" || acted.answer) ? stageOf(acted) : null
   const mood: Mood =
     voice.mic === "live"
       ? "recording"
       : voice.mic === "writing" || stage === "planning" || stage === "writing"
         ? "thinking"
-        : stage === "answering" || voice.talking
+        : talks || (stage === "answering" && !act) || voice.talking
           ? "talking"
           : puzzled
             ? "confused"
             : focused && input.trim()
               ? "listening"
               : "idle"
-  const worker = mode === "window" && run ? atWork(run) : null
+  const worker = acted && stage !== "answering" ? atWork(acted) : null
+  const guiding = !!start
   useEffect(() => {
     const root = document.documentElement
-    tour.open = mode !== "closed"
-    if (mode === "closed") delete root.dataset.crew
-    else root.dataset.crew = mode
-    if (mode === "window") tour.waveAt = performance.now()
+    tour.open = guiding
+    if (guiding) root.dataset.crew = "guide"
+    else delete root.dataset.crew
     window.dispatchEvent(new Event("avatar:pose"))
     return () => {
       tour.open = false
       delete root.dataset.crew
     }
-  }, [mode])
+  }, [guiding])
   useEffect(() => {
-    if (mode === "window") tour.mood = mood
-    if (mode === "window") tour.point = worker ? `[data-agent="${worker}"]` : null
+    if (guiding) return // (then the guide says how it looks)
+    tour.mood = mood
+    tour.point = worker ? `[data-agent="${worker}"]` : null
     window.dispatchEvent(new Event("avatar:pose"))
-  }, [mode, mood, worker])
+  }, [guiding, mood, worker])
+  // my avatar stands on SAITAMA's plate: a press on the one is a press on the other
+  const plate = tap?.says.saitama ? tap.act : null
+  useEffect(() => {
+    if (!plate || !here) return
+    const press = () => plate("saitama")
+    window.addEventListener("avatar:chat", press)
+    return () => window.removeEventListener("avatar:chat", press)
+  }, [plate, here])
 
+  const startTour = () => lead({ tour: true })
   return (
     <>
-      <AnimatePresence>
-        {mode === "window" ? (
-          <motion.div key="window" exit={{ opacity: 0, transition: { duration: reduce ? 0 : 0.16 } }}>
-            <CrewWindow
-              turns={turns}
-              busy={busy}
-              input={input}
-              setInput={setInput}
-              setTyping={setFocused}
-              note={note}
-              voice={voice}
-              ask={ask}
-              breakIn={() => ask("Try to break into the crew", turns, true)}
-              again={(turn) => ask(turn.question, turns.filter((t) => t !== turn), turn.drill)}
-              stop={stop}
-              restart={() => {
-                quiet()
-                setTurns([])
+      <Stage
+        ref={floor}
+        run={run}
+        id={act?.key ?? -1 - (seen?.id ?? 0)}
+        live={live}
+        busy={busy || work.busy}
+        asks={act?.question ?? (asks ? seen?.question : undefined)}
+        says={act?.says}
+        talking={talks}
+        tap={tap}
+        control={control}
+        focus={focus}
+        pick={asks ? undefined : work.pick}
+        forgery={!asks && work.at === 4 ? work.forgery : undefined}
+        forge={!asks && work.at === 4 ? work.forge : undefined}
+        roomy={roomy}
+        narrow={narrow}
+        voice={voice}
+      />
+      <div ref={bench} className="lab-side">
+        <Bench tab={tab} setTab={turnTo}>
+          {asks ? (
+            <Asking
+              asking={{
+                ...asking,
+                pick: (id) => {
+                  clear()
+                  asking.pick(id)
+                },
+                restart: () => {
+                  quiet()
+                  asking.restart()
+                },
               }}
-              close={close}
-              show={(to: Stop) => lead({ stop: to.id })}
-              startTour={() => lead({ tour: true })}
+              field={field}
+              setTyping={setFocused}
+              alone={!roomy}
+              audit={() => setAudits((n) => n + 1)}
+              show={(to) => lead({ stop: to.id })}
+              startTour={startTour}
             />
-          </motion.div>
-        ) : null}
-      </AnimatePresence>
-      {mode === "guide" ? <Guide start={start} reduce={reduce} voice={voice} back={() => setMode("window")} close={close} /> : null}
+          ) : (
+            <Assignment work={work} alone={!roomy} toAsk={() => toLab(true)} startTour={startTour} />
+          )}
+        </Bench>
+      </div>
+      {start ? createPortal(<Guide start={start} reduce={still} voice={voice} ask={() => toLab(true)} back={() => toLab()} from={asks && seen ? "Back to the answer" : "Back to the lab"} close={closeGuide} />, document.body) : null}
     </>
   )
 }

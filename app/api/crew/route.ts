@@ -1,4 +1,4 @@
-import type { RunRequest } from "@/lib/crew/contract"
+import { ATTACKS, type RunRequest } from "@/lib/crew/contract"
 import { throttle } from "@/lib/crew/guard"
 import { runCrew } from "@/lib/crew/run"
 
@@ -8,12 +8,21 @@ import { runCrew } from "@/lib/crew/run"
 export const runtime = "nodejs"
 export const maxDuration = 45
 
+const isText = (v: unknown): v is string => typeof v === "string"
+
 /** What was posted, held to its limits, or null when it is no question. The history is the visitor's word as well, both sides of it. */
 function read(body: unknown): RunRequest | null {
-  const { question, history = [], drill } = (body ?? {}) as Partial<RunRequest>
-  if (typeof question !== "string" || !question.trim() || !Array.isArray(history)) return null
-  const said = history.filter((t) => (t?.role === "user" || t?.role === "assistant") && typeof t.content === "string")
-  return { question: question.trim().slice(0, 600), history: said.slice(-8).map(({ role, content }) => ({ role, content: content.slice(0, 700) })), drill: drill === true }
+  const { question, history = [], drill, trace } = (body ?? {}) as Partial<RunRequest>
+  if (!isText(question) || !question.trim() || !Array.isArray(history)) return null
+  if (drill !== undefined && !(isText(drill) && Object.hasOwn(ATTACKS, drill))) return null
+  if (trace !== undefined && !(isText(trace?.text) && Array.isArray(trace.read))) return null
+  const said = history.filter((t) => (t?.role === "user" || t?.role === "assistant") && isText(t.content))
+  return {
+    question: question.trim().slice(0, 600),
+    history: said.slice(-8).map(({ role, content }) => ({ role, content: content.slice(0, 700) })),
+    drill,
+    trace: trace && { text: trace.text.slice(0, 400), read: trace.read.filter(isText).slice(0, 24) },
+  }
 }
 
 export async function POST(request: Request) {
@@ -23,14 +32,14 @@ export async function POST(request: Request) {
   const asked = read(await request.json().catch(() => null))
   if (!asked) return Response.json({ error: "Please send a question." }, { status: 400 })
 
-  const wait = throttle(request.headers.get("x-forwarded-for")?.split(",")[0].trim().slice(0, 64) || "local")
+  const wait = throttle(request.headers.get("x-forwarded-for")?.split(",")[0].trim().slice(0, 64) || "local", asked.drill || asked.trace ? "trial" : "question")
   if (wait) {
     const again = wait > 60 ? "tomorrow" : `in ${wait} second${wait === 1 ? "" : "s"}`
-    const error = `That is a lot of questions in a ${wait > 60 ? "day" : "minute"}. Please try again ${again}.`
+    const error = `That is a lot in one ${wait > 60 ? "day" : "minute"}. Please try again ${again}.`
     return Response.json({ error }, { status: 429, headers: { "Retry-After": String(wait) } })
   }
 
-  // the visitor closed the window or pressed stop: the run ends there
+  // the visitor left the page or pressed stop: the run ends there
   const left = new AbortController()
   const signal = AbortSignal.any([request.signal, left.signal])
   const encoder = new TextEncoder()

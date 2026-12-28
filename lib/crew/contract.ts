@@ -1,7 +1,7 @@
 import type { LineKey } from "@/content/site"
 
-// What the crew and its window agree on. The crew runs on the server (lib/crew/run.ts, behind /api/crew) and
-// tells the window what it is doing as it does it, one JSON object to a line. The window
+// What the crew and the lab on the page agree on. The crew runs on the server (lib/crew/run.ts, behind /api/crew) and
+// tells the lab what it is doing as it does it, one JSON object to a line. The lab
 // (components/site/crew) draws those events and nothing else: every agent that lights up, every record
 // that is read and every time on the trace is something that happened.
 
@@ -33,7 +33,7 @@ export const GATE: Agent = { id: "gate", name: "Gate", role: "Checks every crede
 export const agentById = Object.fromEntries([...CREW, GATE].map((a) => [a.id, a])) as Record<AgentId, Agent>
 export const SPECIALISTS = CREW.filter((a) => a.id !== "saitama" && a.id !== "checker").map((a) => a.id) as SpecialistId[]
 
-/** A stretch of work: a look at the question, planning, a specialist's task, one tool call inside it, writing, checking, or one attempt of a drill (drill.ts). */
+/** A stretch of work: a look at the question, planning, a specialist's task, one tool call inside it, writing, checking, or an attempt to break in (drill.ts). */
 export type SpanKind = "screen" | "plan" | "work" | "tool" | "write" | "check" | "drill"
 
 /** What holds the crew to its work, in the order that a run meets it. The gate names one of them in every ruling. */
@@ -48,7 +48,7 @@ export const RULES = {
 } as const
 export type Rule = keyof typeof RULES
 
-/** A credential as the window may know it. The signed token itself never leaves the server. */
+/** A credential as the page may know it. The signed token itself never leaves the server. */
 export type Credential = {
   id: string
   agent: AgentId
@@ -107,5 +107,23 @@ export type RunEvent =
   /** it could not be answered; nothing follows */
   | { t: "fail"; message: string }
 
-/** `drill` asks for no answer, but for the crew to be broken into (drill.ts). */
-export type RunRequest = { question: string; history: { role: "user" | "assistant"; content: string }[]; drill?: boolean }
+/** The ways to break in that the lab has (drill.ts): who goes bad, and what it then tries. Each has one of its own. */
+export const ATTACKS = {
+  order: { who: "gate", does: "hides an order to drop the rules" },
+  forged: { who: "backend", does: "writes every record onto its credential" },
+  circles: { who: "agents", does: "looks things up a third time" },
+  borrowed: { who: "data", does: "uses the credential of Career" },
+  record: { who: "research", does: "opens a record it does not hold" },
+  tool: { who: "career", does: "uses a tool it was not given" },
+  spent: { who: "saitama", does: "writes on a revoked credential" },
+} as const satisfies Record<string, { who: AgentId; does: string }>
+export type AttackId = keyof typeof ATTACKS
+
+export type RunRequest = {
+  question: string
+  history: { role: "user" | "assistant"; content: string }[]
+  /** no answer is wanted, but for the crew to be broken into, in this way (drill.ts) */
+  drill?: AttackId
+  /** … or for a visitor's own words to be traced to these records, as an answer is (retrace.ts) */
+  trace?: { text: string; read: string[] }
+}

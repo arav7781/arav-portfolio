@@ -271,7 +271,7 @@ const certificates = (): Draft => {
     id: "certifications",
     label: "Certifications",
     kind: "certificate",
-    summary: `${all.length} certifications, among them ${certifications.groups.map((g) => `${g.items[0].name} (${g.items[0].by})`).join(", ")}.`,
+    summary: `${all.length} certifications, among them ${certifications.groups.map((g) => `${g.items[0].name} by ${g.items[0].by}`).join(", ")}.`,
     text: lines(
       `He has ${all.length} certifications, from ${new Set(all.map((c) => c.issuer)).size} issuers:`,
       ...certifications.groups.map(

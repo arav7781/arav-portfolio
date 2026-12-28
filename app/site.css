@@ -1294,6 +1294,10 @@ html {
   --tone: #b04f2c;
   --foil: #f0b596;
 }
+:is(.cred, .cred-set) [data-issuer="oracle"] {
+  --tone: #c74634;
+  --foil: #f7b8ab;
+}
 :is(.cred, .cred-set) [data-issuer="microsoft"] {
   --tone: #0063b1;
   --foil: #7fc4f5;
@@ -1321,6 +1325,10 @@ html {
 .dark :is(.cred, .cred-set) [data-issuer="anthropic"] {
   --tone: #ee9f7c;
   --foil: #a9502f;
+}
+.dark :is(.cred, .cred-set) [data-issuer="oracle"] {
+  --tone: #ff9d8b;
+  --foil: #b23c2b;
 }
 .dark :is(.cred, .cred-set) [data-issuer="microsoft"] {
   --tone: #7cc3f7;
@@ -1508,7 +1516,8 @@ html {
   display: flex;
   align-items: center;
   gap: 7px;
-  max-width: 18ch;
+  /* (the longer ones are cut short, and are copied whole) */
+  max-width: calc(18ch + 22px);
   height: 1.5em;
   padding: 0;
   border: 0;
@@ -1720,7 +1729,7 @@ html {
   position: relative;
   display: grid;
   grid-column: 1 / -1;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 10px;
   margin: 0;
   padding: 0;
@@ -1755,6 +1764,9 @@ html {
 .cred-tile[data-out]:hover,
 .cred-tile[data-out]:focus-visible {
   opacity: 1;
+}
+.cred-code {
+  white-space: nowrap;
 }
 .cred-tile-name {
   color: var(--p-ink);
@@ -1865,63 +1877,6 @@ html {
   color: var(--p-ink-3);
 }
 
-/* ---------- the figures after the hero ---------- */
-.p-sprint-stage {
-  display: grid;
-  gap: clamp(24px, 3.4vw, 40px);
-  padding-block: clamp(48px, 8vh, 96px) clamp(16px, 3vh, 32px);
-}
-.p-sprint-title {
-  margin: 0;
-  font-family: var(--font-display), sans-serif;
-  font-size: clamp(2.2rem, 5vw, 4.4rem);
-  font-weight: 660;
-  line-height: 1.03;
-  letter-spacing: -0.04em;
-}
-.p-sprint-marks {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 14px;
-  margin-block: 0;
-  list-style: none;
-}
-.p-stat {
-  display: grid;
-  align-content: start;
-  gap: 8px;
-  padding: clamp(16px, 2.4vh, 24px) clamp(18px, 2vw, 26px);
-  border-radius: 16px;
-  background: var(--p-forest);
-  color: var(--p-cream);
-}
-.p-stat[data-tone="terracotta"] {
-  background: var(--p-terracotta);
-}
-.p-stat[data-tone="ocean"] {
-  background: var(--p-ocean);
-}
-.p-stat[data-tone="gold"] {
-  background: var(--p-gold);
-}
-.p-stat-num {
-  display: flex;
-  align-items: baseline;
-  font: 700 clamp(2.4rem, 4.4vw, 3.8rem) / 0.95 var(--font-display), sans-serif;
-  letter-spacing: -0.04em;
-  font-variant-numeric: tabular-nums;
-}
-.p-stat-num i {
-  margin-left: 0.04em;
-  font-style: normal;
-  font-size: 0.6em;
-}
-.p-stat-label {
-  font-size: 0.98rem;
-  font-weight: 500;
-  opacity: 0.92;
-}
-
 /* ---------- my avatar (components/avatar) ---------- */
 /* One canvas, fixed over the whole page, under the nav. Clicks go straight through it. */
 .p-avatar-stage {
@@ -2030,11 +1985,11 @@ html {
   .p-row {
     grid-template-columns: minmax(0, 1fr);
   }
-}
-@media (max-width: 1000px) {
-  .p-sprint-marks {
+  .cred-tiles {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+}
+@media (max-width: 1000px) {
   .p-work-panel,
   .p-research {
     grid-template-columns: minmax(0, 1fr);
@@ -2046,15 +2001,12 @@ html {
     grid-template-columns: minmax(0, 1fr);
   }
   .cred-who {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
   .cred-who button {
     gap: 10px;
     font-size: 0.95rem;
     white-space: nowrap;
-  }
-  .cred-tiles {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
   .p-contact-card {
     grid-template-columns: minmax(0, 1fr);

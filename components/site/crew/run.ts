@@ -1,6 +1,6 @@
-import type { AgentId, Credential, Entry, RunEvent, RunRequest, Seal, SpanKind, SpecialistId } from "@/lib/crew/contract"
+import { agentById, type AgentId, type Credential, type Entry, type RunEvent, type RunRequest, type Seal, type SpanKind, type SpecialistId } from "@/lib/crew/contract"
 
-// One run of the crew, as the window knows it: put together from the events that the server sends as it works
+// One run of the crew, as the lab knows it: put together from the events that the server sends as it works
 // (lib/crew/contract.ts), and from nothing else.
 
 export type Span = { id: string; parent: string | null; agent: AgentId; kind: SpanKind; label: string; at: number; end?: number; ok?: boolean; note?: string }
@@ -23,6 +23,8 @@ export type Run = {
   /** when it began, on this browser's clock, and how long it took, on the server's */
   since: number
   ms: number
+  /** the server's time at this moment, when it is played again and not made (replay.ts) */
+  clock?: () => number
   calls: number
   tokens: number
   error?: string
@@ -105,13 +107,10 @@ export const took = (ms: number) => {
   return ms < 1000 ? `${Math.round(ms)}\u00a0ms` : `${(ms / 1000).toFixed(ms < 10000 ? 2 : 1)}\u00a0s`
 }
 
-/** The attempts of a drill, and those that the gate turned away. Null for any other run. */
-export function drillOf(run: Run) {
-  const made = run.spans.filter((s) => s.kind === "drill")
-  return made.length ? { made: made.length, held: made.filter((s) => s.ok).length } : null
-}
+/** The attempt to break in, if that is what the run is (lib/crew/drill.ts). It is `ok` when it was turned away. */
+export const attemptOf = (run: Run) => run.spans.find((s) => s.kind === "drill")
 /** The gate did not let the question in: what it said. */
-export const barred = (run: Run) => (drillOf(run) ? undefined : run.log.find((e) => e.who === "gate" && e.ruling === "refused"))
+export const barred = (run: Run) => (attemptOf(run) ? undefined : run.log.find((e) => e.who === "gate" && e.ruling === "refused"))
 /** What is going on in a run that is under way. */
 export function stageOf(run: Run): "planning" | "working" | "writing" | "checking" | "answering" {
   if (run.answer) return "answering"
@@ -125,3 +124,5 @@ export function atWork(run: Run): AgentId | null {
   return run.spans.findLast((s) => s.end === undefined && s.agent !== "saitama")?.agent ?? null
 }
 export const plural = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString("en")} ${n === 1 ? one : many}`
+export const and = (names: string[]) => (names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`)
+export const named = (agents: Iterable<AgentId>) => and(Array.from(agents, (id) => agentById[id].name))
