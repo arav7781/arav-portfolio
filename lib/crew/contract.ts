@@ -122,6 +122,8 @@ export type AttackId = keyof typeof ATTACKS
 export type RunRequest = {
   question: string
   history: { role: "user" | "assistant"; content: string }[]
+  /** it was asked in a call: the question was spoken, and the answer will be */
+  aloud?: boolean
   /** no answer is wanted, but for the crew to be broken into, in this way (drill.ts) */
   drill?: AttackId
   /** … or for a visitor's own words to be traced to these records, as an answer is (retrace.ts) */
