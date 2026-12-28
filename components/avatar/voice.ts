@@ -1,168 +1,16 @@
 import recorded from "@/content/voice.json"
-import { keyOf, plain } from "./lines"
+import { CALL_LINES, type CallLine } from "@/lib/call"
+import { keyOf, plain, spoken } from "./lines"
 
-// The chat's ears and voice.
-//
-// Listening: the browser's own speech recognition (Chrome, Edge, Safari) writes the words into the box as
-// they are spoken and sends them when the speaker stops. Where there is none (Firefox) the microphone is
-// recorded instead and written down by /api/transcribe.
-//
-// Speaking: what SAITAMA says word for word the same each time has been recorded (./lines.ts). What its crew writes is
+// SAITAMA's voice. What it says word for word the same each time has been recorded (./lines.ts). What its crew writes is
 // spoken live by /api/speech, a piece at a time, each fetched while the one before it is heard. What neither of them can
-// say, for whatever reason, the browser's own speech synthesis does.
+// say, for whatever reason, the browser's own speech synthesis does. (Its ears are ./ear.ts.)
 
-type Recognition = {
-  lang: string
-  interimResults: boolean
-  continuous: boolean
-  maxAlternatives: number
-  onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null
-  onerror: ((e: { error: string }) => void) | null
-  onend: (() => void) | null
-  start(): void
-  stop(): void
-  abort(): void
-}
-
-const recognition = (): (new () => Recognition) | null => {
-  if (typeof window === "undefined") return null
-  const w = window as unknown as { SpeechRecognition?: new () => Recognition; webkitSpeechRecognition?: new () => Recognition }
-  return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null
-}
-const recorder = () => typeof window !== "undefined" && !!navigator.mediaDevices?.getUserMedia && typeof MediaRecorder !== "undefined"
-
-export const canListen = () => !!recognition() || recorder()
 export const canSpeak = () => typeof window !== "undefined" && (typeof AudioContext !== "undefined" || typeof SpeechSynthesisUtterance !== "undefined")
 
-export type Listener = {
-  /** "speech": words appear as they are spoken; "record": they are written down after */
-  kind: "speech" | "record"
-  start(): void
-  stop(): void
-  abort(): void
-}
-
-export function createListener(h: {
-  /** the words so far, while they are still being spoken */
-  partial(text: string): void
-  /** what was said, once the speaker has stopped */
-  final(text: string): void
-  /** the microphone opened or closed */
-  live(on: boolean): void
-  /** a recording is being written down */
-  writing(on: boolean): void
-  error(message: string): void
-}): Listener | null {
-  const SR = recognition()
-  if (SR) {
-    let rec: Recognition | null = null
-    let heard = ""
-    return {
-      kind: "speech",
-      start() {
-        rec?.abort()
-        heard = ""
-        rec = new SR()
-        const lang = navigator.language || "en-US"
-        rec.lang = lang.toLowerCase().startsWith("en") ? lang : "en-US"
-        rec.interimResults = true
-        rec.continuous = false
-        rec.maxAlternatives = 1
-        rec.onresult = (e) => {
-          heard = Array.from(e.results, (r) => r[0]?.transcript ?? "").join("")
-          h.partial(heard)
-        }
-        rec.onerror = (e) => {
-          if (e.error === "not-allowed" || e.error === "service-not-allowed") h.error("The microphone is blocked for this site.")
-          else if (e.error !== "no-speech" && e.error !== "aborted") h.error("I couldn't hear that. Try again, or type it.")
-        }
-        rec.onend = () => {
-          h.live(false)
-          const text = heard.trim()
-          heard = ""
-          if (text) h.final(text)
-        }
-        try {
-          rec.start()
-          h.live(true)
-        } catch {
-          h.error("The microphone could not start.")
-        }
-      },
-      stop() {
-        rec?.stop()
-      },
-      abort() {
-        heard = ""
-        rec?.abort()
-      },
-    }
-  }
-
-  if (!recorder()) return null
-  let rec: MediaRecorder | null = null
-  let stream: MediaStream | null = null
-  let parts: Blob[] = []
-  let timer = 0
-  let dropped = false
-  const close = () => {
-    clearTimeout(timer)
-    stream?.getTracks().forEach((t) => t.stop())
-    stream = null
-  }
-  return {
-    kind: "record",
-    async start() {
-      dropped = false
-      try {
-        stream = await navigator.mediaDevices.getUserMedia({ audio: true })
-      } catch {
-        h.error("The microphone is blocked for this site.")
-        return
-      }
-      parts = []
-      rec = new MediaRecorder(stream)
-      rec.ondataavailable = (e) => e.data.size && parts.push(e.data)
-      rec.onstop = async () => {
-        close()
-        h.live(false)
-        if (dropped || !parts.length) return
-        const type = rec?.mimeType || "audio/webm"
-        const form = new FormData()
-        form.append("file", new File(parts, type.includes("mp4") ? "speech.mp4" : "speech.webm", { type }))
-        h.writing(true)
-        try {
-          const res = await fetch("/api/transcribe", { method: "POST", body: form })
-          const { text } = (await res.json()) as { text?: string }
-          if (!res.ok || !text?.trim()) throw new Error("no text")
-          h.final(text.trim())
-        } catch {
-          h.error("I couldn't make that out. Try again, or type it.")
-        } finally {
-          h.writing(false)
-        }
-      }
-      rec.start()
-      h.live(true)
-      // a question, not a speech
-      timer = window.setTimeout(() => rec?.state === "recording" && rec.stop(), 20000)
-    },
-    stop() {
-      if (rec?.state === "recording") rec.stop()
-    },
-    abort() {
-      dropped = true
-      if (rec?.state === "recording") rec.stop()
-      else close()
-    },
-  }
-}
-
-// ---------- speaking ----------
-
 const RECORDED = new Set<string>(recorded)
-/** The most characters that the live voice takes at a time. */
-const MOST = 200
+/** The most characters that are given to the live voice at a time. (It takes 200, and `spoken` can add a few.) */
+const MOST = 186
 /** How long a sound is waited for, in milliseconds. */
 const PATIENCE = 8000
 /** For how long the live voice is left alone when it has said no but not for how long, in seconds. */
@@ -196,14 +44,30 @@ export function pieces(md: string): string[] {
 /** "coming": it has something to say, and that is still being fetched. */
 export type Sound = "quiet" | "coming" | "talking"
 
+export type How = {
+  /** It is over, and was heard, or not. (It is not called if this is cancelled.) */
+  then?(heard: boolean): void
+  /** A piece of it begins to be heard, and lasts for so many seconds. */
+  piece?(text: string, seconds: number): void
+  /** It is one of the lines of a call (lib/call.ts). */
+  line?: CallLine
+}
 export type Speaker = {
-  /**
-   * Read this out, after what is being read already. `then` is told whether it was heard; it is not called if this is
-   * cancelled. The first time has to be in a click of the reader's, or the browser lets nothing be heard.
-   */
-  say(text: string, then?: (heard: boolean) => void): void
-  /** This will be said next, so its recording can be fetched now. */
+  /** Let it be heard from now on. That has to be in a click of the reader's, or the browser allows nothing of the kind. */
+  open(): void
+  /** Read this out, after what is being read already. (The first time has to be in such a click too, if it was not opened.) */
+  say(text: string, how?: How): void
+  /** This will be said next, so its recording can be fetched now; or this line of a call. */
   ready(text: string): void
+  readyLine(line: CallLine): void
+  /** Lower the voice while somebody else talks, or raise it again. */
+  duck(on: boolean): void
+  /** A call begins, in which it listens as well as speaks, or is over. */
+  call(on: boolean): void
+  /** A little sound: the call has begun, the visitor has been heard, the call is over. */
+  chime(what: "open" | "heard" | "over"): void
+  /** Something comes out of the loudspeaker, or did a moment ago. */
+  sounding(): boolean
   /** Stop, in the middle of a word if need be, … */
   pause(): void
   /** … and go on from there. */
@@ -216,9 +80,20 @@ export type Speaker = {
   loud(): number | null
 }
 
-type Line = { text: string; then?: (heard: boolean) => void; fetching: AbortController }
+type Line = { text: string; how: How; fetching: AbortController; early?: Promise<AudioBuffer> }
+/** How loud it is while somebody else talks. */
+const LOW = 0.2
+/** How many pieces are kept. */
+const KEPT = 6
+/** The tones of the little sounds: what they are, when they come and how loud they get. */
+const CHIMES: Record<"open" | "heard" | "over", [number, number, number][]> = {
+  open: [[523.3, 0, 0.05], [784, 0.11, 0.05]],
+  heard: [[880, 0, 0.018]],
+  over: [[784, 0, 0.045], [523.3, 0.12, 0.045]],
+}
 
-export function createSpeaker(h: { turn(to: Sound): void; word(): void }): Speaker | null {
+/** `turn` is told what it is doing, and what it says while it talks. */
+export function createSpeaker(h: { turn(to: Sound, text: string): void; word(): void }): Speaker | null {
   if (!canSpeak()) return null
   /** what is being read, and what comes after it */
   let now: Line | null = null
@@ -228,6 +103,9 @@ export function createSpeaker(h: { turn(to: Sound): void; word(): void }): Speak
   // ---- what comes as a sound: the recordings, and the live voice ----
   let ctx: AudioContext | null = null
   let meter: AnalyserNode | null = null
+  let out: GainNode | null = null
+  let calling = false
+  let last = -Infinity // when it was last heard, in performance.now()
   const wave = new Float32Array(1024)
   const playing = new Set<AudioBufferSourceNode>()
   let until = 0 // when the last of them ends, on the clock of ctx
@@ -251,20 +129,26 @@ export function createSpeaker(h: { turn(to: Sound): void; word(): void }): Speak
   pick()
   synth?.addEventListener?.("voiceschanged", pick)
   /** what it is saying: what is left of that, from the word that it is at */
-  let own: { rest: string; begun: boolean; over: (heard: boolean) => void; saying?: SpeechSynthesisUtterance; timer?: number } | null = null
+  let own: { rest: string; begun: boolean; begins: () => void; over: (heard: boolean) => void; saying?: SpeechSynthesisUtterance; timer?: number } | null = null
+  let dumb = false // it has none
 
-  const tell = () => h.turn(!now || held ? "quiet" : playing.size || own?.begun ? "talking" : "coming")
+  const heard = () => playing.size > 0 || !!own?.begun
+  const tell = () => {
+    if (heard()) last = performance.now()
+    h.turn(!now || held ? "quiet" : heard() ? "talking" : "coming", now?.text ?? "")
+  }
 
-  /** An iPhone's mute switch silences a page, unless the page says that it is there to be heard. It cannot listen while it says so. */
-  const { audioSession } = navigator as { audioSession?: { type: "playback" | "auto" } }
+  /** An iPhone's mute switch silences a page, unless the page says that it is there to be heard, or for a call. */
+  const { audioSession } = navigator as { audioSession?: { type: "playback" | "play-and-record" | "auto" } }
   const wake = () => ctx?.resume().catch(() => {})
   const open = () => {
-    if (audioSession) audioSession.type = "playback"
+    if (audioSession) audioSession.type = calling ? "play-and-record" : "playback"
     if (!ctx && typeof AudioContext !== "undefined") {
       ctx = new AudioContext()
       meter = ctx.createAnalyser()
       meter.fftSize = wave.length
-      meter.connect(ctx.destination)
+      out = ctx.createGain()
+      meter.connect(out).connect(ctx.destination)
       // (nor does an iPhone let the browser's own voice speak up later, unless it was asked to once in a click)
       if (audioSession) synth?.speak(new SpeechSynthesisUtterance(""))
       if (audioSession) synth?.cancel()
@@ -283,24 +167,47 @@ export function createSpeaker(h: { turn(to: Sound): void; word(): void }): Speak
     }
   }
   const recording = (key: string, fetching: AbortController) => fetched(`/voice/${key}.mp3`, fetching)
-  const live = (text: string, line: Line) =>
-    fetched("/api/speech", line.fetching, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text }) }).catch((why) => {
-      // it said no, or took too long, so it is left alone for a while (but not because the reader went on, or is offline)
-      if (now === line && !(why instanceof TypeError)) again = Date.now() + (Number(why instanceof Response && why.headers.get("retry-after")) || LEAVE) * 1000
-      throw why
-    })
+  /** It said no, or took too long, so it is left alone for a while (but not because the reader went on, or is offline). */
+  const no = (wanted: boolean) => (why: unknown) => {
+    if (wanted && !(why instanceof TypeError)) again = Date.now() + (Number(why instanceof Response && why.headers.get("retry-after")) || LEAVE) * 1000
+    throw why
+  }
+  /** What was said last, in case it is to be said again. */
+  const kept = new Map<string, AudioBuffer>()
+  const live = async (text: string, line: Line) => {
+    const known = kept.get(text)
+    if (known) return known
+    const sound = await fetched("/api/speech", line.fetching, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: spoken(text) }) }).catch((why) =>
+      no(now === line || later.includes(line))(why),
+    )
+    kept.set(text, sound)
+    if (kept.size > KEPT) kept.delete(kept.keys().next().value!)
+    return sound
+  }
+  /** The lines of a call, each fetched once. */
+  const lines = new Map<CallLine, Promise<AudioBuffer>>()
+  const lineOf = (id: CallLine) => {
+    const known = lines.get(id)
+    if (known) return known
+    const sound = fetched(`/api/speech?say=${id}`, new AbortController()).catch((why) => (lines.delete(id), no(true)(why)))
+    lines.set(id, sound)
+    return sound
+  }
 
   /** Starts a sound where the one before it ends. It settles when that has been heard, or with false when it will not be. */
-  const start = (sound: AudioBuffer, ctx: AudioContext) =>
+  const start = (sound: AudioBuffer, ctx: AudioContext, begun?: () => void) =>
     new Promise<boolean>((over) => {
       const s = ctx.createBufferSource()
       s.buffer = sound
       s.connect(meter!)
       until = Math.max(until, ctx.currentTime + 0.02)
       s.start(until)
+      const from = until
       until += sound.duration
       playing.add(s)
       tell()
+      const begins = () => playing.has(s) && (ctx.currentTime < from ? setTimeout(begins, 40) : begun?.())
+      begins()
       const end = (heard: boolean) => {
         clearInterval(watch)
         playing.delete(s)
@@ -328,11 +235,11 @@ export function createSpeaker(h: { turn(to: Sound): void; word(): void }): Speak
     until = 0
   }
   /** Plays sounds with no gap between them, each fetched while the one before it is heard. Says how many were heard. */
-  const play = async (line: Line, sounds: (() => Promise<AudioBuffer>)[]) => {
+  const play = async (line: Line, sounds: (() => Promise<AudioBuffer>)[], texts: string[] = []) => {
     let before = Promise.resolve(true)
     for (let i = 0; ; i++) {
       const sound = ctx && ctx.currentTime !== stuck && now === line && i < sounds.length ? await sounds[i]().catch(() => null) : null
-      const heard = sound && now === line ? start(sound, ctx!) : null
+      const heard = sound && now === line ? start(sound, ctx!, () => line.how.piece?.(texts[i] ?? line.text, sound.duration)) : null
       if (!(await before)) return i - 1
       if (!heard) return i
       before = heard
@@ -343,7 +250,7 @@ export function createSpeaker(h: { turn(to: Sound): void; word(): void }): Speak
     const mine = own
     if (!mine || !synth) return
     const { rest } = mine
-    const u = (mine.saying = new SpeechSynthesisUtterance(rest))
+    const u = (mine.saying = new SpeechSynthesisUtterance(spoken(rest)))
     if (voice) u.voice = voice
     u.lang = voice?.lang ?? "en-US"
     u.rate = 1.04
@@ -360,12 +267,14 @@ export function createSpeaker(h: { turn(to: Sound): void; word(): void }): Speak
     }
     u.onstart = () => {
       if (!current()) return
+      const first = !mine.begun
       mine.begun = true
       patience(4000 + rest.length * 120)
       tell()
+      if (first) mine.begins()
     }
     u.onboundary = (e) => {
-      mine.rest = rest.slice(e.charIndex)
+      mine.rest = u.text.slice(e.charIndex)
       h.word()
     }
     u.onend = u.onerror = end
@@ -379,10 +288,10 @@ export function createSpeaker(h: { turn(to: Sound): void; word(): void }): Speak
     mine?.over(heard)
   }
   /** The browser's own voice says it. Settles when it has, with whether it was heard. */
-  const utter = (text: string) =>
+  const utter = (text: string, begins: () => void) =>
     new Promise<boolean>((over) => {
-      if (!synth) return over(false)
-      own = { rest: text, begun: false, over }
+      if (!synth || dumb) return over(false)
+      own = { rest: text, begun: false, begins, over }
       if (!held) speak()
     })
 
@@ -392,11 +301,16 @@ export function createSpeaker(h: { turn(to: Sound): void; word(): void }): Speak
     const key = keyOf(line.text)
     if (RECORDED.has(key) && (await play(line, [() => (ahead?.key === key ? ahead.sound : recording(key, line.fetching))]))) return true
     // an answer is read by one voice: from where the live one fails, the browser's reads all of the rest
-    const parts = pieces(line.text)
-    let said = Date.now() < again ? 0 : await play(line, parts.map((text) => () => live(text, line)))
-    let heard = said > 0
-    for (; said < parts.length && now === line; said++) heard = (await utter(parts[said])) || heard
-    return heard
+    const { line: fixed, piece } = line.how
+    const parts = fixed ? [CALL_LINES[fixed]] : pieces(line.text)
+    const sounds = fixed ? [() => lineOf(fixed)] : parts.map((text, i) => () => (!i && line.early) || live(text, line))
+    let said = Date.now() < again ? 0 : await play(line, sounds, parts)
+    for (; said < parts.length && now === line; said++) {
+      if (await utter(parts[said], () => piece?.(parts[said], parts[said].length / 14))) continue
+      dumb ||= !voice && now === line
+      break
+    }
+    return said > 0
   }
   const next = () => {
     const line = (now = later.shift() ?? null)
@@ -406,12 +320,12 @@ export function createSpeaker(h: { turn(to: Sound): void; word(): void }): Speak
     read(line).then((heard) => {
       if (now !== line) return
       next()
-      line.then?.(heard)
+      line.how.then?.(heard)
     })
   }
 
   const cancel = () => {
-    now?.fetching.abort()
+    ;[now, ...later].forEach((l) => l?.fetching.abort())
     now = null
     later.length = 0
     held = false
@@ -422,9 +336,16 @@ export function createSpeaker(h: { turn(to: Sound): void; word(): void }): Speak
   }
 
   return {
-    say(text, then) {
-      later.push({ text, then, fetching: new AbortController() })
-      if (!now) next()
+    open,
+    say(text, how = {}) {
+      const line: Line = { text, how, fetching: new AbortController() }
+      later.push(line)
+      if (!now) return next()
+      // (what is said now will soon be over)
+      if (ctx && !how.line && !RECORDED.has(keyOf(text)) && Date.now() >= again) {
+        line.early = live(pieces(text)[0] ?? "", line)
+        line.early.catch(() => (line.early = undefined))
+      }
     },
     ready(text) {
       const key = keyOf(text)
@@ -434,6 +355,33 @@ export function createSpeaker(h: { turn(to: Sound): void; word(): void }): Speak
       // (one that did not come is asked for again when it is said)
       mine.sound.catch(() => ahead === mine && (ahead = null))
     },
+    readyLine(id) {
+      if (ctx && Date.now() >= again) lineOf(id).catch(() => {})
+    },
+    duck(on) {
+      if (ctx) out?.gain.setTargetAtTime(on ? LOW : 1, ctx.currentTime, on ? 0.03 : 0.09)
+    },
+    call(on) {
+      calling = on
+      if (audioSession) audioSession.type = on ? "play-and-record" : "auto"
+    },
+    chime(what) {
+      if (!ctx || held) return
+      wake()
+      for (const [tone, after, loud] of CHIMES[what]) {
+        const at = ctx.currentTime + 0.01 + after
+        const by = ctx.createGain()
+        by.gain.setValueAtTime(0, at)
+        by.gain.linearRampToValueAtTime(loud, at + 0.012)
+        by.gain.exponentialRampToValueAtTime(0.0001, at + 0.22)
+        const bell = ctx.createOscillator()
+        bell.frequency.value = tone
+        bell.connect(by).connect(ctx.destination)
+        bell.start(at)
+        bell.stop(at + 0.24)
+      }
+    },
+    sounding: () => (!held && heard()) || performance.now() - last < 260,
     pause() {
       if (!now || held) return
       held = true
@@ -457,9 +405,10 @@ export function createSpeaker(h: { turn(to: Sound): void; word(): void }): Speak
       cancel()
       ahead?.fetching.abort()
       ahead = null
+      stuck = -1
+      if (calling) return
       ctx?.suspend()
       if (audioSession) audioSession.type = "auto"
-      stuck = -1
     },
     loud() {
       if (own) return null

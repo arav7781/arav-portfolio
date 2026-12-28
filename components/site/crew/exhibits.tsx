@@ -7,24 +7,12 @@ import { issuers, projects, type Certification, type IssuerId, type Project } fr
 import { ALL as CERTIFICATES, Certificate, CertName } from "../certifications"
 import IsoDiagram from "../iso-diagram"
 import { IssuerLogo } from "../issuer-logo"
+import { ASKS_CERTIFICATES, named, plain, says } from "./asked"
 import { barred, type Run } from "./run"
 
 // What there is to see with an answer: the architecture of the projects that it is about, drawn as it is on the page,
 // and the certificates, with the logos of whoever issued them. Code picks them, from the question, from what the crew
 // read and from what the answer names; no model has a say in it.
-
-const plain = (t: string) => ` ${t.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim()} `
-const says = (text: string, name: string) => plain(text).includes(plain(name))
-
-/** What else a visitor calls a project. */
-const CALLED: Record<string, string[]> = { freight: ["freight"], legalrag: ["legal rag"], delaylens: ["delay lens"], topology: ["topology", "cartographer"] }
-const namesOf = (p: Project) => [p.name, ...(CALLED[p.id] ?? [])]
-
-const named = (question: string) => projects.filter((p) => namesOf(p).some((n) => says(question, n)))
-const ASKS_CERTIFICATES = /\bcertif\w*/i
-
-/** Where on the page a question asks to be taken, when it says so itself: to a project, or to the certificates. */
-export const placeAsked = (question: string) => named(question)[0]?.id ?? (ASKS_CERTIFICATES.test(question) ? "certifications" : "")
 
 function drawingsFor(question: string, run: Run): Project[] {
   const asked = named(question)

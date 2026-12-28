@@ -10,13 +10,16 @@ import { Asking, ONE_FOR } from "./asking"
 import { Assignment } from "./assignment"
 import { Bench, type Tab } from "./bench"
 import type { Tap } from "./floor"
-import { Guide, type Start } from "./guide"
+import { Guide, type GuideHandle, type Start } from "./guide"
 import { atWork, stageOf } from "./run"
 import { Stage, type Control, type Focus } from "./stage"
+import { placeOf } from "./stops"
+import { Talk } from "./talk"
 import { DEMOS } from "./tasks"
-import { bring, NARROW, ROOMY, toLab, wanted } from "./to-lab"
+import { bring, bringEnd, NARROW, ROOMY, toLab, wanted } from "./to-lab"
 import { useAsking } from "./use-asking"
 import { useAssignment } from "./use-assignment"
+import { useTalk } from "./use-talk"
 
 /*
  * SAITAMA and its crew, at work in the lab under the hero (components/site/lab.tsx). A question goes to the server, where
@@ -25,7 +28,8 @@ import { useAssignment } from "./use-assignment"
  * as it plans, points at whoever is at work, and talks as the answer is typed.
  *
  * On the bench is an assignment, as in a course: five tasks, done on the crew itself (use-assignment.ts). Beside it the
- * reader can ask them anything (use-asking.ts). Until somebody touches something, recorded runs are played on the floor.
+ * reader can ask them anything (use-asking.ts), or call SAITAMA and ask out loud (use-talk.ts). Until somebody touches
+ * something, recorded runs are played on the floor.
  *
  * From an answer, or on the tour, my avatar leaves the lab and walks the reader to the thing on the page (guide.tsx).
  */
@@ -59,6 +63,7 @@ export default function Crew() {
   const floor = useRef<HTMLDivElement>(null)
   const bench = useRef<HTMLDivElement>(null)
   const field = useRef<HTMLInputElement>(null)
+  const guide = useRef<GuideHandle | null>(null)
   const away = useRef(false) // a small window was taken up to the floor, and is to come back
   const onTab = useRef(tab)
   onTab.current = tab
@@ -96,7 +101,10 @@ export default function Crew() {
   const begin = useCallback(() => {
     clear()
     setPlays(false)
+    if (guide.current) return // (an answer is given where the reader is)
     const all = window.matchMedia(ROOMY).matches
+    // in a small window what a call has to show comes first, with as much of the floor over it as there is room for
+    if (!all && onTab.current === "talk") return bringEnd(bench.current)
     away.current = bring(all ? floor.current?.closest(".lab-in") : floor.current, all ? 70 : 24) && !all
   }, [clear])
   const asking = useAsking({ still, begin, shrug })
@@ -114,6 +122,21 @@ export default function Crew() {
     shrug,
   })
   const { turns, seen, busy, input, voice } = asking
+  const talk = useTalk({
+    asking,
+    guide,
+    show: () => {
+      const last = asking.all.current.findLast((t) => t.run.state === "done")
+      const place = last && placeOf(last.question, last.run)
+      if (place) lead({ stop: place.id })
+      return !!place
+    },
+    tour: () => lead({ tour: true }),
+  })
+  const calling = talk.on ? talk.state.phase : null
+  useEffect(() => {
+    if (talk.on && !window.matchMedia(ROOMY).matches) bringEnd(bench.current)
+  }, [talk.on])
 
   // the lab is on the window, and so is the reader
   useEffect(() => {
@@ -130,7 +153,7 @@ export default function Crew() {
     }
   }, [roomy, narrow])
   // … and has not begun anything: the recorded runs, one after the other, each once
-  const untouched = tab === "ask" ? !seen && !busy && !input && voice.mic === "off" : work.at === 0 && !work.act && !work.guess.size && !work.own
+  const untouched = tab === "talk" ? !talk.on && !seen : tab === "ask" ? !seen && !busy && !input : work.at === 0 && !work.act && !work.guess.size && !work.own
   const free = here && !start && untouched
   useEffect(() => {
     if (!free || !plays || still) return
@@ -158,20 +181,23 @@ export default function Crew() {
     stop()
     halt()
     clear()
-    voice.deaf()
-  }, [stop, halt, clear, voice.deaf])
+  }, [stop, halt, clear])
   const lead = (to: Start) => {
+    talk.yield()
     quiet()
     setStart(to)
   }
+  const { end } = talk
   const turnTo = useCallback(
     (to: Tab) => {
       setTab(to)
+      // (the microphone is open only where that is to be seen)
+      if (to !== "talk") end()
       clear()
       skip()
       away.current = false
     },
-    [clear, skip],
+    [clear, skip, end],
   )
   const closeGuide = useCallback(() => setStart(null), [])
   useEffect(() => quiet, [quiet])
@@ -201,7 +227,7 @@ export default function Crew() {
   const { ask } = asking
   const askNow = useRef(ask)
   askNow.current = ask
-  const asks = tab === "ask"
+  const asks = tab !== "assignment"
   const act = asks ? show?.act : (work.act ?? show?.act)
   const run = act?.run ?? (asks ? (seen?.run ?? null) : null)
   const live = act ? act.live : asks && !!seen?.typing
@@ -251,15 +277,15 @@ export default function Crew() {
   const talks = !!act?.talking
   const stage = acted && !talks && (acted.state === "running" || acted.answer) ? stageOf(acted) : null
   const mood: Mood =
-    voice.mic === "live"
+    calling === "hearing"
       ? "recording"
-      : voice.mic === "writing" || stage === "planning" || stage === "writing"
+      : calling === "thinking" || stage === "planning" || stage === "writing"
         ? "thinking"
-        : talks || (stage === "answering" && !act) || voice.talking
+        : talks || (stage === "answering" && !act && !calling) || voice.talking
           ? "talking"
           : puzzled
             ? "confused"
-            : focused && input.trim()
+            : calling === "listening" || (focused && input.trim())
               ? "listening"
               : "idle"
   const worker = acted && stage !== "answering" ? atWork(acted) : null
@@ -299,9 +325,9 @@ export default function Crew() {
         id={act?.key ?? -1 - (seen?.id ?? 0)}
         live={live}
         busy={busy || work.busy}
-        asks={act?.question ?? (asks ? seen?.question : undefined)}
-        says={act?.says}
-        talking={talks}
+        asks={act?.question ?? (calling === "hearing" && talk.state.heard ? talk.state.heard : asks ? seen?.question : undefined)}
+        says={act?.says ?? (calling ? talk.state.says || seen?.shown : undefined)}
+        talking={talks || (calling === "talking" && !talk.state.says)}
         tap={tap}
         control={control}
         focus={focus}
@@ -310,12 +336,22 @@ export default function Crew() {
         forge={!asks && work.at === 4 ? work.forge : undefined}
         roomy={roomy}
         narrow={narrow}
-        voice={voice}
+        voice={talk.on ? undefined : voice}
       />
       <div ref={bench} className="lab-side">
         <Bench tab={tab} setTab={turnTo}>
-          {asks ? (
+          {tab === "talk" ? (
+            <Talk talk={talk} asking={asking} still={still} show={(to) => lead({ stop: to.id })} toAsked={() => turnTo("ask")} />
+          ) : tab === "ask" ? (
             <Asking
+              talk={
+                talk.can
+                  ? () => {
+                      turnTo("talk")
+                      talk.start()
+                    }
+                  : undefined
+              }
               asking={{
                 ...asking,
                 pick: (id) => {
@@ -339,7 +375,7 @@ export default function Crew() {
           )}
         </Bench>
       </div>
-      {start ? createPortal(<Guide start={start} reduce={still} voice={voice} ask={() => toLab(true)} back={() => toLab()} from={asks && seen ? "Back to the answer" : "Back to the lab"} close={closeGuide} />, document.body) : null}
+      {start ? createPortal(<Guide start={start} reduce={still} voice={voice} talk={talk} handle={guide} aside={talk.aside ? turns.at(-1) : undefined} ask={() => toLab(true)} back={() => toLab()} from={asks && seen ? "Back to the answer" : "Back to the lab"} close={closeGuide} />, document.body) : null}
     </>
   )
 }

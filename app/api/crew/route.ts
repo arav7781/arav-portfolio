@@ -12,7 +12,7 @@ const isText = (v: unknown): v is string => typeof v === "string"
 
 /** What was posted, held to its limits, or null when it is no question. The history is the visitor's word as well, both sides of it. */
 function read(body: unknown): RunRequest | null {
-  const { question, history = [], drill, trace } = (body ?? {}) as Partial<RunRequest>
+  const { question, history = [], aloud, drill, trace } = (body ?? {}) as Partial<RunRequest>
   if (!isText(question) || !question.trim() || !Array.isArray(history)) return null
   if (drill !== undefined && !(isText(drill) && Object.hasOwn(ATTACKS, drill))) return null
   if (trace !== undefined && !(isText(trace?.text) && Array.isArray(trace.read))) return null
@@ -20,6 +20,7 @@ function read(body: unknown): RunRequest | null {
   return {
     question: question.trim().slice(0, 600),
     history: said.slice(-8).map(({ role, content }) => ({ role, content: content.slice(0, 700) })),
+    aloud: aloud === true,
     drill,
     trace: trace && { text: trace.text.slice(0, 400), read: trace.read.filter(isText).slice(0, 24) },
   }

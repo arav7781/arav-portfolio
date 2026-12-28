@@ -6,10 +6,10 @@ import ChatMarkdown from "@/components/chat-markdown"
 import { agentById, type AgentId } from "@/lib/crew/contract"
 import { TechIcon } from "../tech-icon"
 import type { Forgery } from "./access"
-import { Exhibits, placeAsked } from "./exhibits"
+import { Exhibits } from "./exhibits"
 import { Panel, type View } from "./panel"
 import { and, barred, plural, took, type Run } from "./run"
-import { stopById, stopForAnswer, stopForRecord, type Stop } from "./stops"
+import { placeOf, stopForRecord, type Stop } from "./stops"
 
 /** A question, the run that answers it, and as much of the answer as has been typed out. */
 export type Turn = { id: number; question: string; run: Run; shown: string; typing: boolean }
@@ -82,7 +82,7 @@ export function TurnView({ turn, last, audit, alone, show, again }: Props) {
   const [picked, setPicked] = useState("")
   const running = run.state === "running" && !run.answer
   const listed = running || open
-  const place = !typing && run.state === "done" ? (stopById(picked || placeAsked(question)) ?? stopForAnswer(run.read, run.answer)) : undefined
+  const place = !typing && run.state === "done" ? placeOf(question, run, picked) : undefined
 
   return (
     <article className="cw-turn">

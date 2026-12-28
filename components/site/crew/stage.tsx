@@ -73,7 +73,8 @@ type Props = {
   forge?: (to: Forgery) => void
   roomy: boolean
   narrow: boolean
-  voice: Voice
+  /** (in a call it cannot be switched) */
+  voice?: Voice
 }
 
 export const Stage = forwardRef<HTMLDivElement, Props>(function Stage({ run, id, live, busy, asks, says, talking, tap, control, focus, pick, forgery, forge, roomy, narrow, voice }, ref) {
@@ -129,7 +130,7 @@ export const Stage = forwardRef<HTMLDivElement, Props>(function Stage({ run, id,
           ) : null}
           {/* (where there is no room for that in the button) */}
           {narrow && control?.on ? <p className="lab-how">{control.text}</p> : null}
-          <VoiceButton voice={voice} size={17} read={() => voice.read(ALOUD)} />
+          {voice ? <VoiceButton voice={voice} size={17} read={() => voice.read(ALOUD)} /> : null}
           {roomy ? (
             <button type="button" className="cw-tool" onClick={() => setTall(!tall)} aria-expanded={tall} aria-label={tall ? "Make the trace smaller" : "Make the trace larger"} title={tall ? "Smaller" : "Larger"}>
               {tall ? <ChevronDown size={18} aria-hidden /> : <ChevronUp size={18} aria-hidden />}
