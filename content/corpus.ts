@@ -447,6 +447,18 @@ export const NODES: GraphNode[] = [
     }
   },
   {
+    id: "cert-oracle-agentic",
+    type: "achievement",
+    label: "Agentic AI Foundations Associate (1Z0-1157-26)",
+    desc: "Oracle certification in the foundations of agentic AI, covering Oracle Cloud Infrastructure for agents, the OpenAI SDK and JSON-RPC 2.0.",
+    summary: "Oracle Agentic AI Foundations Associate.",
+    domains: ["nlp", "ai"],
+    meta: {
+      period: "2026",
+      org: "Oracle",
+    }
+  },
+  {
     id: "cert-openai-agentic",
     type: "achievement",
     label: "Design and Build Agentic Systems",

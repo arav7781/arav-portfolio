@@ -4,7 +4,7 @@ import { memo, useEffect, useMemo, useRef, useState, type KeyboardEvent, type Re
 import { createPortal } from "react-dom"
 import { Maximize2, X } from "lucide-react"
 import { issuers, projects, type Certification, type IssuerId, type Project } from "@/content/site"
-import { ALL as CERTIFICATES, Certificate } from "../certifications"
+import { ALL as CERTIFICATES, Certificate, CertName } from "../certifications"
 import IsoDiagram from "../iso-diagram"
 import { IssuerLogo } from "../issuer-logo"
 import { barred, drillOf, type Run } from "./run"
@@ -37,7 +37,7 @@ function drawingsFor(question: string, run: Run): Project[] {
 }
 
 /** What else an issuer goes by. */
-const ISSUED_BY: Partial<Record<IssuerId, string[]>> = { anthropic: ["claude"], stanford: ["stanford"], microsoft: ["linkedin"] }
+const ISSUED_BY: Partial<Record<IssuerId, string[]>> = { anthropic: ["claude"], oracle: ["oci"], stanford: ["stanford"], microsoft: ["linkedin"] }
 /** The words that are in the name of one certificate and of no other: "bedrock", "kubernetes", "tensorflow". */
 const OWN_WORDS = (() => {
   const of = CERTIFICATES.map((c) => new Set(plain(c.name).split(" ").filter((w) => w.length > 4)))
@@ -177,7 +177,9 @@ function Certificates({ of }: { of: Certification[] }) {
                   <IssuerLogo id={c.issuer} size={18} />
                 </span>
                 <span>
-                  <b>{c.name}</b>
+                  <b>
+                    <CertName c={c} />
+                  </b>
                   <span>
                     {issuers[c.issuer]}, {c.issued}
                   </span>

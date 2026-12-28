@@ -406,7 +406,7 @@ export const research = {
   ],
 }
 
-export type IssuerId = "openai" | "anthropic" | "microsoft" | "stanford" | "udemy" | "nutanix" | "activeloop"
+export type IssuerId = "openai" | "anthropic" | "oracle" | "microsoft" | "stanford" | "udemy" | "nutanix" | "activeloop"
 
 export type Certification = {
   name: string
@@ -427,6 +427,7 @@ export type Certification = {
 export const issuers: Record<IssuerId, string> = {
   openai: "OpenAI",
   anthropic: "Anthropic",
+  oracle: "Oracle",
   microsoft: "Microsoft",
   stanford: "Stanford Online",
   udemy: "Udemy",
@@ -441,6 +442,7 @@ export const certifications: { title: string; groups: { name: string; line: Line
       name: "AI agents and language models",
       line: "agents",
       items: [
+        { name: "Agentic AI Foundations Associate (1Z0-1157-26)", issuer: "oracle", by: "Oracle", skills: ["Oracle Cloud Infrastructure for agents", "OpenAI SDK", "JSON-RPC 2.0"], issued: "Dec 2026", id: "103599433AAI26OFA" },
         { name: "Design and Build Agentic Systems", issuer: "openai", by: "OpenAI", skills: ["Multi-agent handoff", "Agent as a tool"], issued: "Dec 2026", expires: "Jun 2027", id: "204802666" },
         { name: "Claude Code 101", issuer: "anthropic", by: "Anthropic, Claude Academy", skills: ["Claude Code"], issued: "Dec 2026", id: "076fb5a67fee53521278137c3b58be47" },
         { name: "Claude with Amazon Bedrock", issuer: "anthropic", by: "Anthropic, Claude Academy", skills: ["Amazon Bedrock", "API integration", "Multi-turn conversation"], issued: "Dec 2026", id: "687a0a9a7cd40c3b1d1dfbb047c05123" },

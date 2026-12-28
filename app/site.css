@@ -1294,6 +1294,10 @@ html {
   --tone: #b04f2c;
   --foil: #f0b596;
 }
+:is(.cred, .cred-set) [data-issuer="oracle"] {
+  --tone: #c74634;
+  --foil: #f7b8ab;
+}
 :is(.cred, .cred-set) [data-issuer="microsoft"] {
   --tone: #0063b1;
   --foil: #7fc4f5;
@@ -1321,6 +1325,10 @@ html {
 .dark :is(.cred, .cred-set) [data-issuer="anthropic"] {
   --tone: #ee9f7c;
   --foil: #a9502f;
+}
+.dark :is(.cred, .cred-set) [data-issuer="oracle"] {
+  --tone: #ff9d8b;
+  --foil: #b23c2b;
 }
 .dark :is(.cred, .cred-set) [data-issuer="microsoft"] {
   --tone: #7cc3f7;
@@ -1508,7 +1516,8 @@ html {
   display: flex;
   align-items: center;
   gap: 7px;
-  max-width: 18ch;
+  /* (the longer ones are cut short, and are copied whole) */
+  max-width: calc(18ch + 22px);
   height: 1.5em;
   padding: 0;
   border: 0;
@@ -1720,7 +1729,7 @@ html {
   position: relative;
   display: grid;
   grid-column: 1 / -1;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 10px;
   margin: 0;
   padding: 0;
@@ -1755,6 +1764,9 @@ html {
 .cred-tile[data-out]:hover,
 .cred-tile[data-out]:focus-visible {
   opacity: 1;
+}
+.cred-code {
+  white-space: nowrap;
 }
 .cred-tile-name {
   color: var(--p-ink);
@@ -1973,6 +1985,9 @@ html {
   .p-row {
     grid-template-columns: minmax(0, 1fr);
   }
+  .cred-tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 @media (max-width: 1000px) {
   .p-work-panel,
@@ -1986,15 +2001,12 @@ html {
     grid-template-columns: minmax(0, 1fr);
   }
   .cred-who {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
   .cred-who button {
     gap: 10px;
     font-size: 0.95rem;
     white-space: nowrap;
-  }
-  .cred-tiles {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
   .p-contact-card {
     grid-template-columns: minmax(0, 1fr);
