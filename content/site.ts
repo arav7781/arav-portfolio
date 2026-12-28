@@ -36,17 +36,6 @@ export const hero = {
   kick: "Start the Bullet",
 }
 
-// After the hero: one line, and the figures that back it.
-export const sprint = {
-  title: ["Built, published", "and patented."],
-  items: [
-    { value: 2, label: "published Indian patents", tone: "forest" },
-    { value: 1, label: "first-author paper, Elsevier MethodsX", tone: "terracotta" },
-    { value: 340, unit: "+", label: "LeetCode problems solved", tone: "ocean" },
-    { value: 2, label: "hackathon podiums", tone: "gold" },
-  ],
-}
-
 // ---------- the architecture diagrams ----------
 // A diagram is laid out on a grid lying on the ground: a column runs down to the right, a row down to the
 // left. A node is a box on a cell; an edge is a wire on the ground from one box to another, along the

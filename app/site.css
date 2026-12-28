@@ -1865,63 +1865,6 @@ html {
   color: var(--p-ink-3);
 }
 
-/* ---------- the figures after the hero ---------- */
-.p-sprint-stage {
-  display: grid;
-  gap: clamp(24px, 3.4vw, 40px);
-  padding-block: clamp(48px, 8vh, 96px) clamp(16px, 3vh, 32px);
-}
-.p-sprint-title {
-  margin: 0;
-  font-family: var(--font-display), sans-serif;
-  font-size: clamp(2.2rem, 5vw, 4.4rem);
-  font-weight: 660;
-  line-height: 1.03;
-  letter-spacing: -0.04em;
-}
-.p-sprint-marks {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 14px;
-  margin-block: 0;
-  list-style: none;
-}
-.p-stat {
-  display: grid;
-  align-content: start;
-  gap: 8px;
-  padding: clamp(16px, 2.4vh, 24px) clamp(18px, 2vw, 26px);
-  border-radius: 16px;
-  background: var(--p-forest);
-  color: var(--p-cream);
-}
-.p-stat[data-tone="terracotta"] {
-  background: var(--p-terracotta);
-}
-.p-stat[data-tone="ocean"] {
-  background: var(--p-ocean);
-}
-.p-stat[data-tone="gold"] {
-  background: var(--p-gold);
-}
-.p-stat-num {
-  display: flex;
-  align-items: baseline;
-  font: 700 clamp(2.4rem, 4.4vw, 3.8rem) / 0.95 var(--font-display), sans-serif;
-  letter-spacing: -0.04em;
-  font-variant-numeric: tabular-nums;
-}
-.p-stat-num i {
-  margin-left: 0.04em;
-  font-style: normal;
-  font-size: 0.6em;
-}
-.p-stat-label {
-  font-size: 0.98rem;
-  font-weight: 500;
-  opacity: 0.92;
-}
-
 /* ---------- my avatar (components/avatar) ---------- */
 /* One canvas, fixed over the whole page, under the nav. Clicks go straight through it. */
 .p-avatar-stage {
@@ -2032,9 +1975,6 @@ html {
   }
 }
 @media (max-width: 1000px) {
-  .p-sprint-marks {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
   .p-work-panel,
   .p-research {
     grid-template-columns: minmax(0, 1fr);

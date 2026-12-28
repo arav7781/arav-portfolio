@@ -292,7 +292,7 @@
   max-width: none;
   pointer-events: none;
 }
-[data-season="christmas"] :is(.p-nav-in, .p-card, .p-stat, .p-contact-card) {
+[data-season="christmas"] :is(.p-nav-in, .p-card, .p-contact-card) {
   position: relative;
 }
 /* on a phone the dates stand over the cards, with room under them for what lies on those */
