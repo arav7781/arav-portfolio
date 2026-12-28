@@ -104,7 +104,7 @@ export function createVad() {
         voice = false
         hum = 0
       }
-      return { voice, now: voice && gone === 0, loud: Math.max(0, Math.min(1, (db + 58) / 42)) }
+      return { voice, now: voice && gone === 0, loud: Math.max(0, Math.min(1, (db + 56) / 44)) ** 1.6 }
     },
     /** What was taken for a voice just now was SAITAMA's own: so loud does it come back in, then. */
     mine(level: number) {

@@ -136,17 +136,28 @@ export function join(parts: string[]): string {
 
 // ---------- turns ----------
 
-/** After so much silence a stretch of talk is written down, in case it was all, in milliseconds. */
+/**
+ * After so much silence a stretch of talk is written down, in case it was all, in milliseconds: a little later when there
+ * are no captions to go by, and so long before the end when they sound as if there was more to come. (To write it down
+ * takes a part of what all visitors share.)
+ */
 const CUT = 300
+const CUT_BLIND = 400
+const AHEAD = 550
 /** … and after so much talk without any, because it cannot be written down in one piece for ever. */
 const LONG = 24_000
-/** Shorter than this, a sound is no word. */
-const BLIP = 150
+/** Shorter than this, a sound is no word. (It takes a moment to tell that it is a voice, and longer over SAITAMA's own: that is counted in.) */
+const BLIP = 210
+const TELLS = 80
+const TELLS_OWN = 140
 /** Whoever talks for so long while SAITAMA does wants to be heard; until then it only lowers its voice. */
 const INSISTS = 620
 /** For so long the words are waited for when the silence has been long enough: with and without a guess at them. */
 const WRITES = 1600
 const WRITES_BLIND = 6000
+/** When nobody can write them down, the captions have to do. Those come a while after the voice, and change until they are right. */
+const LAGS = 1300
+const SETTLES = 450
 
 /** What SAITAMA is doing: nothing, so the visitor may talk; it has a question, and works on it; it talks. */
 export type Mine = "open" | "thinking" | "talking"
@@ -202,6 +213,7 @@ export function createTurns(does: Does) {
   let before = "" // the turn that SAITAMA is working on
   let instead = false
   const pauses: number[] = [] // how long this speaker stops in the middle
+  let changed = 0 // when the captions last had something new to say
   let waits: (() => void) | null = null
 
   const slow = () => Math.max(0, ...pauses.slice(-4))
@@ -246,19 +258,23 @@ export function createTurns(does: Does) {
     if (!parts.length || voice) return
     const silence = now - silent
     const last = parts.at(-1)!
-    if (!last.cut && silence >= CUT) {
+    const guessed = fresh()
+    const wait = () => patience(orderOf(fresh()) ? fresh() : words(), slow())
+    if (!last.cut && silence >= (last.live ? Math.max(CUT, wait().ms - AHEAD) : CUT_BLIND)) {
       last.cut = true
       last.to = silent
       if (last.voiced < BLIP && !last.live) {
         // a cough, or a cup that was put down
         parts.pop()
         if (!parts.length) return clear()
-      } else does.write(last.n, last.from, last.to)
+      } else if (last.live && (orderOf(guessed) || (mine !== "open" && isNod(guessed)))) last.text = last.live // (that is plain enough)
+      else does.write(last.n, last.from, last.to)
     }
     // (it was short: that is no reason to go on in a whisper until the words are there)
     if (silence >= CUT && !held) duck(false)
     const missing = parts.some((p) => p.text === undefined)
     const text = fresh()
+    if (parts.some((p) => p.text === null) && !orderOf(text) && (now - changed < SETTLES || silence < (text ? LAGS / 2 : LAGS))) return
     if (!missing && !text) {
       // it was nothing, or its own voice
       if (parts.some((p) => p.said && (p.text ?? p.live).trim())) does.own()
@@ -269,7 +285,7 @@ export function createTurns(does: Does) {
     }
     // (while it talks, or works, a nod takes nothing away from it)
     if (!missing && mine !== "open" && isNod(text)) return clear()
-    const { ms, sounds } = patience(orderOf(text) ? text : words(), slow())
+    const { ms, sounds } = wait()
     if (silence < ms) return
     if (missing) {
       const guess = parts.every((p) => p.text !== undefined || textOf(p))
@@ -286,7 +302,8 @@ export function createTurns(does: Does) {
     over(taken ?? { waited: Math.round(silence), sounds })
   }
   const begin = (at: number) => {
-    const part: Part = { n: ++count, from: at, to: at, voiced: 0, live: "", cut: false, said: mine === "talking" ? said : "" }
+    const since = voice ? 0 : mine === "talking" ? TELLS_OWN : TELLS
+    const part: Part = { n: ++count, from: at - since, to: at, voiced: since, live: "", cut: false, said: mine === "talking" ? said : "" }
     parts.push(part)
     return part
   }
@@ -301,7 +318,7 @@ export function createTurns(does: Does) {
         if (!voice) {
           // they go on after a pause that was not the end: that is how this speaker talks
           const pause = at - silent
-          if (part ? part.cut : mine === "thinking" && before && pause < 3500) pauses.push(pause)
+          if (pause > CUT && (part || (mine === "thinking" && before && pause < 3500))) pauses.push(pause)
           if (!part && mine === "thinking" && before) instead = true
           if (!part || part.cut) part = begin(at)
           take(null)
@@ -327,7 +344,8 @@ export function createTurns(does: Does) {
     /** The words as they are being said, as far as they can be told, of the stretch that is heard now. */
     live(text: string) {
       const part = parts.at(-1)
-      if (!part || part.text !== undefined) return
+      if (!part || typeof part.text === "string") return
+      if (part.live !== text) changed = now
       part.live = text
       const heard = textOf(part)
       // (two words of their own are enough to know that they want to talk, and one is, when it is an order)
@@ -337,14 +355,15 @@ export function createTurns(does: Does) {
     written(n: number, text: string | null) {
       const part = parts.find((p) => p.n === n)
       if (!part) return
-      part.text = text ?? (part.live || null)
+      // (nothing was said, it says: but not against a whole string of words)
+      part.text = text || text === null ? text : wordsOf(part.live).length > 2 ? part.live : ""
       look()
     },
     /** What SAITAMA does from now on, and what it says while it talks. */
     mine(to: Mine, text = "") {
       mine = to
       said = to === "talking" ? text : ""
-      if (to === "open") before = ""
+      if (to === "talking") before = "" // (what they say from now on is something new)
       if (to !== "talking") ducked = held = false
     },
     /** SAITAMA has something to say: `then` is called when nobody else is talking, or not at all if they have said something. */
