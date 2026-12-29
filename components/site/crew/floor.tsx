@@ -31,8 +31,9 @@ export type Tap = {
   picked?: ReadonlySet<AgentId>
 }
 
-// my avatar's place: its feet on the plate, and how tall it is
-const TALL = 322
+// my avatar's place: its feet on the plate, how large a unit of it is there, and how tall that makes it, with its hat or without
+const SIZE = 81
+const TALL = SIZE * (season === "christmas" ? 3.3 : 2.65)
 const GRID = 98
 
 /**
@@ -96,7 +97,7 @@ type Form = keyof typeof FLOORS
 const WORDS = (() => {
   const { view, feet, you } = FLOORS.wide
   const part = ([x, y]: Pt) => ({ left: `${(((x - view.x) / view.w) * 100).toFixed(2)}%`, top: `${(((y - view.y) / view.h) * 100).toFixed(2)}%` })
-  return { asks: part([at(you.x, you.y + B)[0] - 14, at(you.x + A, you.y + B)[1] + 22]), says: part([feet[0] + TALL * 0.31, feet[1] - TALL + 6]) }
+  return { asks: part([at(you.x, you.y + B)[0] - 14, at(you.x + A, you.y + B)[1] + 22]), says: part([feet[0] + SIZE * 1.3, feet[1] - TALL + 6]) }
 })()
 
 type Look = { state: "idle" | "asked" | "busy" | "done" | "out" | "barred"; pill: string }
@@ -279,8 +280,8 @@ export const Floor = memo(function Floor({ run, id, live, form, asks, says, tap,
             </g>
           ) : null}
           {/* where my avatar stands; its picture is there for browsers, and pages, that it is not drawn on */}
-          <rect data-avatar="crew" x={px - TALL * 0.25} y={py - TALL} width={TALL * 0.5} height={TALL} fill="none" />
-          <image className="cf-picture" href={season === "christmas" ? "/avatar-christmas.webp" : "/avatar-still.png"} x={px - TALL * 0.35} y={py - TALL} width={TALL * 0.7} height={TALL} preserveAspectRatio="xMidYMax meet" />
+          <rect data-avatar="crew" x={px - SIZE * 1.3} y={py - TALL} width={SIZE * 2.6} height={TALL} fill="none" />
+          <image className="cf-picture" href={`/mascot/still-${season ?? "plain"}.webp`} x={px - SIZE * 1.46} y={py - SIZE * 3.54} width={SIZE * 2.92} height={SIZE * 3.676} />
         </g>
         {after.map(stand)}
 

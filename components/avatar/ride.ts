@@ -21,7 +21,7 @@ export const ride = {
 }
 
 /** In units of the Bullet, from its back wheel: where I sit, where I come down when I hop off, how far its mirrors go forwards and up, and where its front wheel stands. */
-export const SEAT = { x: 61, y: -119 }
+export const SEAT = { x: 78, y: -119 }
 export const ALIGHT = 92
 export const MIRRORS = { x: 138, y: -197 }
 const FRONT = 192

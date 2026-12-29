@@ -5,7 +5,7 @@
 //
 // The path is part of the page (an SVG that scrolls with it), not of the avatar's canvas: the way
 // ahead is drawn as a faint dotted line, and the way it has come in solid, as it goes; or, where there is
-// snow on the ground, as the prints of its boots.
+// snow on the ground, as the prints of its feet.
 
 /** a straight stretch, or the quarter turn between two of them */
 type Part =
@@ -149,10 +149,8 @@ export function roadPoint(road: Road, along: number, out: { x: number; y: number
   return out
 }
 
-/** The print of a right boot, pointing along x and 1 long: the sole, fuller on the outside, and the heel. */
-const PRINT =
-  "M-0.09 -0.105C0.03 -0.115 0.12 -0.185 0.27 -0.185C0.42 -0.185 0.5 -0.115 0.5 -0.025C0.5 0.1 0.36 0.185 0.2 0.185C0.07 0.185 0 0.13 -0.09 0.115Z" +
-  "M-0.17 -0.11C-0.3 -0.15 -0.5 -0.14 -0.5 0C-0.5 0.14 -0.3 0.15 -0.17 0.115Z"
+/** The print of a foot, pointing along x and 1 long: it is a block, with round corners. */
+const PRINT = "M-0.38 -0.47H0.38Q0.5 -0.47 0.5 -0.35V0.35Q0.5 0.47 0.38 0.47H-0.38Q-0.5 0.47 -0.5 0.35V-0.35Q-0.5 -0.47 -0.38 -0.47Z"
 
 /**
  * The road drawn into the page: the way ahead as a faint dotted line, the way come in solid, or as footprints.
@@ -186,9 +184,9 @@ export function createTrail({ prints = false }: { prints?: boolean } = {}) {
     side = -side
     // Left and right of the way it is going, and lying on ground seen from above at a slant: across the page
     // that is nearly edge on, down the margin it is more as on a map.
-    const flat = 0.58 + 0.42 * Math.abs(dy)
-    const out = side * size * 0.15
-    const long = size * 0.52
+    const flat = 0.36 + 0.64 * Math.abs(dy)
+    const out = side * size * 0.43
+    const long = size * 0.46
     const el = make("g", {}, come)
     const press = (kind: string, off: number) =>
       make("path", {

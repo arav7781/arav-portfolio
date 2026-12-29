@@ -49,7 +49,7 @@
   --p-bar-edge: #e4ded0;
   --p-bar-cast: rgb(22 32 27 / 0.2);
 
-  /* the outline of my avatar, which what it says is drawn with too, and the hard shadow under that */
+  /* the outline of what my avatar says, and of what lies in its lab, and the hard shadow under that */
   --p-outline: #16201b;
   --p-outline-cast: rgb(22 32 27 / 0.9);
 
@@ -1895,12 +1895,12 @@ html {
 }
 /* a picture of it, for the button that opens the chat and for browsers without WebGL */
 :root {
-  --p-avatar: url("/avatar-still.png");
-  --p-avatar-face: 52% 5% / 180% auto;
+  --p-avatar: url("/mascot/still-plain.webp");
+  --p-avatar-face: 50% 34% / 139% auto;
 }
 [data-season="christmas"] {
-  --p-avatar: url("/avatar-christmas.webp");
-  --p-avatar-face: 50% 1% / 158% auto;
+  --p-avatar: url("/mascot/still-christmas.webp");
+  --p-avatar-face: 50% 22% / 139% auto;
 }
 /* where there is no WebGL (it is switched off on some Windows machines) the picture stands in its place */
 /* the path it walks, drawn into the page under its canvas: dotted ahead of it, solid where it has been */
