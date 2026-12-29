@@ -41,7 +41,7 @@ export async function POST(request: Request) {
       { file, model: MODEL, language: "en", temperature: 0, prompt: HINT, response_format: "verbose_json" },
       { signal: AbortSignal.any([request.signal, late]) },
     )
-    return Response.json({ text: wordsIn(heard) }, { headers: { "Cache-Control": "no-store" } })
+    return Response.json(wordsIn(heard), { headers: { "Cache-Control": "no-store" } })
   } catch (error) {
     const { status, headers, message } = error as { status?: number; headers?: Record<string, string | null | undefined>; message: string }
     if (!request.signal.aborted) console.warn(`Groq, ${MODEL}: ${late.aborted ? `no answer in ${PATIENCE / 1000} s` : message.slice(0, 200)}`)

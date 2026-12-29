@@ -3,6 +3,7 @@ import { createTurns, isNod, orderOf, type Order, type Patience, type Turned } f
 import { createVad } from "@/components/avatar/vad"
 import type { Sound, Speaker } from "@/components/avatar/voice"
 import { CALL_LINES, FILLERS, type CallLine } from "@/lib/call"
+import type { Words } from "@/lib/heard"
 import type { Said } from "./use-asking"
 
 // A call with SAITAMA. The microphone stays open, and nobody presses anything: it hears when the visitor has finished
@@ -127,7 +128,8 @@ export function createCall(o: Does, voice: Speaker) {
   // ---- whose turn it is ----
   const turns = createTurns({
     async write(n, from, to) {
-      turns.written(n, await writeDown(ear!, from, to))
+      const words = await writeDown(ear!, from, to)
+      turns.written(n, words && words.text, words?.doubt)
       if (turns.talks) set({ heard: turns.heard })
     },
     taken(yes) {
@@ -165,7 +167,7 @@ export function createCall(o: Does, voice: Speaker) {
   }
 
   /** Has it written down: the words, "" if there are none, null if nobody can tell. */
-  async function writeDown(ear: Ear, from: number, to: number): Promise<string | null> {
+  async function writeDown(ear: Ear, from: number, to: number): Promise<Words | null> {
     if (Date.now() < again) return unheard()
     try {
       const body = await ear.cut(from, to)
@@ -175,7 +177,7 @@ export function createCall(o: Does, voice: Speaker) {
         return unheard()
       }
       deaf = 0
-      return ((await res.json()) as { text?: string }).text ?? ""
+      return (await res.json()) as Words
     } catch {
       return unheard()
     }
@@ -194,8 +196,10 @@ export function createCall(o: Does, voice: Speaker) {
     const order = orderOf(text)
     // ("go on", when it had said all that it had to say, is for the crew)
     const more = order === "on" && !paused && !o.guiding()
+    // (and nobody thanks it for nothing: that was a cough)
+    const cough = order === "thanks" && !last && !held
     if ((order && !more) || (more && !last) || (!instead && isNod(text))) {
-      if (order && !more) {
+      if (order && !more && !cough) {
         mark("turn")
         obey(order)
       }
