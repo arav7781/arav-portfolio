@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useRef } from "react"
+import { preload } from "react-dom"
 import type { Walker } from "@/components/avatar/walker"
 import { season } from "@/content/site"
 
@@ -15,6 +16,8 @@ import { season } from "@/content/site"
 export default function AvatarStage() {
   const ref = useRef<HTMLCanvasElement>(null)
   const hint = useRef<HTMLButtonElement>(null)
+  // (its parts are asked for along with the page, and not only when the code that draws them is there)
+  preload("/mascot/mascot.bin", { as: "fetch", crossOrigin: "anonymous", fetchPriority: "low" })
 
   useEffect(() => {
     const root = document.documentElement
@@ -26,9 +29,13 @@ export default function AvatarStage() {
     const still = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false
 
     import("@/components/avatar/walker")
-      .then(({ createWalker }) => {
+      .then(async ({ createWalker }) => {
         if (cancelled) return
-        walker = createWalker({ canvas, still, dark: dark(), christmas: season === "christmas", hint: hint.current })
+        const made = dark()
+        const it = await createWalker({ canvas, still, dark: made, christmas: season === "christmas", hint: hint.current })
+        if (cancelled) return it?.dispose()
+        walker = it
+        if (made !== dark()) walker?.setDark(dark())
         root.dataset.avatar = walker ? (still ? "still" : "on") : "off"
       })
       .catch((err) => {

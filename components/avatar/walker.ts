@@ -1,6 +1,8 @@
 import * as THREE from "three"
 import { loose, weather } from "@/components/snow/weather"
-import { createFigure, HEIGHT, HIPS, WIDTH } from "./figure"
+import { createFigure, EYES, HEIGHT, HIPS, SHOULDERS, STRIDE, WIDTH } from "./figure"
+import { loadLight, loadModel } from "./model"
+import { createStudio } from "./studio"
 import { createTrail, roadAt, roadPoint, roadThrough, type Road } from "./trail"
 import { cornerOf, drawingTop, sideOf, underNav } from "./bubble"
 import { avatarAt, lookTarget, tour } from "./bus"
@@ -39,7 +41,6 @@ export type WalkerOptions = {
 export type Walker = { setDark(dark: boolean): void; dispose(): void }
 
 const TILT = 0.2 // it is seen a little from above
-const STRIDE = 1.25 // the ground one stride covers, in its own units
 const WAVE = 2.2 // seconds a wave lasts
 const HOP = 0.62 // seconds it takes to hop off its Bullet; a leap across the window takes longer
 const clamp = (x: number, a: number, b: number) => (x < a ? a : x > b ? b : x)
@@ -71,8 +72,10 @@ function shadowTexture() {
   return new THREE.CanvasTexture(c)
 }
 
-export function createWalker(o: WalkerOptions): Walker | null {
+export async function createWalker(o: WalkerOptions): Promise<Walker | null> {
   if (!webgl()) return null
+  const season = o.christmas ? "christmas" : "plain"
+  const [model, light] = await Promise.all([loadModel(season), loadLight(season, !o.dark)])
   let renderer: THREE.WebGLRenderer
   try {
     renderer = new THREE.WebGLRenderer({ canvas: o.canvas, alpha: true, antialias: true })
@@ -86,21 +89,20 @@ export function createWalker(o: WalkerOptions): Walker | null {
   const scene = new THREE.Scene()
   const camera = new THREE.OrthographicCamera(0, 1, 0, -1, 1, 6000)
   camera.position.z = 3000
-  scene.add(new THREE.HemisphereLight(0xfffcf4, 0xb3b9a8, 1.25))
-  const key = new THREE.DirectionalLight(0xffffff, 2.1)
-  key.position.set(-0.6, 1, 1.1)
-  scene.add(key)
+  // (a phone draws half the hairs, and a coarser shadow)
+  const fine = !window.matchMedia?.("(pointer: coarse)").matches
+  const studio = createStudio(renderer, scene, { fine, tilt: TILT })
+  studio.set(light)
 
   const stage = new THREE.Group() // the ground it stands on, seen a little from above, in its size
   stage.rotation.x = TILT
   scene.add(stage)
-  const figure = createFigure({ christmas: o.christmas })
+  const figure = createFigure({ model, christmas: o.christmas, fine })
   stage.add(figure.root)
-  figure.setDay(!o.dark)
 
   const shadowTex = shadowTexture()
-  const shadowMat = new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, depthWrite: false, opacity: o.dark ? 0.6 : 0.32 })
-  const shadowGeo = new THREE.PlaneGeometry(1.7, 1.1)
+  const shadowMat = new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, depthWrite: false, toneMapped: false, opacity: o.dark ? 0.7 : 0.5 })
+  const shadowGeo = new THREE.PlaneGeometry(2.7, 1.9)
   const shadow = new THREE.Mesh(shadowGeo, shadowMat)
   shadow.rotation.x = -Math.PI / 2
   shadow.position.y = 0.005
@@ -165,7 +167,7 @@ export function createWalker(o: WalkerOptions): Walker | null {
     const inset = colBox.left + (parseFloat(getComputedStyle(column).paddingLeft) || 0)
     sizes.hero = home.size
     sizes.close = closeSize(closeBox)
-    sizes.margin = Math.min((inset * 0.6) / WIDTH, (height * 0.2) / HEIGHT)
+    sizes.margin = Math.min((inset * 0.8) / WIDTH, (height * 0.16) / HEIGHT)
     // with no margin to walk in, there is no road
     if (inset < 64) {
       if (road) trail.layout({ parts: [], keys: [[0, 0, 0]], total: 0, finale: 0, d: "", marks: [0] }, width, 1, () => ({ step: 1, size: 1 }))
@@ -195,7 +197,7 @@ export function createWalker(o: WalkerOptions): Walker | null {
     trail.layout(road, width, Math.min(tallest, Math.ceil(d.y + 24)), (at) => strideOf(sizeAt(at)), { ...a, ...strideOf(sizes.hero), from: rode ? alight() : undefined })
   }
   /** Where it comes down when it hops off its Bullet: before it, a little nearer than that stands. */
-  const alight = () => ({ x: ride.x + ALIGHT * ride.z, y: ride.y + sizes.hero * 0.12 })
+  const alight = () => ({ x: ride.x + ALIGHT * ride.z, y: ride.y + sizes.hero * 0.34 })
   /** How big it is at a distance along the road: it grows on the way in to the contact card. */
   const sizeAt = (at: number) => {
     const c = road?.marks[1]
@@ -229,7 +231,7 @@ export function createWalker(o: WalkerOptions): Walker | null {
   let greeted = false // it has waved in the hero
   let closed = false // it has reached the contact card and waved, until it leaves it again
   let lookYaw = 0, lookPitch = 0
-  let kneel = 0 // 0 standing, 1 down on one knee to watch a drawing
+  let sit = 0 // 0 standing, 1 sitting on the ground to watch a drawing
   let settled = 0 // seconds it has stood at the place it went to
   const pointer = { x: 0, y: 0, active: false }
   let hintOn = false
@@ -281,7 +283,7 @@ export function createWalker(o: WalkerOptions): Walker | null {
    */
   function floorBeside(svg: Element, r: DOMRect, scrollY: number, talk = false): Spot | null {
     {
-      const s = Math.min((r.height * 0.3) / HEIGHT, sizes.hero)
+      const s = Math.min((r.height * 0.2) / HEIGHT, sizes.hero)
       // what it must not stand on: each part's top (less the empty corners a chip seen at an angle leaves),
       // and a little more, for the lift a lit part makes
       const parts = Array.from(svg.querySelectorAll(".iso-chip:not(.is-under) .slab-top, .iso-source")).map((el) => {
@@ -348,7 +350,7 @@ export function createWalker(o: WalkerOptions): Walker | null {
     range.selectNodeContents(el)
     const t = range.getBoundingClientRect()
     const words = t.width > 0 ? t : r
-    const s = clamp((height * 0.16) / HEIGHT, 22, 64)
+    const s = clamp((height * 0.14) / HEIGHT, 24, 64)
     const half = WIDTH * s * 0.5
     const gap = 20
     let x: number
@@ -429,7 +431,7 @@ export function createWalker(o: WalkerOptions): Walker | null {
     if (road && leg === "road") {
       // the page says where along the road it should be; along that it can only go so fast
       const want = roadAt(road, flow)
-      const fastest = Math.max(1000, width * 1.1) // a brisk walk at most: it is a person, not a cheetah
+      const fastest = Math.max(1000, width * 1.1) // a brisk walk at most: it is no cheetah
       if (!placed || turned) along = want
       if (Math.abs(want - along) > fastest * 0.75) along = want - Math.sign(want - along) * fastest * 0.75
       along += clamp(want - along, -fastest * dt, fastest * dt)
@@ -454,8 +456,8 @@ export function createWalker(o: WalkerOptions): Walker | null {
       guideWanted(scrollY) ??
       (tour.open ? null : crewIn ? crewSpot : ((wide() ? diagramWanted(scrollY) : null) ?? (!road && past && !closing ? crewSpot : null)))
     let hops = false
-    // down on one knee, it gets up before it goes anywhere else
-    if (want !== visiting && !(visiting && kneel > 0.12)) {
+    // sitting, it gets up before it goes anywhere else
+    if (want !== visiting && !(visiting && sit > 0.12)) {
       const inside = visiting?.kind === "crew"
       visiting = want
       if (visiting?.kind === "guide") leap = null
@@ -544,7 +546,9 @@ export function createWalker(o: WalkerOptions): Walker | null {
         visiting?.kind === "guide"
           ? Math.min(fastest, Math.max(pace * 2.2, far * 2.5))
           : visiting
-            ? pace
+            ? pos.y < scrollY || pos.y - size * figure.top > scrollY + height
+              ? fastest // (nobody sees it hurry)
+              : pace
             : strolls && flow < height * 0.3
               ? size * 3.3
               : Math.min(fastest * 1.2, Math.max(pace * 1.5, far * 8))
@@ -608,7 +612,7 @@ export function createWalker(o: WalkerOptions): Walker | null {
     const guideAim = visiting?.kind === "guide" && visiting.aim ? { x: visiting.aim.x, y: visiting.aim.y - scrollY } : null
     const aim = partBox && partBox.width > 0 ? { x: partBox.left + partBox.width / 2, y: partBox.top + partBox.height / 2 } : guideAim
     let yawTo: number
-    if (on && !on.stands) yawTo = 1.2 // the way the Bullet goes, turned a little to the reader
+    if (on && !on.stands) yawTo = 1.36 // the way the Bullet goes, turned a little to the reader
     else if (getsOff) yawTo = 0.7
     else if (going) yawTo = Math.atan2(vel.x, vel.y * 1.4)
     // a teacher at the board stands open to the class: turned only a little towards what it shows
@@ -622,9 +626,9 @@ export function createWalker(o: WalkerOptions): Walker | null {
     }
     yaw = on && !on.stands ? yawTo : wrap(yaw + wrap(yawTo - yaw) * (1 - Math.exp(-9 * dt)))
 
-    // -- at a drawing it goes down on one knee to watch --
+    // -- at a drawing it sits down to watch --
     settled = !tour.open && visiting && visiting === want && visiting.kind === "diagram" && arrived && !going ? settled + dt : 0
-    kneel = damp(kneel, settled > 0.35 ? 1 : 0, 5, dt)
+    sit = damp(sit, settled > 0.35 ? 1 : 0, 5, dt)
 
     // -- it waves when it gets to its place in the hero the first time, and when it gets to the contact card --
     const inHero = !visiting && !leap && leg === "home"
@@ -642,7 +646,7 @@ export function createWalker(o: WalkerOptions): Walker | null {
     const wave = ws > 0 && ws < WAVE ? Math.min(1, ws / 0.3, (WAVE - ws) / 0.35) : 0
 
     // -- where it looks: at what it was brought to see, else at the pointer; and it blinks --
-    const headY = sg - size * HEIGHT * (0.8 - 0.14 * kneel)
+    const headY = sg - size * (EYES - 0.48 * sit)
     // (at work with its crew that decides where it looks, not a drawing's light)
     if (on) {
       // it looks where it is going, and as it stops, at you
@@ -688,6 +692,7 @@ export function createWalker(o: WalkerOptions): Walker | null {
     // -- place it, pose it, draw it --
     stage.position.set(sx, -sg, 0)
     stage.scale.setScalar(size)
+    studio.follow(sx, -sg, size)
     figure.root.rotation.y = yaw
     // -- the gestures it is drawn towards, its mouth, and a nod now and then --
     const target = {
@@ -709,16 +714,16 @@ export function createWalker(o: WalkerOptions): Walker | null {
     const opened = Math.max(fromSyllable, fromVoice)
     // (quick to open, and a little slower to close)
     mouth = o.still ? 0 : damp(mouth, opened, !loud ? 28 : opened > mouth ? 40 : 22, dt)
-    const landed = (wall - landedAt) / 0.3 // it gives at the knees as it lands
+    const landed = (wall - landedAt) / 0.34 // it gives as it lands
     const ns = (clock - tour.nodAt) / 1000
     const nod = acts && ns > 0 && ns < 0.42 ? Math.sin((ns / 0.42) * Math.PI) * 0.16 : 0
     const still = 1 - walk // it does not talk with its hands while it walks
     // the arm is raised to the height of what it points at: the angle from its shoulder
-    const shoulderY = sg - size * 2.05
+    const shoulderY = sg - size * SHOULDERS
     const pointTo = aim ? Math.atan2(shoulderY - aim.y, Math.max(20, Math.abs(aim.x - sx))) : 0
     pointLift = o.still ? pointTo : damp(pointLift, pointTo, 6, dt)
     figure.pose({
-      walk: walk * (1 - kneel),
+      walk: walk * (1 - sit),
       ride: seated,
       wind: on ? clamp01(on.going / 520) : 0,
       phase,
@@ -727,7 +732,8 @@ export function createWalker(o: WalkerOptions): Walker | null {
       lookPitch: lookPitch + nod,
       wave,
       blink,
-      kneel: landed > 0 && landed < 1 ? Math.max(kneel, Math.sin(landed * Math.PI) * 0.24) : kneel,
+      sit,
+      give: landed > 0 && landed < 1 ? Math.sin(landed * Math.PI) * (1 - 0.4 * landed) : 0,
       mouth,
       think: cv.think * still,
       talk: cv.talk * still * (1 - wave),
@@ -747,14 +753,14 @@ export function createWalker(o: WalkerOptions): Walker | null {
         o.hint.classList.toggle("is-on", offer)
       }
       if (offer) {
-        const off = size * 0.92 + 10, wide = o.hint.offsetWidth
+        const off = size * 1.12 + 10, wide = o.hint.offsetWidth
         const right = sx + off + wide + 10 <= width
         // (over its mirrors, not before them)
         const mirrors = sx - off - wide < ride.x + MIRRORS.x * ride.z ? ride.y - scrollY + MIRRORS.y * ride.z - o.hint.offsetHeight / 2 - 10 : Infinity
         o.hint.dataset.side = right ? "right" : "left"
         o.hint.style.transform = right
-          ? `translate3d(${Math.round(sx + off)}px, ${Math.round(sg - size * 2.5)}px, 0) translateY(-50%)`
-          : `translate3d(${Math.round(sx - off)}px, ${Math.round(Math.min(sg - size * 2.95, mirrors))}px, 0) translate(-100%, -50%)`
+          ? `translate3d(${Math.round(sx + off)}px, ${Math.round(sg - size * 2.05)}px, 0) translateY(-50%)`
+          : `translate3d(${Math.round(sx - off)}px, ${Math.round(Math.min(sg - size * 2.3, mirrors))}px, 0) translate(-100%, -50%)`
       }
     }
     const visible = sg > -size * HEIGHT * 0.2 && sg < height + size * figure.top
@@ -768,16 +774,17 @@ export function createWalker(o: WalkerOptions): Walker | null {
     avatarAt.shown = visible && sg > 0 && sg - size * figure.top < height
     avatarAt.x = sx
     avatarAt.feet = sg
-    avatarAt.top = sg - size * (figure.top - 0.48 * kneel)
+    avatarAt.top = sg - size * (figure.top - 0.48 * sit)
     avatarAt.half = WIDTH * size * 0.5
     // in development it leaves what it is doing on window.__avatar, for the checks in the browser
     if (process.env.NODE_ENV !== "production")
-      (window as unknown as { __avatar?: object }).__avatar = { x: sx, y: sg, px: pos.x, py: pos.y, lag: Math.hypot(tx - pos.x, ty - pos.y), yaw, walk, kneel, mouth, visiting: visiting?.kind ?? "", leg, leaps: !!leap, attached, seated }
+      (window as unknown as { __avatar?: object }).__avatar = { x: sx, y: sg, px: pos.x, py: pos.y, lag: Math.hypot(tx - pos.x, ty - pos.y), yaw, walk, sit, mouth, visiting: visiting?.kind ?? "", leg, leaps: !!leap, attached, seated }
     return { x: sx, headY, size }
   }
 
   // ---- the loop ----
   let raf = 0, last = 0, running = false, disposed = false
+  let night = o.dark
   let where = { x: 0, headY: 0, size: 0 }
   const tick = (now: number) => {
     if (!running) return
@@ -837,6 +844,7 @@ export function createWalker(o: WalkerOptions): Walker | null {
   const onVisibility = () => (document.hidden ? stop() : start())
 
   layout()
+  await renderer.compileAsync(scene, camera)
   const canvasWatcher = new ResizeObserver(() => {
     if (Math.abs(o.canvas.clientHeight - height) > 1 || Math.abs(o.canvas.clientWidth - width) > 1) onResize()
   })
@@ -852,15 +860,19 @@ export function createWalker(o: WalkerOptions): Walker | null {
     redraw()
   } else {
     document.documentElement.addEventListener("pointerleave", onLeave)
-    renderer.compile(scene, camera)
     start()
   }
 
   return {
     setDark(dark) {
-      figure.setDay(!dark)
-      shadowMat.opacity = dark ? 0.6 : 0.32
+      night = dark
+      shadowMat.opacity = dark ? 0.7 : 0.5
       redraw()
+      loadLight(season, !dark).then((light) => {
+        if (disposed || night !== dark) return light.around.dispose()
+        studio.set(light)
+        redraw()
+      }, console.error)
     },
     dispose() {
       disposed = true
@@ -882,6 +894,7 @@ export function createWalker(o: WalkerOptions): Walker | null {
       pageWatcher?.disconnect()
       trail?.dispose()
       figure.dispose()
+      studio.dispose()
       shadowTex.dispose()
       shadowMat.dispose()
       shadowGeo.dispose()

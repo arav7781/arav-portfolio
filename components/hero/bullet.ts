@@ -9,7 +9,7 @@ import { LEDGES, PIECES, SPOKES } from "./bullet-map"
 // 660 mm across a wheel. My avatar stands beside its front wheel, in the same units.
 
 /** The Bullet and me beside it: how far to the left of the back wheel that begins, how wide and how high it is, and where I stand. */
-export const GROUP = { left: -69, width: 437, height: 262, seat: 306 }
+export const GROUP = { left: -69, width: 437, height: 262, seat: 309 }
 const MM = 0.14
 export const WHEEL = 330 * MM
 /** The pieces are on their picture at this many pixels to a unit, and on the small one at half as many. */
