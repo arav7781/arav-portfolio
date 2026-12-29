@@ -10,14 +10,11 @@
   n=32 noise=0.05       how long it is looked at
   on=white              on white, with its shadow (or else on nothing)
 """
-import os
 import sys
 import time
 
 sys.path.insert(0, __file__.rsplit("/", 1)[0])
 import bpy
-import numpy as np
-from PIL import Image
 
 import bullet
 import stage
@@ -44,24 +41,7 @@ def main(out, model="", parts="", light="day", win="", eye="", to="", lens="60",
     camera(1)
     stage.shoot(out, int(n), float(noise))
     if on == "white":
-        stage.under()
-        camera(4)
-        for o in bpy.data.objects:
-            if o.type == "MESH" and o.name != "ground":
-                o.visible_camera = False
-        stage.shoot(out + ".shadow.png", 128, 0.01)
-        it = Image.open(out).convert("RGBA")
-        dark = np.asarray(Image.open(out + ".shadow.png").convert("RGBA").resize(it.size, Image.BICUBIC), np.float32)[..., 3:] / 255
-        os.remove(out + ".shadow.png")
-        dark = np.clip((dark - 0.10) / 0.8, 0, 1) ** 1.3
-        # it dies away towards the edges of the picture
-        w = dark.shape[1]
-        dark = dark * np.clip(np.minimum(np.arange(w), np.arange(w)[::-1]) / (0.08 * w), 0, 1)[None, :, None]
-        it = np.asarray(it, np.float32) / 255
-        paper = 1 - 0.5 * dark
-        a = it[..., 3:]
-        rgb = it[..., :3] * a + paper * (1 - a)
-        Image.fromarray((rgb * 255 + 0.5).astype(np.uint8)).save(out)
+        stage.on_white(out, lambda: camera(4))
     print(f"{out}: {time.time() - t:.0f} s")
 
 

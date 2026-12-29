@@ -5,8 +5,10 @@ one photographs a building: so the wheels are true circles and can be turned, an
 seat, the face of the lamp and both ends of the bars are seen.
 """
 import math
+import os
 
 import bpy
+import numpy as np
 
 MM = 0.001
 #: what the pictures show, in millimetres on the plane through the wheels
@@ -235,6 +237,30 @@ def under():
     g.visible_camera = True
     g.is_shadow_catcher = True
     _area("above", (0.7, 0.5, 4.2), (0.7, 0, 0), (3.4, 1.6), 260)
+
+
+def on_white(path, camera):
+    """Lays a picture that was taken on nothing on white paper, with its shadow; `camera` sets up one for that."""
+    from PIL import Image
+
+    under()
+    camera()
+    for o in bpy.data.objects:
+        if o.type == "MESH" and o.name != "ground":
+            o.visible_camera = False
+    shoot(path + ".shadow.png", 128, 0.01)
+    it = Image.open(path).convert("RGBA")
+    dark = np.asarray(Image.open(path + ".shadow.png").convert("RGBA").resize(it.size, Image.BICUBIC), np.float32)[..., 3:] / 255
+    os.remove(path + ".shadow.png")
+    dark = np.clip((dark - 0.10) / 0.8, 0, 1) ** 1.3
+    # it dies away towards the edges of the picture
+    w = dark.shape[1]
+    dark = dark * np.clip(np.minimum(np.arange(w), np.arange(w)[::-1]) / (0.08 * w), 0, 1)[None, :, None]
+    it = np.asarray(it, np.float32) / 255
+    paper = 1 - 0.5 * dark
+    a = it[..., 3:]
+    rgb = it[..., :3] * a + paper * (1 - a)
+    Image.fromarray((rgb * 255 + 0.5).astype(np.uint8)).save(path)
 
 
 def shoot(path, samples=64, noise=0.02):
