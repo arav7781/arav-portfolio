@@ -10,7 +10,7 @@ export default function Home() {
     <div className="p-site p-home">
       <HeroSky />
       <Nav />
-      {/* a little 3D me, who walks down the page beside the reader */}
+      {/* my mascot, who walks down the page beside the reader */}
       <AvatarStage />
       <main>
         <Hero />

@@ -322,27 +322,28 @@ html body:has(.p-home) {
 .hg-seat {
   position: absolute;
   bottom: 0;
-  left: calc(316 * var(--hg-g));
-  width: calc(118 * var(--hg-g));
-  height: calc(227.5 * var(--hg-g));
+  left: calc(294 * var(--hg-g));
+  width: calc(168 * var(--hg-g));
+  height: calc(172 * var(--hg-g));
   pointer-events: none;
 }
 [data-season="christmas"] .hg-seat {
-  height: calc(260 * var(--hg-g));
+  height: calc(214 * var(--hg-g));
 }
-/* a picture of me, where I cannot be drawn: 480 by 640, with my boots at 237, 612 */
+/* a picture of me, where I cannot be drawn. (tools/mascot/make.py: a unit of mine is 64.85 of the Bullet's, and the picture
+   is 2.92 by 3.68 of them, with my feet in the middle and 0.135 up it) */
 .hg-him {
   position: absolute;
-  bottom: calc(-12 * var(--hg-g));
-  left: calc(273.6 * var(--hg-g));
+  bottom: calc(-8.8 * var(--hg-g));
+  left: calc(283.4 * var(--hg-g));
   display: none;
-  width: calc(205.4 * var(--hg-g));
-  height: calc(273.9 * var(--hg-g));
-  background: url("/avatar-still.png") 0 0 / 100% 100% no-repeat;
+  width: calc(189.3 * var(--hg-g));
+  height: calc(238.4 * var(--hg-g));
+  background: url("/mascot/still-plain.webp") 0 0 / 100% 100% no-repeat;
   pointer-events: none;
 }
 [data-season="christmas"] .hg-him {
-  background-image: url("/avatar-christmas.webp");
+  background-image: url("/mascot/still-christmas.webp");
 }
 [data-avatar="off"] .hg-him {
   display: block;
@@ -535,6 +536,13 @@ html body:has(.p-home) {
   }
 }
 @media (max-aspect-ratio: 1/1) and (max-width: 700px) {
+  /* (nearer to the Bullet, so that the edge of the window does not cut off my arm) */
+  .hg-seat {
+    left: calc(284 * var(--hg-g));
+  }
+  .hg-him {
+    left: calc(273.4 * var(--hg-g));
+  }
   .hg-acts {
     width: 100%;
   }

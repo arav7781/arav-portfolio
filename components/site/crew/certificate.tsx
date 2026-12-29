@@ -45,7 +45,7 @@ function draw(canvas: HTMLCanvasElement, name: string, me: HTMLImageElement | nu
   ctx.beginPath()
   ctx.ellipse(985, H + 10, 330, 120, 0, 0, 7)
   ctx.fill()
-  if (me) ctx.drawImage(me, 797, 214, 376, (376 * me.height) / me.width)
+  if (me) ctx.drawImage(me, 806, 281, 340, (340 * me.height) / me.width)
   ctx.restore()
   frame(34, 30)
   ctx.strokeStyle = INK
@@ -103,7 +103,7 @@ export default function Certificate({ work, toAsk, startTour }: Props) {
     window.dispatchEvent(new Event("avatar:wave"))
     const img = new Image()
     img.onload = () => setMe(img)
-    img.src = season === "christmas" ? "/avatar-christmas.webp" : "/avatar-still.png"
+    img.src = `/mascot/still-${season ?? "plain"}.webp`
   }, [])
   useEffect(() => {
     if (canvas.current) draw(canvas.current, shown, me)
