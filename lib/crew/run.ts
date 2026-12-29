@@ -553,10 +553,14 @@ async function draft(run: Run, messages: Message[]): Promise<{ text: string; mod
   return null
 }
 
-/** The draft in the page's own typography: no em dashes, no hard spaces or hyphens, and no sources in brackets. */
+/**
+ * The draft in the page's own typography: no em dashes, no hard spaces or hyphens, and no sources in brackets. (In a
+ * figure a hard space is a comma: "50 000" would be two figures to the checker, and neither of them is in a record.)
+ */
 const tidy = (text: string) =>
   text
     .replace(/\s*—\s*/g, ", ")
+    .replace(/(?<=\d)[\u00a0\u2009\u202f](?=(?:\d\d[\u00a0\u2009\u202f])*\d{3}(?!\d))/g, ",")
     .replace(/[\u00a0\u2009\u202f]/g, " ")
     .replace(/\u2011/g, "-")
     .replace(/\s*【[^】]*】/g, "")

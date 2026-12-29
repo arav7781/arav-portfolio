@@ -170,6 +170,8 @@ type Part = {
   /** what the captions make of it, and what it is, once that has been written down (null: that could not be told) */
   live: string
   text?: string | null
+  /** what it is could just as well have been a cough */
+  doubt?: boolean
   cut: boolean
   /** what SAITAMA was saying at the time */
   said: string
@@ -214,6 +216,7 @@ export function createTurns(does: Does) {
   let instead = false
   const pauses: number[] = [] // how long this speaker stops in the middle
   let changed = 0 // when the captions last had something new to say
+  let captioned = false // … and whether they ever had
   let waits: (() => void) | null = null
 
   const slow = () => Math.max(0, ...pauses.slice(-4))
@@ -221,8 +224,14 @@ export function createTurns(does: Does) {
     const heard = (p.text ?? p.live).trim()
     return p.said ? without(heard, p.said) : heard
   }
-  const fresh = () => join(parts.map(textOf))
+  /** A cough, as far as anybody can tell: a speech model writes one down as "Thank you.", or as a letter, and the captions as nothing. */
+  const cough = (p: Part) => !!p.text && !!p.doubt && !p.live
+  const thanks = (p: Part) => orderOf(textOf(p)) === "thanks"
+  // (among other words it is left out, unless a question may end in it: "does he know … R")
+  const fresh = () => join(parts.filter((p, i) => parts.length === 1 || !cough(p) || (i && !thanks(p))).map(textOf))
   const words = () => (instead ? join([before, fresh()]) : fresh())
+  /** There was nothing but that. (When it is silent, and there are no captions, they may well have thanked it: call.ts knows what for.) */
+  const coughed = () => parts.some(cough) && parts.every((p) => !textOf(p) || cough(p)) && (mine !== "open" || captioned || parts.length > 1 || !thanks(parts[0]))
   const duck = (on: boolean) => ducked !== on && does.duck((ducked = on))
   const hold = (on: boolean) => held !== on && does.hold((held = on))
   const take = (to: typeof taken) => {
@@ -273,11 +282,12 @@ export function createTurns(does: Does) {
     // (it was short: that is no reason to go on in a whisper until the words are there)
     if (silence >= CUT && !held) duck(false)
     const missing = parts.some((p) => p.text === undefined)
-    const text = fresh()
+    const nothing = !missing && coughed()
+    const text = nothing ? "" : fresh()
     if (parts.some((p) => p.text === null) && !orderOf(text) && (now - changed < SETTLES || silence < (text ? LAGS / 2 : LAGS))) return
     if (!missing && !text) {
       // it was nothing, or its own voice
-      if (parts.some((p) => p.said && (p.text ?? p.live).trim())) does.own()
+      if (!nothing && parts.some((p) => p.said && (p.text ?? p.live).trim())) does.own()
       const lost = mine === "open" && parts.some((p) => p.voiced > 900 && !p.said)
       clear()
       if (lost) does.lost()
@@ -346,17 +356,19 @@ export function createTurns(does: Does) {
       const part = parts.at(-1)
       if (!part || typeof part.text === "string") return
       if (part.live !== text) changed = now
+      if (text) captioned = true
       part.live = text
       const heard = textOf(part)
       // (two words of their own are enough to know that they want to talk, and one is, when it is an order)
       if (mine === "talking" && heard && !isNod(heard) && (wordsOf(heard).length > 1 || orderOf(heard))) hold(true)
     },
-    /** A stretch has been written down; null: it could not be. */
-    written(n: number, text: string | null) {
+    /** A stretch has been written down; null: it could not be. `doubt`: it could just as well have been a cough. */
+    written(n: number, text: string | null, doubt = false) {
       const part = parts.find((p) => p.n === n)
       if (!part) return
       // (nothing was said, it says: but not against a whole string of words)
       part.text = text || text === null ? text : wordsOf(part.live).length > 2 ? part.live : ""
+      part.doubt = doubt
       look()
     },
     /** What SAITAMA does from now on, and what it says while it talks. */
